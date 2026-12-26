@@ -273,6 +273,8 @@ ${person('<path d="M60 26q-34 2-30 52l-8 46h76l-8-46q4-50-30-52z" fill="#e8e4d8"
 <symbol id="crown" viewBox="0 0 32 20"><path d="M2 18L1 5l8 6 7-10 7 10 8-6-1 13z" fill="#ffcf5c" stroke="#4d3305" stroke-width="1.800" stroke-linejoin="round"/></symbol>
 <symbol id="sword" viewBox="0 0 24 24"><path d="M12 1l2.500 4v10h-5V5z" fill="#fff"/><path d="M6 15h12v2.600H6z" fill="#ffcf5c"/><path d="M10.800 17.600h2.400V23h-2.400z" fill="#fff"/></symbol>
 <symbol id="mirror" viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="8" ry="8" fill="#d6f3f5" stroke="#1c5a63" stroke-width="2.500"/><path d="M10.500 17h3v6h-3z" fill="#1c5a63"/><path d="M8 8q1-4 4-4" stroke="#fff" stroke-width="2" fill="none"/></symbol>
+<symbol id="spk" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.500v-15L7 9z" fill="currentColor"/><path d="M15.500 8.500a5 5 0 0 1 0 7M18 6a8.500 8.500 0 0 1 0 12" stroke="currentColor" stroke-width="2.200" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.500v-15L7 9z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
 <symbol id="yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#0a2529" stroke-width="2"/><path d="M6.500 12.500l4 4 7-8.500" stroke="#0a2529" stroke-width="3" fill="none"/></symbol>
 <symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0a2529" stroke="#fff" stroke-width="2"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3"/></symbol></defs></svg>`;
   const shield = (i, cls = '') => `<svg class="sh ${cls}" aria-hidden="true"><use href="#sh${((i % 15) + 15) % 15}"/></svg>`;
