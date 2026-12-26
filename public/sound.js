@@ -48,6 +48,9 @@ const Sound = (() => {
     return K;
   }
 
+  // จังหวะเปิดผล: คนเยอะเปิดเร็วขึ้น (ใช้ร่วมกับภาพใน app.js)
+  const beat = n => (n > 15 ? .05 : .09), per = n => (n > 7 ? .32 : .55);
+
   // ---------- เสียงแต่ละแบบ (ค่าที่คืนคือความยาวโดยประมาณ) ----------
   const S = {
     tap: k => { k.osc('sine', 620, 0, .05, .42, { to: 480 }); },
@@ -62,10 +65,23 @@ const Sound = (() => {
     march: k => { [0, .24, .48, .72].forEach((t, i) => k.drum(t, .34 + i * .05, 58)); k.hiss('lowpass', 500, .1, .8, .08, { a: .2 }); },
     toll: k => { [0, 1.1].forEach(t => k.bell(174.6, t, .36, 1.9)); },
     mirror: k => { k.hiss('bandpass', 1200, 0, .8, .26, { to: 5200, q: 2, a: .2, wet: .6 }); k.sparkle(.15, 8, .16, 988); },
+    // จังหวะพลัง และฉากเรื่องราว (ทุกเครื่องเหมือนกัน ไม่เกี่ยวกับบทบาท)
+    hush: k => { k.wind(0, 1.4, .16, 300); k.bell(293.7, .1, .16, 2.2); k.bell(440, .35, .1, 2); },
+    story(k, i) {
+      [() => { k.crackle(0, 5.5, .16); k.horn(98, .3, 1.8, .2); k.horn(116.5, 2.2, 1.6, .18); [.4, 1.4, 2.4, 3.4].forEach(t => k.drum(t, .5, 44)); },
+        () => { k.wind(0, 5, .24, 360); k.pluck([293.7, 349.2, 440, 523.3, 440, 349.2, 293.7], .8, .5, .17, 1.2); },
+        () => { k.splash(.3, .35); k.pad([261.6, 392, 523.3], .6, 4.2, .07, 1); k.sparkle(1.4, 8, .09); k.horn(261.6, 2.4, .5, .16); k.horn(392, 3, 1.4, .17); },
+        () => { k.fanfare(.3, .15); k.pluck([392, 493.9, 587.3, 740, 587.3, 493.9], 2.6, .3, .15, .9); },
+        () => { k.thunder(.3, .5); k.pad([146.8, 174.6, 220], .8, 4.6, .08, 1.2); [[220, 207.7], [277.2, 261.6]].forEach(([a, b], j) => k.osc('triangle', a, 2 + j * .1, 2.6, .1, { to: b, a: .5, wet: .6 })); },
+        () => { for (let j = 0; j < 6; j++) { k.drum(.4 + j * .9, .55, 40); k.drum(.62 + j * .9, .36, 38); } k.whisper(1.2, 9, .16); k.wind(0, 5, .12, 260); },
+        () => { k.osc('sine', 392, .3, 2.6, .16, { to: 98, wet: .6 }); k.splash(1.2, .5); k.bubbles(1.8, 9, .1); [2.6, 4].forEach(t => k.bell(174.6, t, .26, 2.4)); },
+        () => { k.pad([196, 293.7, 392], .2, 5, .07, 1); [.4, 1.2, 2, 2.8].forEach((t, j) => k.drum(t, .3 + j * .1, 60)); k.bell(587.3, 3.6, .16, 2.4); }][i]?.();
+    },
     // เปิดผลโหวตทีละเหรียญ: a = {y: [true/false ตามที่นั่ง], ok}
     votes(k, a) {
-      a.y.forEach((y, i) => { k.osc('sine', y ? 700 : 300, .12 + i * .09, .07, .26, { to: y ? 960 : 210 }); k.hiss('bandpass', y ? 2600 : 900, .12 + i * .09, .025, .14); });
-      const t = .3 + a.y.length * .09;
+      const b = beat(a.y.length);
+      a.y.forEach((y, i) => { k.osc('sine', y ? 700 : 300, .12 + i * b, .07, .26, { to: y ? 960 : 210 }); k.hiss('bandpass', y ? 2600 : 900, .12 + i * b, .025, .14); });
+      const t = .3 + a.y.length * b;
       if (a.x3) { k.drum(t - .06, .8, 74); k.bell(523.3, t - .04, .16, .8); }
       if (a.c) k.hiss('bandpass', 900, t - .2, .5, .2, { to: 300, q: 3, wet: .5 });
       if (a.ok) { k.horn(293.7, t, .13, .2); [392, 493.9, 587.3].forEach(f => k.horn(f, t + .16, .4, .14)); } else { k.horn(293.7, t, .15, .2); [220, 261.6].forEach(f => k.horn(f, t + .18, .42, .17)); }
@@ -81,11 +97,11 @@ const Sound = (() => {
     },
     // เปิดการ์ดภารกิจ: x = {t: ทีม, f: จำนวนล้มเหลว, ok, h: ถูกหมอกบัง} จังหวะตรงกับภาพ
     cards(k, x) {
-      const n = x.t.length, end = .6 + n * .55 + .5;
+      const n = x.t.length, step = per(n), end = .6 + n * step + .5;
       for (let t = 0, i = 0; t < end - .15; t += .085, i++) k.drum(t, .05 + .13 * (t / end) ** 1.6, 70);
       if (x.h) k.hiss('bandpass', 380, .3, end - .5, .22, { to: 1100, q: 1.4, a: .6, wet: .6 });
       else for (let i = 0; i < n; i++) {
-        const t = .6 + i * .55 + .24;
+        const t = .6 + i * step + .24;
         k.hiss('bandpass', 1300, t - .2, .14, .26, { to: 3200, a: .02 });
         if (i < n - x.f) k.bell(659.3 * 2 ** ([0, 2, 4, 7, 9, 12, 14][i % 7] / 12), t, .2, .7); else { k.drum(t, .8, 48); k.osc('sawtooth', 116.5, t, .5, .2, { to: 92, wet: .3 }); k.osc('sawtooth', 123.5, t, .5, .18, { to: 96, wet: .3 }); }
       }
@@ -148,7 +164,7 @@ const Sound = (() => {
   ];
   // พลังของตัวเอง ใช้เฉพาะโหมดซ้อมคนเดียว
   S.use = (k, kind) => { k.hiss('bandpass', 400, 0, .4, .3, { to: 2600, a: .1, wet: .5 }); ({ look: () => S.mirror(k), cmp: () => k.jingle(.4, 6, .14, 2400), card: () => { for (let i = 0; i < 5; i++) k.hiss('highpass', 3000, .4 + i * .08, .06, .24); }, guard: () => { k.drum(.45, .7, 58); k.clang(.45, .16); }, x3: () => { k.drum(.45, .8, 70); k.bell(523.3, .5, .2); }, purge: () => { k.pad([523.3, 659.3, 784], .3, 1.6, .06, .2); k.sparkle(.5, 7, .1); }, hide: () => k.wind(.2, 1.6, .34, 320) }[kind] || (() => k.sparkle(.4, 5, .1)))(); };
-  const SCENE = ['char', 'use', 'quest', 'cards', 'power', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
+  const SCENE = ['story', 'char', 'use', 'quest', 'cards', 'power', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
 
   function chain(c) {
     const out = c.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = .004; out.release.value = .2;
@@ -162,7 +178,7 @@ const Sound = (() => {
   // ---------- เล่นเสียงจริง ----------
   let ctx = null, ch = null, scene = null;
   const api = {
-    on: false,
+    on: false, beat, per,
     names: Object.keys(S),
     // ต้องเรียกจากการแตะจอ เบราว์เซอร์จึงยอมให้มีเสียง
     unlock() {

@@ -1,19 +1,19 @@
 // จำลองเกมด้วยบอททั้งโต๊ะ ตรวจกติกาทุกจำนวนผู้เล่น ทั้งโหมดสุ่มตัวละครและโหมดคลาสสิก
 const assert = require('assert');
 const E = require('../public/engine.js');
-const N = Number(process.argv[2]) || 60;
+const base = Number(process.argv[2]) || 60; let total = 0;
 const row = [], used = {}, dealt = {};
 for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
-  let evil = 0; const why = {};
+  let evil = 0; const why = {}, N = n > E.SMALL ? Math.ceil(base / 3) : base; total += N;
   for (let g = 0; g < N; g++) {
     const R = () => Math.random() < .5;
-    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3 };
+    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0 };
     const G = E.create(Array.from({ length: n }, (_, i) => ({ n: 'P' + i, b: 1 })), o);
     const ne = E.evilCount(n, G.o), has = r => G.roles.includes(r), seat = r => G.roles.indexOf(r);
     assert.equal(G.roles.length, n);
     assert.equal(G.roles.filter(r => !E.isGood(r)).length, ne);
     assert(has('merlin') && has('assassin'));
-    if (mode === 'random') { assert.equal(new Set(G.roles).size, n, 'ตัวละครซ้ำ'); G.roles.forEach(r => { dealt[r] = (dealt[r] || 0) + 1; }); if (has('morgana')) assert(has('percival')); }
+    if (mode === 'random') { assert.equal(G.ph, o.story ? 'story' : 'reveal'); { const u = G.roles.filter(r => r !== 'knight'); assert.equal(new Set(u).size, u.length, 'ตัวละครซ้ำ'); if (n < 19) assert.equal(new Set(G.roles).size, n, 'อัศวินซ้ำทั้งที่ยังมีตัวอื่น'); } G.roles.forEach(r => { dealt[r] = (dealt[r] || 0) + 1; }); if (has('morgana')) assert(has('percival')); }
     // สิ่งที่แต่ละบทบาทรู้ตั้งแต่ต้น
     G.roles.forEach((r, i) => {
       const know = E.priv(G, i).know, of = t => know.filter(x => x[1] === t).map(x => G.roles[x[0]]);
@@ -33,11 +33,14 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
       if (!E.waiting(G).length) { assert(E.apply(G, -1, 'next')); continue; }
       const w = E.waiting(G), a = E.step(G, all), out = all.find(j => !w.includes(j));
       if (a.k === 'power') {
-        const r = G.roles[a.i], ph = G.ph, L = G.L;
+        const r = G.roles[a.i], ph = G.ph, L = G.L, news = G.news.length, ban = G.ban.slice(), last = w.length === 1;
         assert(!E.apply(G, a.i, 'power', [a.i, a.i, a.i]), 'เป้าหมายผิดต้องไม่ผ่าน');
         assert(E.apply(G, a.i, 'power', a.v), 'power ' + r); used[r] = (used[r] || 0) + 1;
         assert(!E.apply(G, a.i, 'power', a.v), 'ใช้ซ้ำไม่ได้');
-        if (!E.isGood(r) && a.v.some(j => G.roles[j] === 'knight')) { assert.equal(G.L, L); assert(!G.ban.includes(a.v[0])); }
+        if (!E.isGood(r) && a.v.some(j => G.roles[j] === 'knight') && ph !== 'power') { assert.equal(G.L, L); assert(!G.ban.includes(a.v[0])); }
+        // จังหวะพลัง: ผลที่ทุกคนเห็นต้องไม่ออกมาก่อนทุกคนตอบครบ
+        if (ph === 'power' && !last) { assert.equal(G.ph, 'power'); assert.equal(G.news.length, news); assert.deepEqual(G.ban, ban); assert.equal(G.L, L); assert(E.pub(G).D.includes(a.i)); }
+        if (ph === 'power' && last) assert.equal(G.ph, 'propose');
         continue;
       }
       if (out !== undefined) assert(!E.apply(G, out, a.k, a.v), 'ไม่ถึงตาแต่เล่นได้');
@@ -59,4 +62,4 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
 if (process.argv[3]) { console.table(row); console.log('ใช้พลัง', used, '\nได้รับแจก', dealt); }
 assert.equal(Object.keys(dealt).length, 25, 'ทุกตัวต้องมีโอกาสถูกสุ่ม');
 assert.equal(Object.keys(used).length, Object.keys(E.ACTIVE).length, 'บอทต้องใช้พลังครบทุกแบบ');
-console.log('กติกาผ่านทุกข้อ', row.length * N, 'เกม');
+console.log('กติกาผ่านทุกข้อ', total, 'เกม');

@@ -183,7 +183,7 @@ const Art = (() => {
   // ภาพปกถ่ายจากตัวละคร 3D ตัวเดียวกับในเกม (public/cast) สร้างใหม่ด้วย test/thumbs.py
   const figure = (r, cls = '') => `<svg class="fig ${cls} r-${r}" viewBox="0 0 120 124" aria-hidden="true"><image href="cast/${r}.webp" width="120" height="124" preserveAspectRatio="xMidYMid slice"/></svg>`;
 
-  // ---------- โล่ประจำตัวผู้เล่น 15 แบบ ----------
+  // ---------- โล่ประจำตัวผู้เล่น 30 แบบ ----------
   const SH = 'M4 3h40v25c0 14-9 21-20 26C13 49 4 42 4 28z';
   const shields = [
     ['#e9b44c', '<path d="M0 34L24 16 48 34V46L24 28 0 46z" fill="#5b2a6e"/>'],
@@ -201,6 +201,21 @@ const Art = (() => {
     ['#f2f5ec', '<path d="M24 0h24v58H24z" fill="#3a3f47"/><circle cx="24" cy="25" r="9" fill="#e9b44c"/>'],
     ['#a7d8c0', '<path d="M0 10q12-8 24 0t24 0v8q-12 8-24 0T0 18zM0 32q12-8 24 0t24 0v8q-12 8-24 0T0 40z" fill="#1c5a63"/>'],
     ['#8a2f4b', '<path d="M24 42V20M24 26q-12 0-12-12 12 0 12 12zM24 32q12 0 12-12-12 0-12 12z" stroke="#f2f5ec" stroke-width="3" fill="#f2f5ec"/>'],
+    ['#2f6fd6', '<path d="M24 6l5 7v24h-10V13z" fill="#f2f5ec"/><path d="M12 30h24v5H12z" fill="#ffcf5c"/>'],
+    ['#f2f5ec', '<path d="M24 12c-10-10-20 2-11 12l11 13 11-13c9-10-1-22-11-12z" fill="#d8412f"/>'],
+    ['#1c1f2b', '<path d="M29 2L13 27h10l-5 22 18-29H25z" fill="#ffcf5c"/>'],
+    ['#ffcf5c', '<path d="M0 0h16v19H0zM32 0h16v19H32zM16 19h16v19H16zM0 38h16v20H0zM32 38h16v20H32z" fill="#1d3a5f"/>'],
+    ['#7fb8e8', '<path d="M0 58L14 26l8 12 9-18 17 38z" fill="#24406e"/><path d="M14 26l5 8-5 3-5-1zM31 20l6 13-6 4-6-5z" fill="#f2f5ec"/>'],
+    ['#d8412f', '<path d="M24 9c-9 0-14 6-14 13 0 5 3 7 4 9v6h20v-6c1-2 4-4 4-9 0-7-5-13-14-13z" fill="#f2f5ec"/><circle cx="18" cy="23" r="4" fill="#1c1420"/><circle cx="30" cy="23" r="4" fill="#1c1420"/><path d="M20 32v5M24 32v5M28 32v5" stroke="#1c1420" stroke-width="2"/>'],
+    ['#3e7a3a', '<path d="M24 6l12 15h-7l9 12H27v9h-6v-9H10l9-12h-7z" fill="#e3f0c2"/>'],
+    ['#f6a6c1', '<g fill="#fff"><circle cx="24" cy="15" r="7"/><circle cx="33" cy="22" r="7"/><circle cx="30" cy="33" r="7"/><circle cx="18" cy="33" r="7"/><circle cx="15" cy="22" r="7"/></g><circle cx="24" cy="25" r="6" fill="#e2a02c"/>'],
+    ['#53389e', '<path d="M0 0h48L24 29z" fill="#ffb27d"/><path d="M0 58V30l24 28zM48 58V30L24 58z" fill="#2a1a5e"/>'],
+    ['#e8e4d8', '<path d="M8 34l6-20 10 9 10-9 6 20z" fill="#b0173c"/><path d="M8 37h32v5H8z" fill="#b0173c"/>'],
+    ['#0f766e', '<path d="M9 25q15-17 30 0-15 17-30 0z" fill="#f2f5ec"/><circle cx="24" cy="25" r="7" fill="#1c1420"/><circle cx="26" cy="23" r="2.500" fill="#fff"/>'],
+    ['#c2410c', '<path d="M0 0h48v10H0zM0 20h48v10H0zM0 40h48v18H0z" fill="#ffe0b0"/>'],
+    ['#4a5563', '<path d="M24 7a7 7 0 0 1 3 13v3h9v6h-9v9q8-1 9-7l5 2q-2 12-17 12T7 33l5-2q1 6 9 7v-9h-9v-6h9v-3a7 7 0 0 1 3-13z" fill="#9fe0ea"/>'],
+    ['#f2d9b0', '<path d="M36 9q-20-2-25 16t-3 20q4-8 9-9 18-2 19-27z" fill="#5a2f18"/><path d="M12 38Q20 22 32 13" stroke="#f2d9b0" stroke-width="2.500" fill="none"/>'],
+    ['#101c3a', '<g fill="#ffe08a"><path d="M14 9l2 5 5 .500-4 3.500 1.200 5L14 20l-4.200 3L11 18l-4-3.500 5-.500zM34 17l2 5 5 .500-4 3.500 1.200 5L34 28l-4.200 3L31 26l-4-3.500 5-.500zM19 31l2 5 5 .500-4 3.500 1.200 5L19 42l-4.200 3L16 40l-4-3.500 5-.500z"/></g>'],
   ];
   const defs = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="shc"><path d="${SH}"/></clipPath>${shields.map(([b, o], i) => `<symbol id="sh${i}" viewBox="0 0 48 58"><g clip-path="url(#shc)"><path d="M0 0h48v58H0z" fill="${b}"/>${o}<path d="M24 0h24v58H24z" opacity=".13"/></g><path d="${SH}" fill="none" stroke="#0a2529" stroke-width="2.500"/><path d="M6.500 5.500H42" stroke="#fff" stroke-width="1.500" opacity=".6"/></symbol>`).join('')}
 <symbol id="crown" viewBox="0 0 32 20"><path d="M2 18L1 5l8 6 7-10 7 10 8-6-1 13z" fill="#ffcf5c" stroke="#4d3305" stroke-width="1.800" stroke-linejoin="round"/></symbol>
@@ -210,7 +225,7 @@ const Art = (() => {
 <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.500v-15L7 9z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
 <symbol id="yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#0a2529" stroke-width="2"/><path d="M6.500 12.500l4 4 7-8.500" stroke="#0a2529" stroke-width="3" fill="none"/></symbol>
 <symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0a2529" stroke="#fff" stroke-width="2"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3"/></symbol></defs></svg>`;
-  const shield = (i, cls = '') => `<svg class="sh ${cls}" aria-hidden="true"><use href="#sh${((i % 15) + 15) % 15}"/></svg>`;
+  const shield = (i, cls = '') => `<svg class="sh ${cls}" aria-hidden="true"><use href="#sh${((i % 30) + 30) % 30}"/></svg>`;
   const icon = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
 
   // ---------- การ์ดภารกิจ ----------
@@ -252,6 +267,21 @@ const Art = (() => {
     ['เสมียนท้องพระคลัง', 'พูดเป็นตัวเลขและเปอร์เซ็นต์'],
     ['นักมายากลฝึกหัด', 'ทำท่าร่ายมนตร์ก่อนโหวต'],
     ['ผู้เฒ่าริมทะเลสาบ', 'ขึ้นต้นด้วย "สมัยข้ายังหนุ่มยังสาว"'],
+    ['ช่างตีเหล็กหูตึง', 'ขอให้คนอื่นพูดซ้ำเสมอ'],
+    ['นักชิมเหล้าองุ่น', 'วิจารณ์ทุกข้อเสนอเหมือนชิมไวน์'],
+    ['ทหารยามกะดึก', 'หาวก่อนพูดเรื่องสำคัญ'],
+    ['นักทำแผนที่หลงทาง', 'ชี้ทิศผิดอย่างมั่นใจ'],
+    ['คนสวนหลวง', 'เปรียบคนกับต้นไม้'],
+    ['ช่างตัดเสื้อปากไว', 'ทักชุดของทุกคนก่อนเริ่มเรื่อง'],
+    ['นักล่าสมบัติ', 'ถามว่างานนี้ได้ส่วนแบ่งเท่าไร'],
+    ['ครูสอนมารยาท', 'คอยเตือนเรื่องการพูดการจา'],
+    ['คนส่งสารขี้ตกใจ', 'เล่าทุกเรื่องเหมือนเป็นข่าวด่วน'],
+    ['นักพนันประจำโรงเตี๊ยม', 'ชวนพนันกับทุกการโหวต'],
+    ['คนเก็บเห็ดป่า', 'เตือนว่าอะไรกินได้ อะไรกินไม่ได้'],
+    ['นักดนตรีสายขาด', 'ฮัมเพลงตอนใช้ความคิด'],
+    ['ผู้ดูแลมังกรที่ไม่มีมังกร', 'ยืนยันว่ามังกรแค่ออกไปข้างนอก'],
+    ['ช่างทำกุญแจ', 'บอกว่าทุกเรื่องมีทางไข'],
+    ['หมอดูที่ทายผิดตลอด', 'ทำนายผลโหวตล่วงหน้าทุกครั้ง'],
   ];
   const SAY = ['ข้าขอสาบาน!', 'ข้าไม่ไว้ใจเจ้า', 'เชื่อข้าสักครั้ง', 'น่าสงสัยนัก…', 'ฮ่า ๆ ๆ!', 'ทำไมเงียบไป?'];
 

@@ -3,9 +3,9 @@
 const { WebSocket } = require('ws');
 
 function client(url, id, first) {
-  const c = { st: null, err: '' }, ws = c.ws = new WebSocket(url);
+  const c = { st: null, err: '', cid: typeof id === 'string' && id.length > 9 ? id : 'selftest' + id + Math.random().toString(36).slice(2).padEnd(14, '0').slice(0, 14) }, ws = c.ws = new WebSocket(url);
   c.send = m => ws.readyState === 1 && ws.send(JSON.stringify(m));
-  ws.on('open', () => { c.send({ t: 'hi', cid: 'selftest' + id + Math.random().toString(36).slice(2).padEnd(14, '0').slice(0, 14) }); c.send(first); });
+  ws.on('open', () => { c.send({ t: 'hi', cid: c.cid }); c.send(first); });
   ws.on('message', raw => { const m = JSON.parse(raw); if (m.t === 's') c.st = m; if (m.t === 'err') c.err = m.code; });
   ws.on('error', e => { c.err = e.message; });
   return c;
@@ -28,6 +28,12 @@ async function run(base) {
     tv.send({ t: 'start' });
     await until('รับบทบาทลับ', () => me.st.pv && me.st.pv.role && tv.st.p, me, tv);
     if (tv.st.pv) throw new Error('จอกลางต้องไม่เห็นข้อมูลลับ');
+    // หลุดแล้วต่อใหม่ ต้องได้ที่นั่งและบทบาทเดิม
+    const { role } = me.st.pv, cid = me.cid; me.ws.terminate();
+    await until('เห็นว่าหลุด', () => tv.st.off.length === 1, tv);
+    me = client(url, cid, { t: 'join', code });
+    await until('กลับเข้าเกม', () => me.st && me.st.pv && !tv.st.off.length, me, tv);
+    if (me.st.pv.role !== role) throw new Error('กลับมาแล้วบทบาทไม่ตรง');
     tv.send({ t: 'again' });
     await until('จบรอบ', () => tv.st.lobby, tv);
     return Date.now() - t0;
@@ -37,7 +43,7 @@ async function run(base) {
 module.exports = async function selftest(base, tries = 8, gap = 15000) {
   for (let i = 1; i <= tries; i++) {
     await new Promise(r => setTimeout(r, gap));
-    try { console.log(`ตรวจระบบห้องผ่าน ${base}: ผ่าน (2 เครื่อง, ${await run(base)} ms)`); return true; } catch (e) { console.log(`ตรวจระบบห้องครั้งที่ ${i}: ยังไม่ผ่าน (${e.message})`); }
+    try { console.log(`ตรวจระบบห้องผ่าน ${base}: ผ่าน (2 เครื่อง หลุดแล้วกลับได้, ${await run(base)} ms)`); return true; } catch (e) { console.log(`ตรวจระบบห้องครั้งที่ ${i}: ยังไม่ผ่าน (${e.message})`); }
   }
   return false;
 };

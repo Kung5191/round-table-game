@@ -4,6 +4,8 @@ const http = require('http');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const E = require('./public/engine.js');
 
@@ -11,7 +13,10 @@ const PORT = Number(process.env.PORT) || 3000;
 const BOT_MS = Number(process.env.BOT_MS) || 900;
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
-const MAX_ROOMS = 300, MAX_LINKS = 40;
+const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
+const GRACE_MS = Number(process.env.GRACE_MS) || 60000; // หลุดนานเท่านี้ บอทเล่นแทนชั่วคราว และส่งต่อสิทธิ์หัวห้อง
+const DEAD = { story: Number(process.env.STORY_MS) || 80000, power: Number(process.env.POWER_MS) || 40000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
+const OWN = ['stab', 'lady', 'ladysee']; // ขั้นตัดสินสำคัญ บอทไม่เล่นแทนเอง ต้องให้หัวห้องกด
 
 // ---------------- ไฟล์หน้าเว็บ ----------------
 const server = http.createServer((req, res) => {
@@ -36,7 +41,7 @@ function lanUrl() {
 // ---------------- ห้อง ----------------
 const rooms = new Map();
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // ไม่มีตัวที่อ่านสับสน
-const BOTS = ['ทองอิน', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา', 'กะทิ', 'ต้นกล้า', 'ฟ้าใส', 'ลูกหว้า', 'ปลาวาฬ', 'น้ำหวาน', 'ไม้เอก'];
+const BOTS = ['ทองอิน', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา', 'กะทิ', 'ต้นกล้า', 'ฟ้าใส', 'ลูกหว้า', 'ปลาวาฬ', 'น้ำหวาน', 'ไม้เอก', 'ข้าวตู', 'ดาวเหนือ', 'มะยม', 'สายฟ้า', 'ปุยฝ้าย', 'แก้วตา', 'หมอก', 'ชบา', 'ทานตะวัน', 'กล้วยไม้', 'หิ่งห้อย', 'ลำธาร', 'มะตูม', 'บุหงา', 'เพชร'];
 
 function newCode() {
   for (;;) {
@@ -54,49 +59,97 @@ function freeName(room, name) {
 
 const online = (room, cid) => [...room.links].some(w => w.cid === cid);
 const isHost = (room, ws) => ws.cid === room.host;
+// ใครอนุญาตให้เครื่องใหม่กลับเข้าที่นั่งเดิมได้: หัวห้อง หรือทุกคนในวงถ้าหัวห้องหลุดอยู่
+const canGrant = (room, ws) => (online(room, room.host) ? isHost(room, ws) : room.seats.some(s => s.cid === ws.cid));
+// บอทเล่นแทนที่นั่งนี้อยู่หรือไม่
+const covered = (room, s) => s.sub === true || s.sub === 'auto' && !(room.G && OWN.includes(room.G.ph));
 
 function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 const fail = (ws, code) => send(ws, { t: 'err', code });
 
 function push(room) {
-  room.at = Date.now();
+  const now = room.at = Date.now();
   const base = {
     t: 's', code: room.code, n: room.seats.length, screens: [...room.links].filter(w => !room.seats.some(s => s.cid === w.cid)).length,
     off: room.seats.map((s, i) => (!s.b && !online(room, s.cid) ? i : -1)).filter(i => i >= 0),
-    sub: room.seats.map((s, i) => (s.sub ? i : -1)).filter(i => i >= 0),
+    sub: room.seats.map((s, i) => (covered(room, s) ? i : -1)).filter(i => i >= 0),
+    cov: room.G ? room.seats.map((s, i) => [i, s.gone && !s.sub && !s.b ? Math.max(0, s.gone + GRACE_MS - now) : -1]).filter(x => x[1] >= 0) : [],
+    left: room.dead ? Math.max(0, room.dead - now) : 0,
     hostSeat: room.seats.findIndex(s => s.cid === room.host),
   };
   if (room.G) { base.p = E.pub(room.G); base.d = room.draft; }
   else base.lobby = { P: room.seats.map(s => ({ n: s.n, b: s.b })), o: room.o };
   for (const ws of room.links) {
     const me = room.seats.findIndex(s => s.cid === ws.cid);
-    send(ws, { ...base, me, host: isHost(room, ws), pv: room.G && me >= 0 ? E.priv(room.G, me) : null });
+    send(ws, { ...base, me, host: isHost(room, ws), asks: room.asks.length && canGrant(room, ws) ? room.asks.map(a => ({ id: a.id, i: a.i, n: room.seats[a.i].n })) : [], pv: room.G && me >= 0 ? E.priv(room.G, me) : null });
   }
 }
 
 const refit = room => {
   const n = room.seats.length;
-  room.o = E.cleanOptions(n, room.auto ? E.recommend(n) : room.o);
+  room.o = { ...E.cleanOptions(n, room.auto ? E.recommend(n) : room.o), story: room.story };
 };
+const newRoom = x => ({ host: null, seats: [], links: new Set(), o: {}, auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
+
+// ---------------- กู้ห้องหลังเซิร์ฟเวอร์รีสตาร์ต ----------------
+// ห้องอยู่ในหน่วยความจำ จึงฝากสำเนาเข้ารหัสไว้กับผู้เล่นไม่กี่เครื่อง (เปิดอ่านไม่ได้) เมื่อเซิร์ฟเวอร์กลับมา เครื่องเหล่านั้นส่งคืนให้
+const KEY = crypto.scryptSync(process.env.SNAP_KEY || process.env.RENDER_SERVICE_ID || crypto.randomBytes(24).toString('hex'), 'round-table-snap', 32);
+function seal(x) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', KEY, iv), d = Buffer.concat([c.update(zlib.deflateRawSync(JSON.stringify(x))), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), d]).toString('base64');
+}
+function unseal(t) {
+  try {
+    const b = Buffer.from(String(t), 'base64'), c = crypto.createDecipheriv('aes-256-gcm', KEY, b.subarray(0, 12)); c.setAuthTag(b.subarray(12, 28));
+    return JSON.parse(zlib.inflateRawSync(Buffer.concat([c.update(b.subarray(28)), c.final()]), { maxOutputLength: 1 << 20 }));
+  } catch { return null; }
+}
+function snap(room, all) {
+  const G = room.G;
+  if (!G || !all && room.snapQ === G.q) return;
+  room.snapQ = G.q;
+  const d = seal({ code: room.code, host: room.host, seats: room.seats.map(s => ({ cid: s.cid, n: s.n, b: s.b })), o: room.o, auto: room.auto, story: room.story, G, draft: room.draft, at: Date.now() });
+  let k = 0;
+  for (const ws of [...room.links].sort((a, b) => isHost(room, b) - isHost(room, a))) if (all || k++ < 4) send(ws, { t: 'snap', code: room.code, d });
+}
+
+// หลังเกมเปลี่ยน: ส่งสถานะ ฝากสำเนา ให้บอทคิดต่อ และตั้งเวลาของขั้นที่ต้องรอทุกคน
+function moved(room, q) {
+  const G = room.G;
+  if (G && G.q !== q) room.draft = [];
+  clock(room); push(room); snap(room); bots(room);
+}
+function clock(room) {
+  const G = room.G, ms = G && DEAD[G.ph];
+  if (!ms) { clearTimeout(room.deadT); room.dead = 0; room.deadQ = -1; return; }
+  if (room.deadQ === G.q) return;
+  clearTimeout(room.deadT); room.deadQ = G.q; room.dead = Date.now() + ms;
+  room.deadT = setTimeout(() => { if (room.G === G && room.deadQ === G.q) hurry(room); }, ms);
+}
+// หมดเวลา: คนที่ยังไม่ตอบถือว่าดูจบแล้ว หรือยังไม่ใช้พลัง
+function hurry(room) {
+  const G = room.G, q = G.q;
+  for (const i of E.waiting(G)) { if (G.q !== q) break; E.apply(G, i, G.ph === 'story' ? 'ready' : 'pass'); }
+  moved(room, q);
+}
 
 // บอทเล่นทีละตัว ให้คนอ่านทัน
 function bots(room) {
   clearTimeout(room.timer);
   const G = room.G;
   if (!G || G.ph === 'over') return;
-  const mine = room.seats.map((s, i) => (s.b || s.sub ? i : -1)).filter(i => i >= 0);
+  const mine = room.seats.map((s, i) => (s.b || covered(room, s) ? i : -1)).filter(i => i >= 0);
   if (!mine.length) return;
   // ผู้นำเป็นบอท: เว้นเวลาให้คนที่มีพลังได้ใช้ก่อน
-  const human = room.seats.some((s, i) => !mine.includes(i) && E.powerState(G, i) === '');
-  const slow = G.ph === 'propose' && mine.includes(G.L) && human ? 9 : ['propose', 'lady', 'ladysee', 'stab'].includes(G.ph) ? 2 : 0.35;
+  const human = G.V > 0 && room.seats.some((s, i) => !mine.includes(i) && online(room, s.cid) && E.powerState(G, i) === '');
+  const slow = G.ph === 'propose' && mine.includes(G.L) && human ? 6 : ['propose', 'lady', 'ladysee', 'stab'].includes(G.ph) ? 2 : 0.35 * Math.min(1, 9 / mine.length);
   room.timer = setTimeout(() => {
     if (room.G !== G) return;
     const a = E.step(G, mine);
     if (!a) return;
     const q = G.q;
     E.apply(G, a.i, a.k, a.v);
-    if (G.q !== q) room.draft = [];
-    push(room); bots(room);
+    moved(room, q);
   }, BOT_MS * slow * (0.7 + Math.random() * 0.6));
 }
 
@@ -105,25 +158,32 @@ function attach(room, ws) {
   for (const w of [...room.links]) if (w.cid === ws.cid) { room.links.delete(w); w.room = null; send(w, { t: 'moved' }); }
   room.links.add(ws); ws.room = room;
   const s = room.seats.find(x => x.cid === ws.cid);
-  if (s) s.sub = false;
+  if (s) { s.sub = false; s.gone = 0; }
+  room.asks = room.asks.filter(a => a.ws !== ws && (!s || room.seats[a.i] !== s)); ws.ask = null;
   if (!room.host) room.host = ws.cid;
+}
+// หลุดนานเกินกำหนด: ออกจากล็อบบี้ บอทเล่นแทนระหว่างเกม และส่งต่อสิทธิ์หัวห้อง
+function lapse(room, cid, seat, t) {
+  setTimeout(() => {
+    if (rooms.get(room.code) !== room || online(room, cid)) return;
+    if (seat && (seat.gone > t || seat.cid !== cid)) return; // กลับมาแล้วหลุดอีกรอบ ให้รอบหลังจัดการ
+    if (!room.G) { room.seats = room.seats.filter(s => s.cid !== cid); refit(room); }
+    else if (seat && !seat.sub && room.links.size) seat.sub = 'auto';
+    if (room.host === cid) {
+      const w = [...room.links].find(x => room.seats.some(s => s.cid === x.cid)) || [...room.links][0];
+      if (w) room.host = w.cid;
+    }
+    push(room); bots(room);
+  }, GRACE_MS).unref();
 }
 function detach(ws) {
   const room = ws.room;
   if (!room) return;
   ws.room = null; room.links.delete(ws);
+  const cid = ws.cid, seat = room.seats.find(s => s.cid === cid), t = Date.now();
+  if (seat && !online(room, cid)) seat.gone = t;
   push(room);
-  const cid = ws.cid;
-  // หลุดนานเกิน 60 วินาที: ออกจากล็อบบี้ และส่งต่อสิทธิ์หัวห้อง
-  setTimeout(() => {
-    if (!rooms.has(room.code) || online(room, cid)) return;
-    if (!room.G) { room.seats = room.seats.filter(s => s.cid !== cid); refit(room); }
-    if (room.host === cid) {
-      const w = [...room.links].find(x => room.seats.some(s => s.cid === x.cid)) || [...room.links][0];
-      if (w) room.host = w.cid;
-    }
-    push(room);
-  }, Number(process.env.GRACE_MS) || 60000).unref();
+  lapse(room, cid, seat, t);
 }
 
 const handlers = {
@@ -131,7 +191,7 @@ const handlers = {
     if (rooms.size >= MAX_ROOMS) return fail(ws, 'busy');
     if (!m.tv && !cleanName(m.name)) return fail(ws, 'name');
     if (ws.room) detach(ws);
-    const room = { code: newCode(), host: ws.cid, seats: [], links: new Set(), o: {}, auto: true, G: null, draft: [], timer: null, at: Date.now() };
+    const room = newRoom({ code: newCode(), host: ws.cid });
     rooms.set(room.code, room);
     if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0 });
     refit(room); attach(room, ws); push(room);
@@ -143,13 +203,46 @@ const handlers = {
     if (room.links.size >= MAX_LINKS) return fail(ws, 'busy');
     const seated = room.seats.some(s => s.cid === ws.cid);
     if (!seated && !m.tv) {
-      if (room.G) return fail(ws, 'started');
+      if (room.G) { // เกมเริ่มแล้ว: ถ้ามีที่นั่งที่หลุดอยู่ ให้เลือกว่าเป็นใคร แล้วขอให้หัวห้องยืนยัน
+        const P = room.seats.map((s, i) => ({ i, n: s.n, s })).filter(x => !x.s.b && !online(room, x.s.cid)).map(({ i, n }) => ({ i, n }));
+        return P.length ? send(ws, { t: 'claim', code: room.code, P }) : fail(ws, 'started');
+      }
       if (room.seats.length >= E.MAX) return fail(ws, 'full');
       if (!cleanName(m.name)) return fail(ws, 'name');
       room.seats.push({ cid: ws.cid, n: freeName(room, cleanName(m.name)), b: 0 });
       refit(room);
     }
-    attach(room, ws); push(room); bots(room);
+    attach(room, ws); clock(room); push(room); bots(room);
+    if (room.G && room.links.size <= 4) { room.snapQ = -1; snap(room); }
+  },
+  // กลับเข้าที่นั่งเดิมจากเครื่องใหม่
+  claim(ws, m) {
+    const room = rooms.get(String(m.code || '').toUpperCase()), s = room && room.seats[m.i];
+    if (!room || !room.G || !s || s.b || online(room, s.cid) || room.asks.length >= 12) return fail(ws, 'claim');
+    room.asks = room.asks.filter(a => a.ws !== ws); room.asks.push({ id: crypto.randomBytes(6).toString('hex'), ws, i: m.i }); ws.ask = room;
+    send(ws, { t: 'asked', n: s.n }); push(room);
+  },
+  grant(ws, m) {
+    const room = ws.room, a = room && room.asks.find(x => x.id === m.id);
+    if (!a || !canGrant(room, ws)) return;
+    room.asks = room.asks.filter(x => x !== a); a.ws.ask = null;
+    const s = room.seats[a.i];
+    if (!m.ok || online(room, s.cid) || a.ws.readyState !== 1) { fail(a.ws, 'denied'); return push(room); }
+    if (room.host === s.cid) room.host = a.ws.cid;
+    if (a.ws.room) detach(a.ws);
+    s.cid = a.ws.cid; attach(room, a.ws); room.snapQ = -1; moved(room, room.G.q);
+  },
+  // เซิร์ฟเวอร์เพิ่งรีสตาร์ต: สร้างห้องกลับจากสำเนาที่ฝากไว้
+  restore(ws, m) {
+    const x = unseal(m.d);
+    if (!x || Date.now() - x.at > 6 * 3600e3 || rooms.size >= MAX_ROOMS || !(x.host === ws.cid || x.seats.some(s => s.cid === ws.cid))) return fail(ws, 'noroom');
+    if (!rooms.has(x.code)) {
+      const { at, ...r } = x, t = Date.now(), room = newRoom({ ...r, seats: x.seats.map(s => ({ ...s, gone: s.b ? 0 : t })) });
+      rooms.set(x.code, room); console.log('กู้ห้อง', x.code, 'จากสำเนา');
+      for (const s of room.seats) if (!s.b) lapse(room, s.cid, s, t);
+      if (!room.seats.some(s => s.cid === room.host)) lapse(room, room.host, null, t);
+    }
+    handlers.join(ws, { code: x.code, tv: !x.seats.some(s => s.cid === ws.cid) });
   },
   leave(ws) {
     const room = ws.room;
@@ -164,7 +257,7 @@ const handlers = {
     const me = room.seats.findIndex(s => s.cid === ws.cid);
     if (m.k === 'next' ? (me < 0 && !isHost(room, ws)) : me < 0) return;
     const q = G.q;
-    if (E.apply(G, me, m.k, m.v)) { if (G.q !== q) room.draft = []; push(room); bots(room); }
+    if (E.apply(G, me, m.k, m.v)) moved(room, q);
   },
   draft(ws, m) {
     const room = ws.room, G = room && room.G;
@@ -183,16 +276,21 @@ const handlers = {
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
-    room.auto = false; room.o = E.cleanOptions(room.seats.length, m.o); push(room);
+    const o = E.cleanOptions(room.seats.length, m.o), same = JSON.stringify({ ...o, story: 0 }) === JSON.stringify({ ...room.o, story: 0 });
+    room.story = o.story; if (!same) room.auto = false; // เปิดปิดเรื่องราวไม่นับว่าเลือกตัวละครเอง
+    room.o = o; push(room);
   },
   auto(ws) { const room = ws.room; if (room && !room.G && isHost(room, ws)) { room.auto = true; refit(room); push(room); } },
-  bot(ws) {
+  bot(ws, m) {
     const room = ws.room;
-    if (!room || room.G || !isHost(room, ws) || room.seats.length >= E.MAX) return;
-    const used = new Set(room.seats.map(s => s.n));
-    room.seats.push({ cid: null, n: BOTS.find(b => !used.has(b)) || freeName(room, 'บอท'), b: 1 });
+    if (!room || room.G || !isHost(room, ws)) return;
+    for (let k = Math.min(5, Math.max(1, m.k | 0)); k > 0 && room.seats.length < E.MAX; k--) {
+      const used = new Set(room.seats.map(s => s.n));
+      room.seats.push({ cid: null, n: BOTS.find(b => !used.has(b)) || freeName(room, 'บอท'), b: 1 });
+    }
     refit(room); push(room);
   },
+  skipstory(ws) { const room = ws.room; if (room && room.G && room.G.ph === 'story' && isHost(room, ws)) hurry(room); },
   kick(ws, m) {
     const room = ws.room, s = room && room.seats[m.i];
     if (!s || room.G || !isHost(room, ws) || s.cid === ws.cid) return;
@@ -210,13 +308,14 @@ const handlers = {
     if (!room || room.G || !isHost(room, ws)) return;
     if (room.seats.length < E.MIN) return fail(ws, 'few');
     room.seats.forEach(s => { s.sub = false; });
-    room.G = E.create(room.seats, room.o); room.draft = [];
-    push(room); bots(room);
+    room.G = E.create(room.seats, room.o); room.draft = []; room.snapQ = -1; room.deadQ = -1;
+    room.story = false; // เล่นรอบต่อไปไม่ต้องดูเรื่องซ้ำ เปิดเองได้ในล็อบบี้
+    moved(room, room.G.q);
   },
   again(ws) {
     const room = ws.room;
     if (!room || !room.G || !isHost(room, ws)) return;
-    clearTimeout(room.timer); room.G = null; room.draft = [];
+    clearTimeout(room.timer); room.G = null; room.draft = []; room.asks = []; clock(room);
     room.seats = room.seats.filter(s => s.b || online(room, s.cid));
     refit(room); push(room);
   },
@@ -228,12 +327,13 @@ const handlers = {
 };
 
 // ---------------- การเชื่อมต่อ ----------------
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+// บีบอัดแบบจำบริบท: สถานะที่ส่งซ้ำให้ 30 เครื่องเหลือไม่กี่ร้อยไบต์
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 65536, perMessageDeflate: { threshold: 400, concurrencyLimit: 8, zlibDeflateOptions: { level: 4, memLevel: 7 } } });
 wss.on('connection', (ws, req) => {
   ws.alive = true; ws.tokens = 150; ws.last = Date.now();
   ws.on('pong', () => { ws.alive = true; });
   ws.on('error', () => {});
-  ws.on('close', () => detach(ws));
+  ws.on('close', () => { const r = ws.ask; if (r) { r.asks = r.asks.filter(a => a.ws !== ws); push(r); } detach(ws); });
   ws.on('message', raw => {
     ws.alive = true;
     const now = Date.now();
@@ -243,7 +343,7 @@ wss.on('connection', (ws, req) => {
     let m;
     try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
-    if (m.t === 'p') return;
+    if (m.t === 'p') return send(ws, { t: 'p' });
     if (m.t === 'hi') {
       if (ws.cid || typeof m.cid !== 'string' || !/^[a-z0-9]{20,40}$/.test(m.cid)) return;
       ws.cid = m.cid;
@@ -259,7 +359,7 @@ setInterval(() => {
   for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); }
   for (const [c, r] of rooms) {
     const idle = Date.now() - r.at;
-    if ((!r.links.size && idle > 30 * 60e3) || idle > 6 * 3600e3) { clearTimeout(r.timer); for (const w of r.links) w.room = null; rooms.delete(c); }
+    if ((!r.links.size && idle > 30 * 60e3) || idle > 6 * 3600e3) { clearTimeout(r.timer); clearTimeout(r.deadT); for (const w of r.links) w.room = null; rooms.delete(c); }
   }
 }, 30000).unref();
 
@@ -269,4 +369,12 @@ server.listen(PORT, () => {
   if (site) { require('./selftest.js')(site); return; }
   const l = lanUrl();
   if (l) console.log(`  เครื่องอื่นใน Wi-Fi:   ${l}\n`);
+});
+
+// ก่อนปิดเครื่อง (อัปเดตเวอร์ชัน): ฝากสำเนาล่าสุดให้ทุกคน แล้วให้ต่อใหม่ไปที่เครื่องใหม่
+process.on('SIGTERM', () => {
+  for (const r of rooms.values()) snap(r, true);
+  server.close();
+  setTimeout(() => { for (const ws of wss.clients) ws.close(1012); }, 300);
+  setTimeout(() => process.exit(0), 2500);
 });

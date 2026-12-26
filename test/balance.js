@@ -12,7 +12,7 @@ if (!isMainThread) {
 } else {
   const mode = process.argv[2] || 'check', N = Number(process.argv[3]) || 1000, hardToo = process.argv[4] === 'hard';
   const cpus = require('os').cpus().length, cfg = [];
-  for (let n = 5; n <= 15; n++) { cfg.push([n, Math.ceil(N / cpus), false]); if (hardToo && n >= 11) cfg.push([n, Math.ceil(N / cpus), true]); }
+  for (let n = 5; n <= E.MAX; n++) { cfg.push([n, Math.ceil(N / cpus), false]); if (hardToo && n >= 11) cfg.push([n, Math.ceil(N / cpus), true]); }
   Promise.all(Array.from({ length: cpus }, () => new Promise((ok, no) => { const w = new Worker(__filename, { workerData: { mode, jobs: cfg } }); w.on('message', ok); w.on('error', no); }))).then(r => {
     const all = r.flat();
     const group = (f, key) => all.filter(f).reduce((m, x) => { for (const k of key(x)) { (m[k] ||= [0, 0]); m[k][0] += x[2]; m[k][1]++; } return m; }, {});

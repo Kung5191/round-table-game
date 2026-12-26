@@ -152,6 +152,7 @@ function build(spec) {
       tick.push(t => { const u = clamp((t - .1 - i * .25) / 1.1), e = back(u); s.position.y = lerp(-4.6, 0, e); f.rotation.y = (1 - ease(u)) * PI * (i % 2 ? .9 : -.9) + (n === 3 && i ? (i === 1 ? .22 : -.22) : 0); f.userData.tick(t + i * 1.7, i ? null : G.uRimI); });
     });
     // เอฟเฟกต์ธาตุอุกิโยเอะรอบตัวเอก
+    if (kind === 'x') { w = 4.1; h = 4.85; look = [0, 2.22, 0]; cam = [0, 2.4, 9]; Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -3.4 }); return { S, spin, tick, bg: ['#0000', '#0000'], cam, look, w, h, th, kind, pull }; } // ตัดเฉพาะตัว พื้นใส ใช้ทำภาพเรื่องราว
     const fx = vfx(main.v, n > 1); if (n > 1) { fx.scale.setScalar(1.12); fx.position.set(0, -.15, .3); } S.add(fx); S.userData.free = fx.userData.free; tick.push(t => fx.userData.tick(t, pull()));
   }
   return { S, spin, tick, bg, cam, look, w, h, th, kind, pull };

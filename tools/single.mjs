@@ -20,13 +20,14 @@ if (/export\s*\{/.test(three.slice(-4000))) throw Error('three: ยังเห�
 let html = read('index.html');
 const fonts = []; html = html.replace(/^@font-face\{.*\}\n/gm, l => (fonts.push(l.replace(/url\((fonts\/[^)]+)\)/, (_, f) => `url(data:font/woff2;base64,${b64(f)})`)), ''));
 const pics = fs.readdirSync(path.join(P, 'cast')).filter(f => f.endsWith('.webp')).map(f => `  ${f.slice(0, -5)}: 'data:image/webp;base64,${b64('cast/' + f)}',`).join('\n');
+const cuts = fs.readdirSync(path.join(P, 'story')).filter(f => f.endsWith('.webp')).map(f => `  ${f.slice(0, -5)}: 'data:image/webp;base64,${b64('story/' + f)}',`).join('\n');
 const swap = (s, a, b) => { if (!s.includes(a)) throw Error('ไม่พบ ' + a); return s.replace(a, () => b); };
-const art = swap(read('art.js'), 'href="cast/${r}.webp"', 'href="${CAST_IMG[r]}"'), app = swap(read('app.js'), "import('./scene3d.js')", 'Promise.resolve(Scene)');
+const art = swap(read('art.js'), 'href="cast/${r}.webp"', 'href="${CAST_IMG[r]}"'), story = swap(read('story.js'), '`story/${r}.webp`', 'STORY_IMG[r]'), app = swap(read('app.js'), "import('./scene3d.js')", 'Promise.resolve(Scene)');
 const mods = []; for (const [f, t] of [['anime_cast_spec.js', 'สเปกตัวละคร: สไตล์รวม สี เอฟเฟกต์ และคำอธิบายชุดของทั้ง 25 ตัว'], ['toon.js', 'สไตล์ภาพ: โทนสี เส้นขอบ แสงเงา รูปทรงพื้นฐาน'], ['pattern.js', 'ลายผ้า 16 แบบ'], ['vfx.js', 'เอฟเฟกต์ธาตุแบบอุกิโยเอะ'], ['face.js', 'ใบหน้า สีหน้า และลายเสื้อผ้า'], ['hair.js', 'ทรงผม'], ['cast3d.js', 'ตัวละคร 25 ตัว: ตาราง DEF = หน้าตา ชุด อาวุธ ท่าทาง'], ['scene3d.js', 'กล้อง แสง เอฟเฟกต์ และฉากภารกิจ 5 ฉาก']]) mods.push(tag(`${f} — ${t}`, await wrap(f)));
 
 const body = [
-  tag('รูปและไลบรารี (ข้ามส่วนนี้ได้) — ภาพปกตัวละคร 25 ภาพ', `const CAST_IMG = {\n${pics}\n};`), tag('three.js 0.187 (MIT) ย่อแล้ว ไม่ต้องแก้', `const THREE = (() => {${three}})();`), tag('qrcode.js (MIT) ไม่ต้องแก้', read('qrcode.js')),
-  tag('engine.js — กติกาเกม บทบาท พลัง สมดุล และบอท', read('engine.js')), tag('art.js — ชื่อ บทพูด คำอธิบายพลัง ไอคอน', art), tag('sound.js — เสียงเอฟเฟกต์', read('sound.js')), ...mods, tag('app.js — หน้าจอทั้งหมด', app),
+  tag('รูปและไลบรารี (ข้ามส่วนนี้ได้) — ภาพปกและภาพเรื่องราวของตัวละคร 25 ตัว', `const CAST_IMG = {\n${pics}\n};\nconst STORY_IMG = {\n${cuts}\n};`), tag('three.js 0.187 (MIT) ย่อแล้ว ไม่ต้องแก้', `const THREE = (() => {${three}})();`), tag('qrcode.js (MIT) ไม่ต้องแก้', read('qrcode.js')),
+  tag('engine.js — กติกาเกม บทบาท พลัง สมดุล และบอท', read('engine.js')), tag('art.js — ชื่อ บทพูด คำอธิบายพลัง ไอคอน', art), tag('story.js — เรื่องราวเปิดเกม สายสัมพันธ์ และบทเชื่อมภารกิจ', story), tag('sound.js — เสียงเอฟเฟกต์', read('sound.js')), ...mods, tag('app.js — หน้าจอทั้งหมด', app),
 ].join('');
 html = html.replace(/(<script src="[^"]+"><\/script>\s*)+/, () => body);
 if (/<script src=/.test(html)) throw Error('ยังมีสคริปต์ภายนอก');
@@ -46,6 +47,7 @@ const note = `<!--
   โทนสี เส้นขอบ แสงเงา           ->  toon.js
   ฉากภารกิจ กล้อง แสง            ->  scene3d.js
   ชื่อ บทพูด คำอธิบายพลัง        ->  art.js
+  เรื่องราวเปิดเกม สายสัมพันธ์    ->  story.js
   กติกา พลัง สมดุล บอท           ->  engine.js
   หน้าจอและปุ่ม                  ->  app.js
   สีและการจัดวางหน้าเว็บ         ->  :root{
