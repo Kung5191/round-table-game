@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for r in pg.evaluate('window.roles'):
         pg.evaluate('([a,b])=>window.go([a],b,620,640,620)',['c:'+r,ACT.get(r,4.6)])
         im=Image.open(io.BytesIO(base64.b64decode(pg.evaluate("[...document.querySelectorAll('#g img')].at(-1).src").split(',')[1]))).convert('RGB')
-        W,H=im.size; w=int(W*.70); h=int(w*124/120); x=int(W*.15); y=int(H*(.0 if r in('merlin','oberon','mordred','galahad','dagonet','claudas') else .035))
+        W,H=im.size; w=int(W*.63); h=int(w*124/120); x=int(W*.165); y=int(H*(.0 if r in('merlin','oberon','mordred','galahad','vortigern','claudas') else .04))
         im=im.crop((x,y,x+w,y+h)).resize((336,347),Image.LANCZOS); g=Image.effect_noise(im.size,22).convert('RGB'); im=Image.blend(im,ImageChops.overlay(im,g),.25); f=f'{out}/{r}.webp'; im.save(f,quality=82,method=6); tot+=os.path.getsize(f); ims.append(im)
     b.close()
 print(tot//1024,'KB')

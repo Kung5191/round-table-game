@@ -32,12 +32,12 @@ function toon(m, kind, baked) {
       float km = max(li.r, max(li.g, li.b)), nv = max(dot(normal, V), 0.);
       bool sk = (vK > .5 && vK < 1.5) || diffuseColor.a < .9, mt = vK > 1.5 && vK < 2.5, gl = vK > 2.5 && vK < 3.5;
       float th = sk ? .2 : mt ? .42 : .3, k = smoothstep(th - .09, th + .09, km);
-      vec3 sh = sk ? vec3(.80, .52, .47) : mt ? vec3(.46, .49, .64) : vec3(.53, .50, .67);
+      vec3 sh = sk ? vec3(.76, .49, .45) : mt ? vec3(.46, .49, .64) : vec3(.53, .50, .67);
       vec3 lc = km > .001 ? mix(vec3(1.), li / km, .7) : vec3(1.);
       vec3 col = dc * mix(sh, lc, k);
       if (mt) { float h = dot(normal, normalize(V + vec3(.42, .62, .35))); col += (dc * .5 + .22) * smoothstep(.9, .925, h) * k; col += dc * .32 * smoothstep(.02, .05, -normal.y - .35) * (1. - k); }
       if (gl) col = dc * 1.12;
-      else { float rm = smoothstep(.60, .66, (1. - nv) * (.62 + .5 * clamp(-normal.x * .6 + normal.y * .5, -1., 1.))); col = mix(col, uRim * (.35 + .65 * dc) + dc * .2, rm * uRimI * (sk ? .55 : 1.)); }
+      else { float rm = smoothstep(.60, .66, (1. - nv) * (.62 + .5 * clamp(-normal.x * .6 + normal.y * .5, -1., 1.))); col = mix(col, uRim * (.35 + .65 * dc) + dc * .2, rm * uRimI * (sk ? .5 : vK > 3.5 ? 0. : 1.)); }
       outgoingLight = col * uDim;
       #include <opaque_fragment>`);
   };
@@ -138,7 +138,7 @@ export function lock(pts, w, h, o = {}) {
   for (let i = 0; i <= n; i++) {
     const t = i / n, p = c.getPointAt(t).toArray(), d = c.getTangentAt(t).toArray();
     let out = [p[0] - O[0], (o.flat ? 0 : p[1] - O[1]), p[2] - O[2]]; const s = U(X(d, out)), nn = U(X(s, d));
-    const taper = t < (o.k ?? .5) ? 1 : Math.pow(Math.max(0, 1 - (t - (o.k ?? .5)) / (1 - (o.k ?? .5))), o.tip ?? .95), root = o.root ? Math.min(1, .3 + t * 5) : Math.min(1, .72 + t * 2.4), W = Math.max(.003, w * taper * root), H = Math.max(.003, h * (.35 + .65 * taper) * root); ow.push(clamp(W / .055, .12, 1));
+    const a0 = o.leaf, taper = a0 ? (t < a0 ? .42 + .58 * Math.sin(t / a0 * PI / 2) : Math.max(0, Math.cos((t - a0) / (1 - a0) * PI / 2)) ** (o.tip ?? 1)) : t < (o.k ?? .5) ? 1 : Math.pow(Math.max(0, 1 - (t - (o.k ?? .5)) / (1 - (o.k ?? .5))), o.tip ?? .95), root = a0 ? 1 : o.root ? Math.min(1, .3 + t * 5) : Math.min(1, .72 + t * 2.4), W = Math.max(.003, w * taper * root), H = Math.max(.003, h * (.3 + .7 * taper) * root); ow.push(clamp(W / .055, .12, 1));
     rings.push(Array.from({ length: m }, (_, j) => { const a = j / m * PI * 2; return V(V(p, s, cos(a) * W), nn, sin(a) * H); }));
   }
   return loft(rings, { uv: (i, j) => [.5 + cos(j / m * PI * 2) * .5, 1 - i / n], sway: i => (o.sway ?? .02) * (i / n) ** 2, ow });

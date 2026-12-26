@@ -152,10 +152,10 @@ function build(spec) {
     const ids = a.split(','), n = ids.length, main = C[ids[0]];
     bg = ['#fdf7ea', '#f6e7d3']; cam = [0, 2.6, 9]; look = [0, n > 1 ? 2.2 : 2.38, 0]; w = n > 1 ? 2.6 + (n - 1) * 1.6 : 2.8; h = n > 1 ? 3.6 : 3.12;
     G.uRim.value.set(0xfff3dc);
-    key.position.set(-2.6, 6.2, 7); key.target.position.set(0, 2, 0); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 1.2;
-    const e = n > 1 ? 3.6 : 2.5; Object.assign(key.shadow.camera, { left: -e, right: e, top: 3, bottom: -3.2, near: 2, far: 16 });
+    key.position.set(-2.6, 6.2, 7); key.target.position.set(0, 2, 0); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 2;
+    const e = n > 1 ? 3.4 : 2.1; Object.assign(key.shadow.camera, { left: -e, right: e, top: n > 1 ? 3 : 2.3, bottom: -3.4, near: 2, far: 16 });
     ids.forEach((id, i) => {
-      const f = figure(id), s = group(f), x = n === 3 ? [0, -1.86, 1.86][i] : (i - (n - 1) / 2) * 1.9; s.position.set(x, 0, n === 3 ? (i ? -.9 : .45) : 0); spin.add(s);
+      const f = figure(id), s = group(f), x = n === 3 ? [0, -1.82, 2.08][i] : (i - (n - 1) / 2) * 1.9; s.position.set(x, 0, n === 3 ? (i ? -.9 : .45) : 0); spin.add(s);
       s.userData.free = f.userData.free; if (!i) pull = () => f.userData.w || 0;
       tick.push(t => { const u = clamp((t - .1 - i * .25) / 1.1), e = back(u); s.position.y = lerp(-4.6, 0, e); f.rotation.y = (1 - ease(u)) * PI * (i % 2 ? .9 : -.9) + (n === 3 && i ? (i === 1 ? .22 : -.22) : 0); f.userData.tick(t + i * 1.7, i ? null : G.uRimI); });
     });
