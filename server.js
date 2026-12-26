@@ -265,6 +265,8 @@ setInterval(() => {
 
 server.listen(PORT, () => {
   console.log(`\nศึกโต๊ะกลมพร้อมแล้ว\n  เครื่องนี้:            http://localhost:${PORT}`);
+  const site = process.env.RENDER_EXTERNAL_URL;
+  if (site) { require('./selftest.js')(site); return; }
   const l = lanUrl();
   if (l) console.log(`  เครื่องอื่นใน Wi-Fi:   ${l}\n`);
 });
