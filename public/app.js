@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const VERSION = '1.3';
+  const VERSION = '1.4';
   const E = Engine, { ROLE, QUEST, PERSONA, SAY, figure, shield, icon } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -278,7 +278,7 @@ ${p.P.map((x, i) => {
     else if (p.ph === 'over') h = `<h2>${p.win === 'good' ? 'ฝ่ายดีชนะ' : 'ฝ่ายร้ายชนะ'}</h2><p>${endText(p)}</p><ul class="end">${p.roles.map((r, i) => `<li><button data-a="show" data-v="${r}" id="e${i}" aria-label="ดู ${ROLE[r].n} แบบ 3D">${figure(r)}<span>${esc(p.P[i].n)}<small class="${ROLE[r].side}">${ROLE[r].n}</small></span></button></li>`).join('')}</ul>${v.host ? `<button class="btn wide" id="b-again" data-a="again">เล่นอีกครั้ง</button>` : '<p><b>รอหัวห้องเริ่มรอบใหม่</b></p>'}`;
     return `<section class="act" aria-live="polite"><div class="in" data-k="${p.q}-${done}" style="display:grid;gap:12px">${h}${gone}</div></section>`;
   }
-  const endText = p => ({ votes: 'ข้อเสนอถูกปัดตก 5 ครั้งติดกัน อาณาจักรแตกแยก', quests: 'ภารกิจล้มเหลวครบ 3 ครั้ง', merlin: `มือสังหารทายถูก เมอร์ลินคือ ${esc(p.P[p.hit]?.n)}`, guarded: `มือสังหารเลือกเมอร์ลินถูกคน แต่เอคเตอร์ยกโล่บัง ${esc(p.P[p.hit]?.n)} ไว้ได้ทัน`, missed: `มือสังหารเลือก ${esc(p.P[p.hit]?.n)} ซึ่งไม่ใช่เมอร์ลิน` }[p.why] || '');
+  const endText = p => ({ votes: 'ข้อเสนอถูกปัดตก 5 ครั้งติดกัน อาณาจักรแตกแยก', quests: 'ภารกิจล้มเหลวครบ 3 ครั้ง', merlin: `มือสังหารทายถูก เมอร์ลินคือ ${esc(p.P[p.hit]?.n)}`, guarded: `มือสังหารเลือกเมอร์ลินถูกคน แต่เอกเตอร์ยกโล่บัง ${esc(p.P[p.hit]?.n)} ไว้ได้ทัน`, missed: `มือสังหารเลือก ${esc(p.P[p.hit]?.n)} ซึ่งไม่ใช่เมอร์ลิน` }[p.why] || '');
 
   function log(p) {
     const items = [...p.H].map((h, i) => ({ h, i })).reverse();

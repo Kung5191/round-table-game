@@ -181,7 +181,7 @@
     if (t.length !== a.pick || new Set(t).size !== t.length || !t.every(j => ok.includes(j))) return false;
     const note = x => (G.notes[seat] = G.notes[seat] || []).push({ k: a.k, t, ...x });
     G.used[seat] = 1;
-    if (!isGood(G.roles[seat]) && t.some(j => G.roles[j] === 'knight')) { note({ x: 1 }); return true; } // อัศวินผู้ภักดีต้านพลังฝ่ายร้าย
+    if (!isGood(G.roles[seat]) && t.some(j => G.roles[j] === 'knight')) { note({ x: 1 }); return true; } // อัศวินโต๊ะกลมต้านพลังฝ่ายร้าย
     const news = j => G.news.push({ r: G.R, v: G.V, k: a.k, a: j });
     switch (a.k) {
       case 'look': note({ good: seems(G, t[0]) }); break;
@@ -286,7 +286,7 @@
     return false;
   }
 
-  // ผลภารกิจที่ทุกคนเห็น (เคลาดัสปิดบังจำนวนได้)
+  // ผลภารกิจที่ทุกคนเห็น (คลอดัสปิดบังจำนวนได้)
   const pubRes = x => (x.h ? { f: -1, s: -1, ok: x.ok, t: x.t, p: 0, h: 1 } : x);
   // ข้อมูลที่ทุกคนเห็นได้
   function pub(G) {

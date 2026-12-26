@@ -1,24 +1,16 @@
 // ชุดเครื่องมือวาด 3D ให้ดูเป็นลายเส้นเว็บตูน: ลงเงา 2 ระดับ เส้นขอบดำ และรวมชิ้นส่วนให้วาดเร็ว
 import * as T from './three/three.min.js';
+import { STYLE_BIBLE } from './anime_cast_spec.js';
 export { T };
+export const STYLE = STYLE_BIBLE.toon3D;
 export const PI = Math.PI, sin = Math.sin, cos = Math.cos, D = PI / 180;
 export const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ease = t => 1 - (1 - clamp(t)) ** 3, back = t => { t = clamp(t) - 1; return 1 + 2.2 * t ** 3 + 1.2 * t ** 2; };
-export const INK = 0x2a3158; // เส้นกรมท่าเข้ม
-// โทนสีของเกม: พาสเทลหม่น น้ำเงินโคบอลต์ ชมพูคอรัล เหลืองเนย
-const tuned = new Map();
-export function tune(c) {
-  if (tuned.has(c)) return tuned.get(c);
-  const k = new T.Color(c), o = k.getHSL({}, T.SRGBColorSpace); let h = o.h * 360, { s, l } = o;
-  const to = (a, p, q) => { const d = ((a - h + 540) % 360) - 180; h = (h + d * p + 360) % 360; s *= q; };
-  if (h > 338 || h < 22) { to(9, .6, .8); l += .06; } else if (h < 34) to(26, .3, .72); else if (h < 62) to(43, .5, .86); else if (h < 168) to(146, .3, .46); else if (h < 202) to(196, .4, .52); else if (h < 256) to(225, .6, .66); else to(278, .35, .5);
-  l = l < .5 ? l + (.5 - l) * .3 : Math.min(l, .955); if (l > .9) { h = 40; s = Math.max(s, .38); }
-  const r = k.setHSL(h / 360, Math.min(s, .8), l, T.SRGBColorSpace).getHex(T.SRGBColorSpace);
-  tuned.set(c, r); return r;
-}
+export const INK = parseInt(STYLE.outlineColor.slice(1), 16); // เส้นหมึกดำ
+export const tune = c => c; // สีตรงตามสเปก ไม่ปรับโทน
 
 // ค่ากลางที่ทุกวัสดุใช้ร่วมกัน: เวลา สีแสงริม ความหนาเส้น ความสว่างฉาก
-export const G = { uT: { value: 0 }, uRim: { value: new T.Color(0xffffff) }, uRimI: { value: .5 }, uDim: { value: 1 }, uW: { value: .006 }, uA: { value: 1 } };
+export const G = { uT: { value: 0 }, uRim: { value: new T.Color(0xffffff) }, uRimI: { value: STYLE.rimLightStrength }, uDim: { value: 1 }, uW: { value: .006 }, uA: { value: 1 } };
 const SWAY = 'transformed.xz += vec2(sin(uT*1.9 + position.y*2.1 + position.x*1.3), cos(uT*1.6 + position.y*1.7)*.6) * aS;';
 
 // kind: 0 ผ้า, 1 ผิว, 2 โลหะ, 3 เรืองแสง, 4 ผม
@@ -31,13 +23,15 @@ function toon(m, kind, baked) {
       vec3 dc = max(diffuseColor.rgb, vec3(.002)), li = reflectedLight.directDiffuse / dc, V = normalize(vViewPosition);
       float km = max(li.r, max(li.g, li.b)), nv = max(dot(normal, V), 0.);
       bool sk = (vK > .5 && vK < 1.5) || diffuseColor.a < .9, mt = vK > 1.5 && vK < 2.5, gl = vK > 2.5 && vK < 3.5;
-      float th = sk ? .2 : mt ? .42 : .3, k = smoothstep(th - .09, th + .09, km);
-      vec3 sh = sk ? vec3(.76, .49, .45) : mt ? vec3(.46, .49, .64) : vec3(.53, .50, .67);
+      float th = sk ? .2 : mt ? .42 : .3, k = smoothstep(th - .025, th + .025, km);
+      vec3 sh = sk ? vec3(.68, .39, .36) : mt ? vec3(.27, .29, .44) : vec3(.36, .31, .50);
       vec3 lc = km > .001 ? mix(vec3(1.), li / km, .7) : vec3(1.);
       vec3 col = dc * mix(sh, lc, k);
+      // ระดับที่ 3: ไฮไลต์คมบนผ้า ผิว และผม
+      float he = vK < .5 ? .955 : .885, hl = smoothstep(he, he + .015, dot(normal, normalize(V * .55 + vec3(-.34, .62, .55)))) * k; if (!mt) col += (dc * .34 + .035) * hl * (sk ? .3 : vK > 3.5 ? .5 : vK < .5 ? .6 : 1.);
       if (mt) { float h = dot(normal, normalize(V + vec3(.42, .62, .35))); col += (dc * .5 + .22) * smoothstep(.9, .925, h) * k; col += dc * .32 * smoothstep(.02, .05, -normal.y - .35) * (1. - k); }
       if (gl) col = dc * 1.12;
-      else { float rm = smoothstep(.60, .66, (1. - nv) * (.62 + .5 * clamp(-normal.x * .6 + normal.y * .5, -1., 1.))); col = mix(col, uRim * (.35 + .65 * dc) + dc * .2, rm * uRimI * (sk ? .5 : vK > 3.5 ? 0. : 1.)); }
+      else { float rm = smoothstep(.60, .625, (1. - nv) * (.62 + .5 * clamp(-normal.x * .6 + normal.y * .5, -1., 1.))); col = mix(col, uRim * (.35 + .65 * dc) + dc * .2, rm * uRimI * (sk ? .55 : vK > 3.5 ? .7 : 1.)); }
       outgoingLight = col * uDim;
       #include <opaque_fragment>`);
   };
@@ -118,17 +112,20 @@ export function soft(c, size, o = 1, add = false) {
 export function loft(rings, o = {}) {
   const M = rings.length, N = rings[0].length, pos = [], idx = [], uv = [], sw = [], ow = [];
   rings.forEach((r, i) => r.forEach((p, j) => { pos.push(...p); uv.push(...(o.uv ? o.uv(i, j, p) : [0, 0])); sw.push(o.sway ? o.sway(i, j, p) : 0); ow.push(o.ow ? o.ow[i] : 1); }));
-  for (let i = 0; i < M - 1; i++) for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N, c = a + N, d = b + N; idx.push(a, b, d, a, d, c); }
+  for (let i = 0; i < M - 1; i++) for (let j = 0; j < (o.seam ? N - 1 : N); j++) { const a = i * N + j, b = i * N + (j + 1) % N, c = a + N, d = b + N; idx.push(a, b, d, a, d, c); }
   if (o.caps !== false) [0, M - 1].forEach(i => { const c = pos.length / 3, r = rings[i]; pos.push(...[0, 1, 2].map(k => r.reduce((s, p) => s + p[k], 0) / N)); uv.push(...(o.uv ? o.uv(i, 0, r[0]) : [0, 0])); sw.push(o.sway ? o.sway(i, 0, r[0]) : 0); ow.push(o.ow ? o.ow[i] : 1); for (let j = 0; j < N; j++) { const a = i * N + j, b = i * N + (j + 1) % N; i ? idx.push(a, b, c) : idx.push(b, a, c); } });
   let vol = 0; for (let i = 0; i < idx.length; i += 3) { const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3]; vol += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]); }
   if (vol < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('aS', new T.Float32BufferAttribute(sw, 1)); if (o.ow) g.setAttribute('aW', new T.Float32BufferAttribute(ow, 1)); g.setIndex(idx); g.computeVertexNormals();
+  if (o.seam) { const n = g.attributes.normal; for (let i = 0; i < M; i++) { const a = i * N, b = a + N - 1, v = [0, 1, 2].map(k => n.array[a * 3 + k] + n.array[b * 3 + k]), l = Math.hypot(...v) || 1; n.setXYZ(a, v[0] / l, v[1] / l, v[2] / l); n.setXYZ(b, v[0] / l, v[1] / l, v[2] / l); } }
   g.setAttribute('aN', g.attributes.normal);
   return g;
 }
 export const ring = (y, w, d, zc = 0, n = 28, xc = 0, e = 1) => Array.from({ length: n }, (_, j) => { const a = j / n * PI * 2, s = sin(a), c = cos(a); return [xc + w * Math.sign(s) * Math.abs(s) ** e, y, zc + d * Math.sign(c) * Math.abs(c) ** e]; });
 // แขนขา: list = [[y, รัศมี x, รัศมี z, z กลาง, x กลาง], ...]
+// แบบมีพิกัดลายรอบแขน
+export const sleeve = (list, n = 20, ru = 2, rv = 1.15) => loft(list.map(([y, w, d = w, z = 0, x = 0]) => { const r = ring(y, w, d, z, n, x); return [...r, r[0].slice()]; }), { seam: 1, caps: false, uv: (i, j, q) => [j / n * ru, q[1] * rv] });
 export const limb = (list, n = 18, o) => loft(list.map(([y, w, d = w, z = 0, x = 0]) => ring(y, w, d, z, n, x)), o);
 
 // ช่อผม/ขนเฟอร์/ริบบิ้น: เส้นทางผ่านจุด pts กว้าง w หนา h ปลายเรียว
@@ -138,7 +135,7 @@ export function lock(pts, w, h, o = {}) {
   for (let i = 0; i <= n; i++) {
     const t = i / n, p = c.getPointAt(t).toArray(), d = c.getTangentAt(t).toArray();
     let out = [p[0] - O[0], (o.flat ? 0 : p[1] - O[1]), p[2] - O[2]]; const s = U(X(d, out)), nn = U(X(s, d));
-    const a0 = o.leaf, taper = a0 ? (t < a0 ? .42 + .58 * Math.sin(t / a0 * PI / 2) : Math.max(0, Math.cos((t - a0) / (1 - a0) * PI / 2)) ** (o.tip ?? 1)) : t < (o.k ?? .5) ? 1 : Math.pow(Math.max(0, 1 - (t - (o.k ?? .5)) / (1 - (o.k ?? .5))), o.tip ?? .95), root = a0 ? 1 : o.root ? Math.min(1, .3 + t * 5) : Math.min(1, .72 + t * 2.4), W = Math.max(.003, w * taper * root), H = Math.max(.003, h * (.3 + .7 * taper) * root); ow.push(clamp(W / .055, .12, 1));
+    const a0 = o.leaf, taper = a0 ? (t < a0 ? .42 + .58 * Math.sin(t / a0 * PI / 2) : Math.max(0, Math.cos((t - a0) / (1 - a0) * PI / 2)) ** (o.tip ?? 1)) : t < (o.k ?? .5) ? 1 : Math.pow(Math.max(0, 1 - (t - (o.k ?? .5)) / (1 - (o.k ?? .5))), o.tip ?? .95), root = a0 ? 1 : o.root ? Math.min(1, .3 + t * 5) : Math.min(1, .72 + t * 2.4), W = Math.max(.003, w * taper * root), H = Math.max(.003, h * (.3 + .7 * taper) * Math.min(1, taper * 3.2 + (a0 && t < a0 ? 1 : 0)) * root); ow.push(clamp(W / .075, .1, .82));
     rings.push(Array.from({ length: m }, (_, j) => { const a = j / m * PI * 2; return V(V(p, s, cos(a) * W), nn, sin(a) * H); }));
   }
   return loft(rings, { uv: (i, j) => [.5 + cos(j / m * PI * 2) * .5, 1 - i / n], sway: i => (o.sway ?? .02) * (i / n) ** 2, ow });
@@ -156,10 +153,10 @@ export function bake(root) {
     let a = 0, b = 0;
     l.forEach(o => {
       const g = o.geometry, { position: p, normal: n, aN, uv, aS, aW } = g.attributes, col = o.material.color, kind = o.material.userData.kind || 0;
-      mx.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(mx); const flip = mx.determinant() < 0;
+      mx.multiplyMatrices(inv, o.matrixWorld); if (!g.boundingBox) g.computeBoundingBox(); const bs = g.boundingBox.getSize(v), sc = [0, 4, 8].map(k => Math.hypot(mx.elements[k], mx.elements[k + 1], mx.elements[k + 2])), dw = aW ? 1 : clamp(Math.min(bs.x * sc[0], bs.y * sc[1], bs.z * sc[2]) / .15, .3, 1); nm.getNormalMatrix(mx); const flip = mx.determinant() < 0;
       for (let i = 0; i < p.count; i++) {
         const j = a + i; v.fromBufferAttribute(p, i).applyMatrix4(mx).toArray(P, j * 3); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize().toArray(N, j * 3); v.fromBufferAttribute(aN, i).applyMatrix3(nm).normalize().toArray(A, j * 3);
-        col.toArray(Cc, j * 3); if (uv) { Q[j * 2] = uv.getX(i); Q[j * 2 + 1] = uv.getY(i); } K[j] = kind; S[j] = aS ? aS.getX(i) : 0; if (aW) W[j] = aW.getX(i);
+        col.toArray(Cc, j * 3); if (uv) { Q[j * 2] = uv.getX(i); Q[j * 2 + 1] = uv.getY(i); } K[j] = kind; S[j] = aS ? aS.getX(i) : 0; W[j] = aW ? aW.getX(i) : dw;
       }
       const c = g.index ? g.index.count : p.count; for (let i = 0; i < c; i += 3) { const e = [0, 1, 2].map(k => a + (g.index ? g.index.getX(i + k) : i + k)); if (flip) e.reverse(); I.set(e, b); b += 3; }
       a += p.count;

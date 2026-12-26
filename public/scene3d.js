@@ -1,6 +1,7 @@
 // ฉาก 3D: ตัวละครและไดโอรามาภารกิจ 5 ฉาก ลายเส้นแบบเว็บตูน ไม่มีไฟล์โมเดลภายนอก
-import { T, G, PI, sin, cos, lerp, clamp, ease, back, mat, metal, glow, geo, ball, box, cyl, tor, cap, tube, mesh, group, soft, outline, tune } from './toon.js';
+import { T, G, STYLE, PI, sin, cos, lerp, clamp, ease, back, mat, metal, glow, geo, ball, box, cyl, tor, cap, tube, mesh, group, soft, outline, tune } from './toon.js';
 import { C, figure, flame, roles } from './cast3d.js';
+import { vfx } from './vfx.js';
 export { roles };
 
 // ใบมีดในฉากทะเลสาบ
@@ -125,22 +126,13 @@ function renderer() {
 }
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// วงกลมครึ่งล่างเป็นเส้นริ้ว
-let sunG;
-function sunGeo() {
-  if (sunG) return sunG;
-  const l = [], arc = (y0, y1) => { const s = new T.Shape(), n = 40, P = []; for (let i = 0; i <= n; i++) { const y = sin(lerp(Math.asin(y0), Math.asin(y1), i / n)); P.push([Math.sqrt(Math.max(0, 1 - y * y)), y]); } P.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); P.reverse().forEach(([x, y]) => s.lineTo(-x, y)); return s; };
-  l.push(arc(-.12, 1)); [[-.3, -.16], [-.48, -.36], [-.66, -.57], [-.83, -.77]].forEach(([a, b]) => l.push(arc(a, b)));
-  return sunG = new T.ShapeGeometry(l);
-}
-
 function build(spec) {
   const [kind, a, state, at] = spec.split(':'), S = new T.Scene(), tick = [], key = new T.DirectionalLight(0xffffff, PI);
   G.uDim.value = 1; key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
-  let bg, cam, look, w, h, px = 1.35, spin = group(), pull = () => 0;
+  let bg, cam, look, w, h, th = STYLE.outlineThickness, spin = group(), pull = () => 0;
   S.add(spin, key, key.target);
   if (kind === 'q') {
-    const d = QUEST[+a](); spin.add(outline(d.g)); bg = d.sky; cam = d.cam; look = d.look; w = 5.2; h = 4; px = 1.05;
+    const d = QUEST[+a](); spin.add(outline(d.g)); bg = d.sky; cam = d.cam; look = d.look; w = 5.2; h = 4; th = STYLE.outlineThickness * .8;
     key.position.set(3, 5, 6.5); key.shadow.bias = -.0006; key.shadow.normalBias = .03; Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 5, bottom: -3, near: 1, far: 18 });
     G.uRim.value.set(bg[1]); G.uRimI.value = .35; S.fog = new T.Fog(d.fog, 7, 17);
     const T0 = at ? +at : 1e9, sign = state === 'ok' ? 1 : -1, party = state ? effects(state === 'ok' ? ['confetti', 0xffffff] : ['embers', 0xff5a3c], 1.5) : null;
@@ -150,8 +142,8 @@ function build(spec) {
   } else {
     // ครึ่งตัวแบบปกเว็บตูน: กล้องอยู่ระดับหน้าอกขึ้นไป
     const ids = a.split(','), n = ids.length, main = C[ids[0]];
-    bg = ['#fdf7ea', '#f6e7d3']; cam = [0, 2.6, 9]; look = [0, n > 1 ? 2.2 : 2.38, 0]; w = n > 1 ? 2.6 + (n - 1) * 1.6 : 2.8; h = n > 1 ? 3.6 : 3.12;
-    G.uRim.value.set(0xfff3dc);
+    bg = ['#faf8f3', '#efebe2']; cam = [0, 2.6, 9]; look = [0, n > 1 ? 2.2 : 2.38, 0]; w = n > 1 ? 2.6 + (n - 1) * 1.6 : 2.8; h = n > 1 ? 3.6 : 3.12;
+    G.uRim.value.set(main.vc).lerp(new T.Color(0xffffff), .45);
     key.position.set(-2.6, 6.2, 7); key.target.position.set(0, 2, 0); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 2;
     const e = n > 1 ? 3.4 : 2.1; Object.assign(key.shadow.camera, { left: -e, right: e, top: n > 1 ? 3 : 2.3, bottom: -3.4, near: 2, far: 16 });
     ids.forEach((id, i) => {
@@ -159,12 +151,10 @@ function build(spec) {
       s.userData.free = f.userData.free; if (!i) pull = () => f.userData.w || 0;
       tick.push(t => { const u = clamp((t - .1 - i * .25) / 1.1), e = back(u); s.position.y = lerp(-4.6, 0, e); f.rotation.y = (1 - ease(u)) * PI * (i % 2 ? .9 : -.9) + (n === 3 && i ? (i === 1 ? .22 : -.22) : 0); f.userData.tick(t + i * 1.7, i ? null : G.uRimI); });
     });
-    // วงอาทิตย์แบบซิตีป๊อปหลังตัวละคร
-    const hue = new T.Color(main.bg[0]).getHSL({}, T.SRGBColorSpace).h * 360, dc = hue < 20 || hue > 335 ? 0xf3b1a2 : hue < 70 ? 0xf7d892 : hue < 165 ? 0xc6d9b8 : hue < 200 ? 0xb4d8d6 : hue < 250 ? 0xb3c4e8 : 0xd3c0e2, sun = new T.Mesh(sunGeo(), new T.MeshBasicMaterial({ color: dc, fog: false })); sun.userData.noInk = 1; sun.position.set(n > 1 ? 0 : .3, 2.55, -3.4); sun.scale.setScalar(n > 1 ? 2.1 : 1.62); S.add(sun);
-    tick.push(t => { sun.scale.setScalar((n > 1 ? 2.1 : 1.62) * (.7 + .3 * ease((t - .1) / 1.2))); });
-    const fl = new T.Color(main.fx[1]).getHSL({}).l > .72 ? 0xf2b79c : tune(main.fx[1]), fx = effects([main.fx[0], fl], n > 1 ? 1.5 : 1); fx.position.y = .7; S.add(fx); tick.push(fx.userData.tick);
+    // เอฟเฟกต์ธาตุอุกิโยเอะรอบตัวเอก
+    const fx = vfx(main.v, n > 1); if (n > 1) { fx.scale.setScalar(1.12); fx.position.set(0, -.15, .3); } S.add(fx); S.userData.free = fx.userData.free; tick.push(t => fx.userData.tick(t, pull()));
   }
-  return { S, spin, tick, bg, cam, look, w, h, px, kind, pull };
+  return { S, spin, tick, bg, cam, look, w, h, th, kind, pull };
 }
 
 function free(S) { S.traverse(o => { if (o.userData.own) { o.geometry?.dispose?.(); o.material?.dispose?.(); } if (o.userData.geo) o.geometry.dispose(); o.userData.free?.(); o.shadow?.map?.dispose?.(); }); }
@@ -190,7 +180,7 @@ export function mount(el, spec, still) {
     const t = still ?? (calm() ? 3.6 : (now - t0) / 1000);
     b.tick.forEach(f => f(t));
     const sway = b.kind === 'q' ? sin(t * .25) * .16 : sin(t * .5) * .16;
-    G.uT.value = t; G.uA.value = camera.aspect; G.uW.value = b.px * 2 / (el.clientHeight || 300);
+    G.uT.value = t; G.uA.value = camera.aspect; G.uW.value = b.th / (camera.userData.d * Math.tan(camera.fov * PI / 360));
     b.spin.rotation.y = yaw + sway;
     const d = camera.userData.d * (b.kind === 'q' ? 1 + .35 * (1 - ease(t / 1.6)) : (1 - .16 * (1 - ease((t - .3) / 1.6))) * (1 + .1 * b.pull()));
     camera.position.set(0, b.look[1] + (b.cam[1] - b.look[1]) * d / b.cam[2], d); camera.lookAt(...b.look);

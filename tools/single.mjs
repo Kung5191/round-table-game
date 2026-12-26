@@ -7,7 +7,7 @@ const read = f => fs.readFileSync(path.join(P, f), 'utf8'), b64 = f => fs.readFi
 const safe = s => s.replace(/<\/(script)/gi, '<\\/$1'), bar = t => `// ${'='.repeat(70)}\n// ${t}\n// ${'='.repeat(70)}\n`, tag = (t, s) => `<script>\n${bar(t)}${safe(s)}\n</script>\n`;
 
 // ES module → ฟังก์ชันคืนค่า จะได้เปิดจากไฟล์ในเครื่องได้โดยไม่ต้องมีเซิร์ฟเวอร์
-const VAR = { 'toon.js': 'Toon', 'face.js': 'Face', 'hair.js': 'Hair', 'cast3d.js': 'Cast', 'scene3d.js': 'Scene' };
+const VAR = { 'anime_cast_spec.js': 'Spec', 'pattern.js': 'Pattern', 'vfx.js': 'Vfx', 'toon.js': 'Toon', 'face.js': 'Face', 'hair.js': 'Hair', 'cast3d.js': 'Cast', 'scene3d.js': 'Scene' };
 async function wrap(f) {
   const names = Object.keys(await import(pathToFileURL(path.join(P, f))));
   let s = read(f).replace(/^import \* as T from .*;$/m, 'const T = THREE;').replace(/^import \{([^}]*)\} from '\.\/(.*?)';$/gm, (_, a, m) => `const {${a}} = ${VAR[m]};`).replace(/^export \{[^}]*\};\n/gm, '').replace(/^export (?=(const|let|function|async) )/gm, '');
@@ -22,7 +22,7 @@ const fonts = []; html = html.replace(/^@font-face\{.*\}\n/gm, l => (fonts.push(
 const pics = fs.readdirSync(path.join(P, 'cast')).filter(f => f.endsWith('.webp')).map(f => `  ${f.slice(0, -5)}: 'data:image/webp;base64,${b64('cast/' + f)}',`).join('\n');
 const swap = (s, a, b) => { if (!s.includes(a)) throw Error('ไม่พบ ' + a); return s.replace(a, () => b); };
 const art = swap(read('art.js'), 'href="cast/${r}.webp"', 'href="${CAST_IMG[r]}"'), app = swap(read('app.js'), "import('./scene3d.js')", 'Promise.resolve(Scene)');
-const mods = []; for (const [f, t] of [['toon.js', 'สไตล์ภาพ: โทนสี เส้นขอบ แสงเงา รูปทรงพื้นฐาน'], ['face.js', 'ใบหน้า สีหน้า และลายเสื้อผ้า'], ['hair.js', 'ทรงผม'], ['cast3d.js', 'ตัวละคร 25 ตัว: ตาราง C = หน้าตา สี ชุด ท่าทาง'], ['scene3d.js', 'กล้อง แสง เอฟเฟกต์ และฉากภารกิจ 5 ฉาก']]) mods.push(tag(`${f} — ${t}`, await wrap(f)));
+const mods = []; for (const [f, t] of [['anime_cast_spec.js', 'สเปกตัวละคร: สไตล์รวม สี เอฟเฟกต์ และคำอธิบายชุดของทั้ง 25 ตัว'], ['toon.js', 'สไตล์ภาพ: โทนสี เส้นขอบ แสงเงา รูปทรงพื้นฐาน'], ['pattern.js', 'ลายผ้า 16 แบบ'], ['vfx.js', 'เอฟเฟกต์ธาตุแบบอุกิโยเอะ'], ['face.js', 'ใบหน้า สีหน้า และลายเสื้อผ้า'], ['hair.js', 'ทรงผม'], ['cast3d.js', 'ตัวละคร 25 ตัว: ตาราง DEF = หน้าตา ชุด อาวุธ ท่าทาง'], ['scene3d.js', 'กล้อง แสง เอฟเฟกต์ และฉากภารกิจ 5 ฉาก']]) mods.push(tag(`${f} — ${t}`, await wrap(f)));
 
 const body = [
   tag('รูปและไลบรารี (ข้ามส่วนนี้ได้) — ภาพปกตัวละคร 25 ภาพ', `const CAST_IMG = {\n${pics}\n};`), tag('three.js 0.187 (MIT) ย่อแล้ว ไม่ต้องแก้', `const THREE = (() => {${three}})();`), tag('qrcode.js (MIT) ไม่ต้องแก้', read('qrcode.js')),
@@ -37,7 +37,10 @@ const note = `<!--
 "สร้างห้อง/เข้าห้อง" ใช้ได้เมื่อเปิดผ่านเซิร์ฟเวอร์ของเกม (server.js) เท่านั้น
 
 จะแก้อะไร ให้ค้นหาคำนี้ในไฟล์:
-  หน้าตา สี ชุด ท่าทางตัวละคร   ->  const C = {
+  สีและแนวคิดของตัวละคร          ->  const CHARACTERS
+  หน้าตา ชุด อาวุธ ท่าทาง         ->  const DEF = {
+  เอฟเฟกต์น้ำ ไฟ ลม หมอก          ->  vfx.js
+  ลายผ้า                         ->  pattern.js
   ใบหน้า ตา คิ้ว ปาก             ->  face.js
   ทรงผม                          ->  hair.js
   โทนสี เส้นขอบ แสงเงา           ->  toon.js
