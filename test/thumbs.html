@@ -1,0 +1,7 @@
+<!doctype html><meta charset=utf8><style>body{margin:0;background:#222}#g{display:flex;flex-wrap:wrap;gap:4px}img{display:block}#h{position:absolute;left:0;top:5000px}</style><div id=g></div><div id=h></div>
+<script type=module>
+import * as M from '/scene3d.js';
+const h=document.getElementById('h'),g=document.getElementById('g');
+window.go=(specs,t,w,hh,show)=>{h.style.width=w+'px';h.style.height=hh+'px';const T0=performance.now();for(const s of specs){for(const tt of [].concat(t)){M.mount(h,s,tt);const c=h.querySelector('canvas');const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const x=o.getContext('2d');const gr=x.createLinearGradient(0,0,0,o.height);const m=h.style.background.match(/rgb\([^)]*\)/g);gr.addColorStop(0,m[0]);gr.addColorStop(1,m[1]);x.fillStyle=gr;x.fillRect(0,0,o.width,o.height);x.drawImage(c,0,0);const i=new Image();i.src=o.toDataURL('image/jpeg',.92);i.width=show||w;g.append(i);M.stop()}}return performance.now()-T0};
+window.roles=M.roles;window.ready=1;
+</script>
