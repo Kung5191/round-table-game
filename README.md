@@ -74,6 +74,7 @@
 | public/hair.js | ทรงผมทุกแบบ |
 | public/face.js | วาดใบหน้า สีหน้า และลายเสื้อผ้า |
 | public/toon.js | สไตล์ภาพ: โทนสี เส้นขอบ แสงเงา |
+| tools/single.mjs | รวมทั้งเกมเป็น HTML ไฟล์เดียว: `node tools/single.mjs` |
 | public/cast/ | ภาพปกตัวละคร ถ่ายจากตัว 3D ด้วย `test/thumbs.py` |
 | public/scene3d.js | กล้อง แสง เอฟเฟกต์ และฉากภารกิจ 5 ฉาก |
 | public/sound.js | เสียงเอฟเฟกต์ทั้งหมด |
