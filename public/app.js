@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.7';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.8';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +24,7 @@
     const g = el.dataset.gl;
     if (el.on3 === g && (!Live.ok || Live.now?.el === el)) return;
     el.on3 = g; Live.mount(el, g.startsWith('c:') ? g.slice(2) : g, { even: g[0] === 'c' && even() });
+    if (g[0] === 'f') Live.now?.ready.then(() => filmGo(el));
   }
 
   // ---------- สถานะ ----------
@@ -156,7 +157,7 @@
   function wake() { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch { /* */ } }
 
   // ---------- ตัวช่วย ----------
-  function resetUi() { Object.assign(U, { q: -1, sel: [], pick: null, ov: null, cut: null, seen: null, tg: [], news: 0, line: [], pass: -1, arm: 0, st: -1, ask: -1, res: false }); clearTimeout(stT); }
+  function resetUi() { Object.assign(U, { q: -1, sel: [], pick: null, ov: null, cut: null, seen: null, tg: [], news: 0, line: [], pass: -1, arm: 0, st: -1, ask: -1, res: false, film: null }); clearTimeout(stT); clearTimeout(filmT); }
   let stT;
   let toT;
   function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => { $('toast').className = ''; }, 3200); }
@@ -432,11 +433,13 @@ ${p.P.map((x, i) => {
     if (['result', 'over', 'stab'].includes(p.ph)) { U.cut = null; U.line = []; }
     if (['story', 'reveal'].includes(p.ph)) { U.cut = null; U.line = []; U.news = 0; U.open = false; if (['role', 'pow'].includes(U.ov)) U.ov = null; }
     U.arm = 0; clearTimeout(stT); U.st = -1;
-    if (p.ph === 'story' && !p.D.includes(v.me)) tale(0);
+    if (p.q > 1 || p.res.length) U.film = null;
+    const film = p.q === 1 && ['story', 'reveal'].includes(p.ph) && !p.D.includes(v.me) && filmStart(p);
+    if (p.ph === 'story' && !p.D.includes(v.me) && !film) tale(0);
     if (U.ov === 'pow' && !U.res) { U.ov = null; U.open = false; if (p.ph === 'propose' && was?.ph === 'power') toast('หมดเวลา รอบนี้ยังไม่ใช้พลัง'); }
     if (p.ph === 'power') U.ask = p.q; // เปิดการ์ดให้เองหลังฉากเปิดภารกิจจบ
     if (p.ph === 'voted') { U.until = Date.now() + 1500; setTimeout(render, 1550); }
-    if (p.ph === 'reveal' && !p.D.length) sfx('gong');
+    if (p.ph === 'reveal' && !p.D.length && !film) sfx('gong');
     if (first) return;
     if (p.ph === 'propose' && p.V === 4) sfx('toll');
     if (p.ph === 'vote') sfx('knock');
@@ -450,12 +453,31 @@ ${p.P.map((x, i) => {
     if (p.ph === 'over') playCut({ k: 'over', q: p.q, win: p.win }, 7000);
   }
 
+  // ---------- หนังเปิดเกม ----------
+  // [ความยาววินาที, คำบรรยาย] เกมแรกเล่นครบทุกฉาก เกมต่อ ๆ ไป (ปิดเรื่องราวแล้ว) เล่นแบบสั้น
+  const SHOT = {
+    light: [4.3, 'คืนนี้ แสงดวงสุดท้ายยังอยู่'], bridge: [3.3, 'คนของเราออกเดินทาง'], letter: [3.2, 'แต่มีใครบางคนรู้แผน'], forest: [3.2, 'ทางที่เคยจำได้ เปลี่ยนไป'],
+    tunnel: [3.1, 'ประตูปิดลงข้างหลัง'], bell: [3.3, 'เสียงเตือนดังไปทั้งเมือง'], dragon: [3.4, 'สิ่งที่หลับอยู่ ลืมตา'], gate: [3.3, 'และมีคนเปิดประตูจากข้างใน'], throne: [3.2, 'บัลลังก์ยังว่าง'], faces: [4, ''], lake: [6.4, ''],
+  };
+  const reel = p => { const l = p.o.story ? Array.from({ length: LEN(p) }, (_, i) => questAt(i, LEN(p)).k) : ['light', 'gate', 'lake']; l.splice(-1, 0, 'faces'); let t = 0; return l.map(k => { const s = t; t += SHOT[k][0]; return [k, s, SHOT[k][0], SHOT[k][0] / Live.BEAT[k]]; }); };
+  let filmT;
+  const filmSpec = l => 'f:' + l.map(x => x[0] + '-' + x[2]).join(',');
+  function filmStart(p) { if (!Live.ok || Live.calm()) return false; U.film = reel(p); clearTimeout(filmT); filmT = setTimeout(filmEnd, 15000); return true; }
+  // ภาพพร้อมแล้ว: เริ่มเสียงและคำบรรยายพร้อมกัน
+  function filmGo(el) { const l = U.film, e = l?.[l.length - 1]; if (!l || !el.isConnected) return; el.closest('.film')?.classList.add('go'); sfx('film', l); clearTimeout(filmT); filmT = setTimeout(filmEnd, (e[1] + e[2]) * 1000); }
+  function filmEnd() { if (!U.film) return; clearTimeout(filmT); U.film = null; Sound.stop(); const v = view(); if (v?.p?.ph === 'story' && !v.p.D.includes(v.me)) tale(0); else if (v?.p?.ph === 'reveal') sfx('gong'); render(); }
+  function filmView(p, l) {
+    const e = l[l.length - 1], cap = (s, d, h, c = '') => `<p class="${c}" style="--s:${s.toFixed(2)}s;--d:${d.toFixed(2)}s">${h}</p>`;
+    return `<button class="film" id="film" data-a="filmEnd" data-k="film" aria-label="ข้ามหนังเปิดเกม"><span class="gl scn" data-k="f" data-gl="${filmSpec(l)}"></span><i class="bar2 t"></i><i class="bar2 b"></i>${l.map(([k, s, d]) => k === 'lake' ? '' : k === 'faces' ? cap(s + 1.05, d - 1.05, `<b>${p.ne} ใน ${p.P.length} คน</b> คือคนทรยศ`, 'who') : cap(s + .55, d - .55, Story.nb(SHOT[k][1]), ['light', 'forest', 'throne', 'bridge'].includes(k) ? 'hi' : '')).join('')}<span class="ttl2" style="--s:${(e[1] + 2.05 * e[3]).toFixed(2)}s"><b>Oaths</b><b>Before Dawn</b><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></span><small>แตะเพื่อข้าม</small></button>`;
+  }
+
   // ---------- เรื่องราวเปิดเกม ----------
   function tale(i) { U.st = i; clearTimeout(stT); sfx('story', i); stT = setTimeout(() => taleTo(i + 1), Story.MS[i]); }
   function taleTo(i) { if (U.st < 0) return; if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
   function taleEnd() { clearTimeout(stT); Sound.stop(); U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
 
   function overlay(v) {
+    if (U.film && v?.p) return filmView(v.p, U.film);
     if (U.st >= 0 && (!v?.p || v.p.ph === 'story')) return Story.view(U.st, v?.p, `<div class="st-ctl"><button id="st-x" data-a="stEnd">${v?.p ? 'ข้ามเรื่องราว' : 'ปิด'}</button></div>`);
     if (U.ov === 'rules') return paper('คู่มือ', `${v?.p ? `<h2 style="font-size:26px">ตัวละครในเกมนี้</h2><div class="list">${[...new Set(v.p.cast)].map(r => `<div>${figure(r)}<span><b class="${ROLE[r].side}">${ROLE[r].n}${v.p.cast.filter(x => x === r).length > 1 ? ' ×' + v.p.cast.filter(x => x === r).length : ''}</b>${v.p.o.classic ? ROLE[r].d : ROLE[r].pw[1]}</span></div>`).join('')}</div><h2 style="font-size:26px">กติกา</h2>` : ''}${rules(v?.p ? LEN(v.p) : 10)}`);
     if (U.ov === 'log' && v) return paper('บันทึก', log(v.p));
@@ -598,7 +620,7 @@ ${p.P.map((x, i) => {
     demo() { Demo.open(); }, dmPrev() { Demo.act.p(); }, dmNext() { Demo.act.n(); }, dmRun() { Demo.act.r(); }, dmExit() { Demo.act.x('home'); }, dmTry() { Demo.act.x('solo'); },
     out() { if (S.mode === 'net') { tell({ t: 'leave' }); leave(); } else { clearTimeout(botT); S.G = null; S.mode = ''; S.scr = 'home'; resetUi(); keep(); render(); } },
     rl(x) { U.rl = +x; render(); }, len(x) { const v = view(); if (S.scr === 'lobby') tell({ t: 'opt', o: { ...v.lobby.o, len: +x } }); else { S.o = E.cleanOptions(S.n, { ...S.o, len: +x }); render(); } },
-    skip: endCut, pass() { U.pass = S.G.q; soloBots(); render(); }, mode(x) { const c = x === '1', v = view(); if (S.scr === 'lobby') tell({ t: 'opt', o: { ...v.lobby.o, classic: c } }); else { S.o = E.cleanOptions(S.n, { ...E.recommend(S.n), ...S.o, classic: c }); render(); } },
+    filmEnd, skip: endCut, pass() { U.pass = S.G.q; soloBots(); render(); }, mode(x) { const c = x === '1', v = view(); if (S.scr === 'lobby') tell({ t: 'opt', o: { ...v.lobby.o, classic: c } }); else { S.o = E.cleanOptions(S.n, { ...E.recommend(S.n), ...S.o, classic: c }); render(); } },
     tg(x) { const i = +x, v = view(), a = E.ACTIVE[v.pv.role]; U.tg = U.tg.includes(i) ? U.tg.filter(j => j !== i) : [...U.tg, i].slice(-a.pick); render(); }, use() { if (S.mode === 'solo') sfx('use', E.ACTIVE[view().pv.role].k); const pow = U.ov === 'pow'; if (pow) U.res = true; act('power', U.tg); U.tg = []; render(); },
     seat(x) {
       const v = view(), p = v.p, i = +x;
@@ -634,7 +656,7 @@ ${p.P.map((x, i) => {
     addEventListener('hashchange', () => { const c = (location.hash.match(/^#([A-Za-z]{4})$/) || [])[1]; if (c && c.toUpperCase() !== S.code) { U.code = c.toUpperCase(); online('join'); } });
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
-  idle(() => Live.warmScene('light'));
+  idle(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake']));
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ G: S.mode === 'solo' ? S.G : null, S: { scr: ['solo', 'home'].includes(S.scr) ? S.scr : 'home', n: S.n, o: S.o } }));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);

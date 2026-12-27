@@ -4,25 +4,27 @@ const Sound = (() => {
   'use strict';
 
   // ---------- เครื่องดนตรี ----------
-  function kit(c, bus, wet, T) {
+  function kit(c, bus, wet, T, m = 1) {
+    const L = d => (d > .8 ? d * m : d);
     const env = (g, t, a, d, v) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
     const send = (n, w) => { n.connect(bus); if (w) { const s = c.createGain(); s.gain.value = w; n.connect(s); s.connect(wet); } };
     const len = Math.ceil(c.sampleRate * 2), nb = kit.noise && kit.noise.sampleRate === c.sampleRate ? kit.noise : c.createBuffer(1, len, c.sampleRate);
     if (kit.noise !== nb) { const x = nb.getChannelData(0); let s = 7; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; x[i] = s / 1073741823 - 1; } kit.noise = nb; }
     const K = {
+      at: (d, m = 1) => kit(c, bus, wet, T + d, m), // เครื่องดนตรีชุดเดิม เริ่มช้าลง d วินาที และยืดจังหวะ m เท่า
       osc(w, f, t, d, v, { to, a = .005, wet: r = 0, det = 0 } = {}) {
-        const o = c.createOscillator(), g = c.createGain(); t += T;
+        const o = c.createOscillator(), g = c.createGain(); t = T + t * m; d = L(d);
         o.type = w; o.frequency.setValueAtTime(f, t); o.detune.value = det; if (to) o.frequency.exponentialRampToValueAtTime(to, t + a + d);
         env(g, t, a, d, v); o.connect(g); send(g, r); o.start(t); o.stop(t + a + d + .05);
       },
       hiss(k, f, t, d, v, { to, q = 1, a = .005, wet: r = 0 } = {}) {
-        const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); t += T;
+        const s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); t = T + t * m; d = L(d);
         s.buffer = nb; s.loop = true; b.type = k; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + a + d);
         env(g, t, a, d, v); s.connect(b); b.connect(g); send(g, r); s.start(t, (t * 7.3) % 1.5); s.stop(t + a + d + .05);
       },
       bell(f, t, v, d = 1.4) { [[1, 1, 1], [2.01, .5, .7], [2.76, .32, .5], [5.4, .14, .25]].forEach(([m, g, l]) => K.osc('sine', f * m, t, d * l, v * g, { wet: .5 })); },
       horn(f, t, d, v) {
-        const at = T + t, g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.Q.value = .8;
+        const at = T + t * m, g = c.createGain(), b = c.createBiquadFilter(); b.type = 'lowpass'; b.Q.value = .8;
         b.frequency.setValueAtTime(f * 1.5, at); b.frequency.linearRampToValueAtTime(f * 6, at + .09); b.frequency.linearRampToValueAtTime(f * 2.6, at + d);
         g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(v, at + .05); g.gain.setValueAtTime(v, at + Math.max(.06, d - .12)); g.gain.linearRampToValueAtTime(.0001, at + d + .12);
         [-6, 6].forEach(x => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = x; o.connect(b); o.start(at); o.stop(at + d + .2); });
@@ -76,6 +78,29 @@ const Sound = (() => {
         () => { for (let j = 0; j < 6; j++) { k.drum(.4 + j * .9, .55, 40); k.drum(.62 + j * .9, .36, 38); } k.whisper(1.2, 9, .16); k.wind(0, 5, .12, 260); },
         () => { k.osc('sine', 392, .3, 2.6, .16, { to: 98, wet: .6 }); k.splash(1.2, .5); k.bubbles(1.8, 9, .1); [2.6, 4].forEach(t => k.bell(174.6, t, .26, 2.4)); },
         () => { k.pad([196, 293.7, 392], .2, 5, .07, 1); [.4, 1.2, 2, 2.8].forEach((t, j) => k.drum(t, .3 + j * .1, 60)); k.bell(587.3, 3.6, .16, 2.4); }][i]?.();
+    },
+    // หนังเปิดเกม: l = [[ฉาก, วินาทีที่เริ่ม, ความยาว, ยืดจังหวะกี่เท่า], ...] กลองเร่งขึ้นเรื่อย ๆ จนดาบพ้นน้ำ
+    film(k, l) {
+      const end = l[l.length - 1][1], CUE = {
+        light: x => { x.wind(0, 3, .3, 380); x.thunder(.5, .55); [0, 1.4].forEach(t => x.hiss('lowpass', 420, t, 1.4, .3, { to: 900, a: .6, wet: .3 })); x.horn(98, 1.9, .9, .2); },
+        bridge: x => { for (let i = 0; i < 9; i++) x.osc('triangle', i % 2 ? 150 : 185, .1 + i * .19, .05, .2); [.7, 1.15, 1.5].forEach(t => x.hiss('bandpass', 1300, t, .06, .4, { q: 1.3 })); x.wind(0, 1.8, .16); },
+        letter: x => { x.crackle(0, 1.5, .1); [.72, .95].forEach(t => { x.osc('sawtooth', 620, t, .13, .1, { to: 430, a: .02, wet: .5 }); x.hiss('bandpass', 1500, t, .13, .2, { q: 4, a: .02, wet: .5 }); }); },
+        forest: x => { x.wind(0, 1.8, .2, 460); [[587.3, .2], [698.5, .55], [523.3, 1]].forEach(([f, t]) => x.osc('sine', f, t, .3, .14, { a: .05, wet: .7 })); },
+        tunnel: x => { for (let i = 0; i < 5; i++) x.osc('square', 1500 + (i % 3) * 370, .5 + i * .06, .04, .05, { wet: .3 }); x.drum(.87, .95, 36); x.clang(.87, .34); x.splash(1, .25); },
+        bell: x => { [.35, 1.5].forEach(t => { x.bell(146.8, t, .5, 2.4); x.bell(293.7, t, .16, 1.8); }); for (let i = 0; i < 9; i++) x.hiss('bandpass', 900, .3 + i * .16, .06, .22, { to: 1700, a: .02 }); },
+        dragon: x => { x.crackle(0, 2, .26); [55, 58.3].forEach(f => x.osc('sawtooth', f, 1.1, 1, .26, { to: f * 1.6, a: .2, wet: .5 })); x.hiss('lowpass', 500, 1.1, 1, .5, { to: 2000, a: .25 }); },
+        gate: x => { x.osc('sawtooth', 58, .3, 1.4, .17, { to: 88, a: .2 }); for (let i = 0; i < 9; i++) x.hiss('highpass', 2800, .3 + i * .14, .035, .2); x.drum(.35, .6, 44); [1.2, 1.45, 1.7].forEach(t => x.drum(t, .5, 52)); },
+        throne: x => { [0, .45, .9, 1.35].forEach(t => x.osc('triangle', 128, t + .1, .1, .2, { to: 104, wet: .7 })); x.pad([146.8, 220, 261.6], 0, 1.7, .06, .4); x.whisper(.5, 6, .12); },
+        faces: x => { for (let i = 0; i < 5; i++) { x.swing(.05 + i * .11, .3); x.drum(.24 + i * .11, .5, 58); } x.drum(1.62, .9, 40); [220, 233].forEach(f => x.osc('triangle', f, 1.6, .9, .1, { to: f * .94, a: .05, wet: .7 })); },
+        lake: x => { x.hiss('lowpass', 500, .1, 2, .28, { to: 2200, a: 1.2, wet: .5 }); x.splash(.5, .35); x.pad([261.6, 392, 523.3], .5, 4, .085, 1); x.sparkle(1.1, 8, .11, 1046); x.bell(523.3, 1.75, .34, 2.6); x.bell(261.6, 1.75, .3, 2.8); x.drum(1.75, .8, 48); x.fanfare(2.3, .19); x.sparkle(3.2, 8, .07, 1568); },
+      };
+      k.pad([73.4, 110], 0, end, .06, 3);
+      l.forEach(([n, t, d, m = 1], i) => {
+        if (i) { k.hiss('bandpass', 420, t - .1, .6, .26, { to: 2600, q: 1, a: .4, wet: .4 }); k.drum(t + .3, .6, 44); }
+        CUE[n]?.(k.at(t, m));
+        if (n !== 'lake') { const st = i < 2 ? 1.2 : i < 6 ? .8 : .5, v = .16 + .26 * t / end; for (let x = .8; x < d - .1; x += st) k.drum(t + x, v * (Math.round(x / st) % 2 ? .7 : 1), 58); }
+      });
+      k.hiss('bandpass', 300, end - 2.2, 2.2, .26, { to: 5000, q: 1.4, a: 1.9 });
     },
     // เปิดผลโหวตทีละเหรียญ: a = {y: [true/false ตามที่นั่ง], ok}
     votes(k, a) {
@@ -175,7 +200,7 @@ const Sound = (() => {
   ];
   // พลังของตัวเอง ใช้เฉพาะโหมดซ้อมคนเดียว
   S.use = (k, kind) => { k.hiss('bandpass', 400, 0, .4, .3, { to: 2600, a: .1, wet: .5 }); ({ look: () => S.mirror(k), cmp: () => k.jingle(.4, 6, .14, 2400), card: () => { for (let i = 0; i < 5; i++) k.hiss('highpass', 3000, .4 + i * .08, .06, .24); }, guard: () => { k.drum(.45, .7, 58); k.clang(.45, .16); }, x3: () => { k.drum(.45, .8, 70); k.bell(523.3, .5, .2); }, purge: () => { k.pad([523.3, 659.3, 784], .3, 1.6, .06, .2); k.sparkle(.5, 7, .1); }, hide: () => k.wind(.2, 1.6, .34, 320) }[kind] || (() => k.sparkle(.4, 5, .1)))(); };
-  const SCENE = ['story', 'char', 'use', 'quest', 'cards', 'power', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
+  const SCENE = ['film', 'story', 'char', 'use', 'quest', 'cards', 'power', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
 
   function chain(c) {
     const out = c.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = .004; out.release.value = .2;

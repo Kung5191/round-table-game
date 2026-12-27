@@ -10,12 +10,13 @@ let html = read('index.html');
 const fonts = []; html = html.replace(/^@font-face\{.*\}\n/gm, l => (fonts.push(l.replace(/url\((fonts\/[^)]+)\)/, (_, f) => `url(data:font/woff2;base64,${b64(f)})`)), ''));
 const pics = fs.readdirSync(path.join(P, 'cast')).filter(f => f.endsWith('.webp')).map(f => `  '${f.slice(0, -5)}': 'data:image/webp;base64,${b64('cast/' + f)}',`).join('\n');
 const cuts = fs.readdirSync(path.join(P, 'story')).filter(f => f.endsWith('.webp')).map(f => `  '${f.slice(0, -5)}': 'data:image/webp;base64,${b64('story/' + f)}',`).join('\n');
+const lay = (re, cut) => fs.readdirSync(path.join(P, 'live')).filter(f => re.test(f)).map(f => `  '${f.slice(0, cut)}': 'data:image/webp;base64,${b64('live/' + f)}',`).join('\n'), bgs = lay(/^q-[a-z]+\.webp$/, -5), cutouts = lay(/^q-[a-z]+-s\.webp$/, -7);
 const masks = fs.readdirSync(path.join(P, 'live')).filter(f => f.endsWith('-m.webp')).map(f => `  '${f.slice(0, -7)}': 'data:image/webp;base64,${b64('live/' + f)}',`).join('\n');
 const swap = (s, a, b) => { if (!s.includes(a)) throw Error('ไม่พบ ' + a); return s.replace(a, () => b); };
-const art = swap(read('art.js'), 'href="cast/${r}.webp"', 'href="${CAST_IMG[r]}"'), live = swap(swap(read('live.js'), "`${big ? 'live' : 'story'}/${r}.webp`", 'STORY_IMG[r]'), '`live/${r}-m.webp`', 'MASK_IMG[r]'), story = read('story.js'), app = read('app.js');
+const art = swap(read('art.js'), 'href="cast/${r}.webp"', 'href="${CAST_IMG[r]}"'), live = swap(swap(swap(read('live.js'), "`${big ? 'live' : 'story'}/${r}.webp`", '(big && SCENE_IMG[r] || STORY_IMG[r])'), '`live/${r}-m.webp`', 'MASK_IMG[r]'), '`live/${r}-s.webp`', 'PART_IMG[r]'), story = read('story.js'), app = read('app.js');
 
 const body = [
-  tag('รูปและไลบรารี (ข้ามส่วนนี้ได้) — ภาพตัวละคร 25 ตัวและฉากภารกิจ 10 ฉาก', `const CAST_IMG = {\n${pics}\n};\nconst STORY_IMG = {\n${cuts}\n};\nconst MASK_IMG = {\n${masks}\n};`), tag('qrcode.js (MIT) ไม่ต้องแก้', read('qrcode.js')),
+  tag('รูปและไลบรารี (ข้ามส่วนนี้ได้) — ภาพตัวละคร 25 ตัวและฉากภารกิจ 10 ฉาก', `const CAST_IMG = {\n${pics}\n};\nconst STORY_IMG = {\n${cuts}\n};\nconst MASK_IMG = {\n${masks}\n};\nconst SCENE_IMG = {\n${bgs}\n};\nconst PART_IMG = {\n${cutouts}\n};`), tag('qrcode.js (MIT) ไม่ต้องแก้', read('qrcode.js')),
   tag('engine.js — กติกาเกม บทบาท พลัง สมดุล และบอท', read('engine.js')), tag('art.js — ชื่อ บทพูด คำอธิบายพลัง ไอคอน', art), tag('live.js — ภาพมีชีวิต: การขยับ กะพริบตา ตารางเอฟเฟกต์ตัวละคร FX และฉากภารกิจ SCENE', live), tag('story.js — เรื่องราวเปิดเกม สายสัมพันธ์ และบทเชื่อมภารกิจ', story), tag('sound.js — เสียงเอฟเฟกต์', read('sound.js')), tag('app.js — หน้าจอทั้งหมด', app),
 ].join('');
 html = html.replace(/(<script src="[^"]+"><\/script>\s*)+/, () => body);
@@ -35,7 +36,7 @@ Oaths Before Dawn เวอร์ชัน ${read('app.js').match(/VERSION *= *'
   กติกา จำนวนรอบ พลัง สมดุล บอท  ->  engine.js
   หน้าจอและปุ่ม                  ->  app.js
   สีและการจัดวางหน้าเว็บ         ->  :root{
-หมายเหตุ: CAST_IMG = ภาพหน้าปก  STORY_IMG = ภาพเต็มตัว  MASK_IMG = แผนที่บอกว่าส่วนไหนพลิ้วและส่วนไหนเรืองแสง
+หมายเหตุ: CAST_IMG = ภาพหน้าปก  STORY_IMG = ภาพเต็มตัว  MASK_IMG = แผนที่บอกว่าส่วนไหนพลิ้วและส่วนไหนเรืองแสง  SCENE_IMG = ฉากหลัง  PART_IMG = ชิ้นส่วนที่ขยับได้
 -->
 `;
 html = html.replace(/<!doctype html>\s*/i, m => m.trimEnd() + '\n' + note);
