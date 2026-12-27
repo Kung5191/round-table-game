@@ -49,7 +49,6 @@ MIX=dict(
  sun=dict(head='griffin',hair='white',skin=(142,92,60),eye=(150,96,30),body='magem',bh=[(165,12,90,20,13,1.05,1.25)],prop='healer'),
  ronin=dict(head='dragon',hair='black',eye=(120,130,150),hd=(150,30,38),body='dragon',bd=(150,30,38),prop='rogue'),
  dancer=dict(head='phoenix',hair='ginger',skin=(226,164,116),eye=(60,180,150),hh=[(165,8,110,20,140,.8,1)],body='magef',bh=[(150,14,40,60,140,1.2,.95)],prop=None),
- rose=dict(head='healer',hair='blonde',eye=(80,130,225),hh=[GOLD+(172,.55,1.05)],body='phoenix',bh=[(165,8,110,20,168,.62,1.25),GOLD+(172,.5,1.05)],prop='frost'),
  star=dict(head='magef',hair='lilac',eye=(150,96,220),hh=[(150,178,40,60,125,1,1)],body='moon',prop='healer'))
 if __name__=='__main__':
     old=json.load(open('atlas.json'))
