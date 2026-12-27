@@ -321,11 +321,11 @@ const Sound = (() => {
   }
 
   // ---------- เล่นเสียงจริง ----------
-  let ctx = null, ch = null, scene = null, talk = null, turn = 0, mark = null, since = 0, hum = null; const clips = new Map();
+  let ctx = null, ch = null, scene = null, talk = null, turn = 0, mark = null, since = 0, hum = null; const clips = new Map(), raws = new Map();
   const AC = window.AudioContext || window.webkitAudioContext;
   // iPhone กับ iPad: เสียงจากเว็บจะเงียบตามสวิตช์ปิดเสียงข้างเครื่อง ถ้าไม่บอกว่าเป็นเสียงสื่อ รุ่นเก่าไม่มีคำสั่งนี้ จึงเปิดไฟล์เงียบคลอไว้แทน
   function media(on) {
-    try { if (navigator.audioSession) { navigator.audioSession.type = on ? 'playback' : 'auto'; return; } } catch { /* ใช้วิธีรุ่นเก่า */ }
+    try { if (navigator.audioSession) { const t = on ? 'playback' : 'auto'; if (navigator.audioSession.type !== t) navigator.audioSession.type = t; return; } } catch { /* ใช้วิธีรุ่นเก่า */ }
     if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
     if (!on) { hum?.pause(); return; }
     if (!hum) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); hum = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hum.loop = true; }
@@ -364,11 +364,18 @@ const Sound = (() => {
       return true;
     },
     // เสียงเล่าเรื่อง: เล่นไฟล์ต่อกันตามลำดับ เสียงอื่นเบาลงระหว่างพูด  wait = หน่วงกี่วินาที
-    clip(u) { if (!ctx) return Promise.reject(); if (!clips.has(u)) { if (clips.size > 24) clips.delete(clips.keys().next().value); clips.set(u, fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((y, n) => ctx.decodeAudioData(b, y, n))).catch(e => { clips.delete(u); throw e; })); } return clips.get(u); },
-    // opt.start(วินาทีที่เหลือจนพูดจบ) เรียกตอนเสียงเริ่มจริง  opt.force = ผู้เล่นกดฟังเอง แม้เครื่องนี้ปิดเสียงเกมไว้
+    // raw = โหลดไฟล์มารอไว้เฉย ๆ (ทำได้ก่อนแตะจอ)  clip = พร้อมเล่น  load = เท่าที่ทำได้ตอนนี้  เน็ตสะดุดลองซ้ำให้ 1 ครั้ง
+    raw(u) {
+      const get = () => fetch(u, { priority: 'high' }).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(Error(u))));
+      if (!raws.has(u)) raws.set(u, get().catch(() => new Promise(y => setTimeout(y, 900)).then(get)).catch(e => { raws.delete(u); throw e; }));
+      return raws.get(u);
+    },
+    clip(u) { if (!ctx) return Promise.reject(Error('ยังไม่มีเครื่องเสียง')); if (!clips.has(u)) { if (clips.size > 24) clips.delete(clips.keys().next().value); clips.set(u, api.raw(u).then(b => new Promise((y, n) => ctx.decodeAudioData(b.slice(0), y, n))).catch(e => { clips.delete(u); throw e; })); } return clips.get(u); },
+    load: u => (ctx ? api.clip(u) : api.raw(u)),
+    // opt.start(วินาทีที่เหลือจนพูดจบ) เรียกตอนเสียงเริ่มจริง  opt.fail() เรียกเมื่อโหลดไฟล์ไม่ได้  opt.force = ผู้เล่นกดฟังเอง แม้เครื่องนี้ปิดเสียงเกมไว้
     say(list, wait = 0, opt = {}) {
       api.hush(); if (!(api.on || opt.force) || document.hidden || !ctx || !api.ready()) return false; const id = ++turn, t0 = ctx.currentTime + wait;
-      Promise.all(list.map(u => api.clip(u))).then(bufs => { if (id !== turn || !(api.on || opt.force) || document.hidden) return; const g = ctx.createGain(); g.gain.value = 1.05; g.connect(ctx.destination); let t = Math.max(t0, ctx.currentTime + .04); const v = ch.vol.gain, s = t; const src = bufs.map(b => { const n = ctx.createBufferSource(); n.buffer = b; n.connect(g); n.start(t); t += b.duration + .22; return n; }); v.cancelScheduledValues(0); v.setTargetAtTime(.34, s, .12); v.setTargetAtTime(.8, t - .1, .35); talk = { g, src }; opt.start?.(t - ctx.currentTime); }).catch(() => {}); return true;
+      Promise.all(list.map(u => api.clip(u))).then(bufs => { if (id !== turn || !(api.on || opt.force) || document.hidden) return; const g = ctx.createGain(); g.gain.value = 1.05; g.connect(ctx.destination); let t = Math.max(t0, ctx.currentTime + .04); const v = ch.vol.gain, s = t; const src = bufs.map(b => { const n = ctx.createBufferSource(); n.buffer = b; n.connect(g); n.start(t); t += b.duration + .22; return n; }); v.cancelScheduledValues(0); v.setTargetAtTime(.34, s, .12); v.setTargetAtTime(.8, t - .1, .35); talk = { g, src }; opt.start?.(t - ctx.currentTime); }).catch(() => { if (id === turn) opt.fail?.(); }); return true;
     },
     hush() { turn++; if (!talk) return; const { g, src } = talk, t = ctx.currentTime; talk = null; g.gain.setTargetAtTime(0, t, .05); src.forEach(n => { try { n.stop(t + .3); } catch {} }); const v = ch.vol.gain; v.cancelScheduledValues(0); v.setTargetAtTime(.8, t, .2); },
     stop() { if (!scene) return; const g = scene.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.0001, t + .35); const b = scene; setTimeout(() => b.disconnect(), 500); scene = null; },

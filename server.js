@@ -29,7 +29,10 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(404).end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('ไม่พบหน้านี้'); return; }
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' }).end(data);
+    // ป้ายตามเนื้อไฟล์: ไฟล์ไม่เปลี่ยน เครื่องผู้เล่นใช้ของที่โหลดไว้แล้วได้เลย ไม่ต้องโหลดซ้ำทุกครั้งที่เปิดเกม
+    const tag = `"${crypto.createHash('sha1').update(data).digest('hex').slice(0, 20)}"`, head = { 'cache-control': 'no-cache', etag: tag, 'x-content-type-options': 'nosniff' };
+    if (String(req.headers['if-none-match'] || '').includes(tag)) { res.writeHead(304, head).end(); return; }
+    res.writeHead(200, { ...head, 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'content-length': data.length }).end(req.method === 'HEAD' ? undefined : data);
   });
 });
 

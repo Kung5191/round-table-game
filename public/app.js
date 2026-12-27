@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.0.2';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.0.3';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -76,7 +76,7 @@
   for (const t of ['pointerdown', 'touchend', 'keydown', 'click']) document.addEventListener(t, () => { if (t === 'pointerdown' || t === 'keydown') awake = Sound.ready(); Sound.on = wantSound(); if (Sound.on) Sound.unlock(t !== 'pointerdown'); }, { capture: true, passive: true });
   // จอกลางบอกเซิร์ฟเวอร์ว่าเสียงดังอยู่หรือไม่ ถ้ายังไม่ดัง เครื่องหัวห้องจะเล่นเสียงแทน
   function ear() { if (S.mode !== 'net' || !N.st || N.st.me >= 0 || !N.on) return; const e = wantSound() && Sound.ready(); if (e !== N.ear) { N.ear = e; tell({ t: 'ear', v: e ? 1 : 0 }); } }
-  Sound.changed = () => { ear(); if (S.scr !== 'demo') render(); };
+  Sound.changed = () => { ear(); if (S.scr === 'demo') Demo.act.wake(); else render(); };
   // เสียงเล่าเรื่อง: พูดเมื่อเครื่องนี้เป็นเครื่องที่เปิดเสียงอยู่ และเปิด "เสียงเล่า" ไว้
   const wantVoice = () => load('voice') !== false && wantSound();
   function speak(l, wait = 0) { l = [].concat(l).filter(k => Voice.has(k)); if (!l.length || !wantVoice()) return 0; howStop(); Sound.on = wantSound(); return Sound.say(l.map(Voice.url), wait) ? Voice.len(l) : 0; }
@@ -85,7 +85,18 @@
   const coach = () => load('coach') !== false;
   function teach(k, wait) { Sound.on = wantSound(); if (!Sound.on || !Sound.say([Voice.url(k)], wait)) return 0; U.till = Date.now() + (wait + Voice.len(k)) * 1000; return Voice.len(k); }
   // พูดทันทีที่ผู้เล่นกด: รอเครื่องเสียงตื่นได้เกือบ 2 วินาที (แตะครั้งแรกบนมือถือ)  live() = ยังอยู่ขั้นเดิมไหม
-  function talk(k, live, start, n = 0) { if (!live()) return; Sound.unlock(false, true); if (!Sound.say([Voice.url(k)], .05, { start, force: true }) && n < 10) setTimeout(() => talk(k, live, start, n + 1), 180); }
+  function talk(k, live, start, fail, n = 0) { if (!live()) return; Sound.unlock(false, true); if (Sound.say([Voice.url(k)], .05, { start, fail, force: true })) return; if (n < 10) setTimeout(() => talk(k, live, start, fail, n + 1), 180); else fail?.(); }
+  // รอไฟล์เสียงมาถึงก่อน ไม่เกิน max วินาที เน็ตช้าภาพจะได้ไม่เดินหนีเสียง
+  const got = (k, max) => Promise.race([Sound.load(Voice.url(k)).catch(() => {}), new Promise(y => setTimeout(y, max * 1000))]);
+  // เครื่องที่ออกเสียง โหลดเสียงของช่วงถัดไปมารอไว้ทีละไฟล์
+  let stocked = '';
+  function stock(p) {
+    const k = p && S.mode + S.code + p.R + p.o.road; if (!p || S.mode === 'demo' || k === stocked || !wantVoice()) return; stocked = k;
+    const q = p.o.road ? 'quest' : 'questc', n = LEN(p), a = sceneAt(p.R, n), b = p.R + 1 < n ? sceneAt(p.R + 1, n) : -1;
+    const l = p.R ? [] : ['d' + a, 'c-reveal', 'c-power', 'c-propose', 'c-vote', 'pass', 'deny', 'c-' + q, 'ok', 'bad', 'c-result', ...(p.o.road ? ['chest', 'c-gift', 'c-shop'] : []), 'power', 'propose', 'vote', q];
+    if (b >= 0) l.push('d' + b, `l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.road) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
+    l.filter(Voice.has).reduce((w, x) => w.then(() => Sound.raw(Voice.url(x)).catch(() => {})), Promise.resolve());
+  }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
   let howT;
   const howIds = len => ['h1', 'h2', 'h3', 'h4', len > 5 ? 'h5' : 'h5-5', ...(len > 5 ? ['h6'] : []), 'h7', 'h8-' + len, 'h9'];
@@ -93,8 +104,8 @@
   function howGo(l, i) {
     clearTimeout(howT); if (i >= l.length) { howStop(); return render(); }
     const me = U.how = { l, i }, next = s => { clearTimeout(howT); howT = setTimeout(() => U.how === me && howGo(l, i + 1), s * 1000); };
-    render(); next(Voice.len(l[i]) + 5); talk(l[i], () => U.how === me, s => U.how === me && next(s + .35));
-    if (l[i + 1]) Sound.clip(Voice.url(l[i + 1])).catch(() => {});
+    render(); next(Voice.len(l[i]) + 18); talk(l[i], () => U.how === me, s => U.how === me && next(s + .35), () => U.how === me && next(Voice.len(l[i])));
+    if (l[i + 1]) Sound.load(Voice.url(l[i + 1])).catch(() => {});
     if (l.length > 1) setTimeout(() => document.querySelector('.rules .rdn')?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }), 60);
   }
   // คำอธิบายช่วงเดียวกันพูดแค่ 2 ครั้งแรกของเกม คนเล่นเป็นแล้วจะได้ไม่รำคาญ
@@ -475,7 +486,7 @@ ${p.P.map((x, i) => {
     }).join('') : '<p>ยังไม่มีการโหวต</p>'}</section>`;
   }
 
-  const sndBtn = () => wantSound() && !Sound.ready() ? `<button id="h-snd" class="snd sndz" data-a="sound" aria-label="แตะเปิดเสียง">${icon('mute')}<span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงเครื่องนี้' : 'เปิดเสียงเครื่องนี้'}">${icon(wantSound() ? 'spk' : 'mute')}</button>`;
+  const sndBtn = () => wantSound() && !Sound.ready() ? `<button id="h-snd" class="snd sndz" data-a="sndon" aria-label="แตะเปิดเสียง">${icon('mute')}<span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงเครื่องนี้' : 'เปิดเสียงเครื่องนี้'}">${icon(wantSound() ? 'spk' : 'mute')}</button>`;
   const game = v => big(v) ? wall(v) : `${netBar()}<header class="bar"><b>${v.code ? '<span class="w">ห้อง </span>' + esc(v.code) : 'ซ้อม'}</b>${sndBtn()}${v.me >= 0 ? `<button id="h-role" class="${S.mode === 'solo' && v.pv?.pw === '' ? 'dot' : ''}" data-a="role">บทบาท</button>` : '<button id="h-map" data-a="atlas">แมพ</button>'}<button id="h-log" class="logbtn" data-a="log">บันทึก</button><button id="h-rules" data-a="rules">คู่มือ</button><button id="h-out" data-a="ask">ออก</button></header>
 <main class="game">${v.p.ph === 'quest' && S.mode !== 'demo' ? stage(v) : table(v)}<div class="side">${v.me >= 0 && !['story', 'reveal', 'over'].includes(v.p.ph) ? `<div class="talk" aria-label="พูดบนโต๊ะ">${v.p.o.classic ? '' : '<button id="t-pow" class="mine" data-a="pow">พลังของฉัน</button>'}${v.pv?.hand ? '<button id="t-hand" class="mine" data-a="mine">การ์ดของฉัน</button>' : ''}<button id="t-map" class="mine" data-a="atlas">แมพ</button>${SAY.map((s, i) => `<button id="t${i}" data-a="say" data-v="${i}">${s}</button>`).join('')}</div>` : ''}${panel(v)}${log(v.p)}</div></main>`;
 
@@ -651,8 +662,9 @@ ${p.P.map((x, i) => {
   // เรื่องทั้งหมดเป็นหนังเส้นเดียว (Story.reel) แต่ละฉากเริ่มเมื่อภาพพร้อม แล้วเสียงเล่า ตัวหนังสือ และเวลาจึงเดินพร้อมกัน
   function tale(i) { const g = view()?.p; if (U.st < 0 || !U.st) U.reel = Live.can && !Live.calm() && S.mode !== 'demo' ? Story.reel(g) : null; U.st = i; U.stGo = !U.reel; clearTimeout(stT); Sound.hush?.(); if (!U.reel || Live.now?.film && Live.now.spec === U.reel.spec && Live.now.up) taleGo(); }
   function taleGo() {
-    const i = U.st; if (i < 0) return; const go = () => { if (U.st !== i) return; U.stGo = true; sfx('story', i); speak(Story.vid(Story.SCENES[i], view()?.p), .1); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
-    if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go();
+    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; sfx('story', i); speak(vid(i), .1); if (wantVoice() && i + 1 < Story.N) Sound.load(Voice.url(vid(Story.hop(i + 1, 1, view()?.p)))).catch(() => {}); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
+    const k = U.stK = (U.stK || 0) + 1, on = () => { if (U.st !== i || U.stK !== k) return; if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go(); };
+    if (wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
   function taleTo(i) { if (U.st < 0) return; i = Story.hop(i, i < U.st ? -1 : 1, view()?.p); if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
   function taleEnd() { clearTimeout(stT); Sound.stop(); Sound.hush(); U.reel = null; U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
@@ -702,6 +714,7 @@ ${p.P.map((x, i) => {
     paint('app', `<div data-k="${S.scr}">${html}</div>`);
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
+    if (S.scr === 'game') stock(v?.p);
     paint('ov', o); mount3(); mountTrek(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
@@ -748,10 +761,18 @@ ${p.P.map((x, i) => {
     const set = f => { Object.assign(U, { sel: [], pick: null, tg: [], ov: null, open: false, res: false, cut: null, arm: 0, st: -1, q: f.v.p?.q ?? 0 }, f.a, late ? f.b : {}); };
     function go(k) {
       clearTimeout(tm); clearTimeout(cutT); i = Math.max(0, Math.min(F.length - 1, k)); late = false;
-      render(); step(); tell();
+      render(); tell();
     }
-    // เสียงอธิบายขั้นนี้: เริ่มพูดจริงเมื่อไร นับเวลาเปลี่ยนขั้นใหม่จากตรงนั้น เสียงจึงไม่ถูกตัดแม้เน็ตช้า
-    function tell() { const f = F[i]; if (!wantSound()) return; talk(f.id, () => S.mode === 'demo' && F[i] === f && wantSound(), () => { if (S.mode === 'demo' && F[i] === f && run && !late) step(); }); if (F[i + 1]) Sound.clip(Voice.url(F[i + 1].id)).catch(() => {}); }
+    // เสียงอธิบายขั้นนี้: นับเวลาไปขั้นต่อไปตอนเสียงเริ่มพูดจริง เน็ตช้าก็รอเสียงก่อน (ไม่เกิน 15 วินาที)
+    let tk = 0, wait = false, spoke = false, dead = false, ld, cap; // dead = เครื่องนี้ยังไม่ยอมให้มีเสียง ต้องแตะก่อน
+    const quiet = () => { tk++; clearTimeout(ld); clearTimeout(cap); clearTimeout(tm); wait = false; };
+    function tell() {
+      quiet(); const f = F[i], id = tk, mine = () => S.mode === 'demo' && F[i] === f && id === tk; spoke = false; if (!wantSound()) return step();
+      const go2 = () => { if (!mine()) return; clearTimeout(ld); clearTimeout(cap); if (wait) { wait = false; render(); } if (!late) step(); };
+      ld = setTimeout(() => { if (mine() && Sound.ready()) { wait = true; render(); } }, 700); cap = setTimeout(go2, 15000);
+      talk(f.id, () => mine() && wantSound(), () => { if (mine()) { spoke = true; if (dead) { dead = false; render(); } } go2(); }, () => { if (mine() && !Sound.ready()) { dead = true; render(); } go2(); });
+      for (const n of [F[i + 1], F[i + 2]]) if (n) Sound.load(Voice.url(n.id)).catch(() => {});
+    }
     function step() {
       const f = F[i], ms = Math.max(f.ms, wantSound() ? Voice.len(f.id) * 1000 + 700 : 0); clearTimeout(tm);
       if (!run) return;
@@ -760,13 +781,13 @@ ${p.P.map((x, i) => {
     const next = () => { if (i < F.length - 1) go(i + 1); else { run = false; render(); } };
     function page() {
       const f = F[i]; set(f);
-      const wide = innerWidth >= 820, k = Math.min(wide ? .95 : (innerWidth - 60) / 390, (innerHeight - (wide ? 60 : 304)) / 760), v = f.v, last = i === F.length - 1;
+      const wide = innerWidth >= 820, mute = !wantSound() || dead, k = Math.min(wide ? .95 : (innerWidth - 60) / 390, (innerHeight - (wide ? 60 : mute ? 368 : 304)) / 760), v = f.v, last = i === F.length - 1;
       const lost = U.lost; U.lost = false;
       const base = v.lobby ? lobby(v) : f.kind === 'story' ? Story.view(2, v.p) : (lost ? `<div class="net"><i class="wheel"></i><span><b>สัญญาณหลุด</b> กำลังกลับเข้าห้องให้เอง ที่นั่งยังเป็นของคุณ</span><button>ลองตอนนี้</button></div>` : '') + game(v);
       const top2 = U.ov === 'role' ? roleCard(v) : U.ov === 'pow' ? powerCard(v) : U.cut ? cutscene(v) : '';
-      return `<div class="demo"><div class="cap" aria-live="polite" data-k="c${i}"><small>ตัวอย่างการเล่น ${i + 1} จาก ${F.length}</small><h1>${f.t}</h1><p>${Story.nb(f.x)}</p></div>
+      return `<div class="demo"><div class="cap" aria-live="polite" data-k="c${i}"><small>ตัวอย่างการเล่น ${i + 1} จาก ${F.length}${wait ? ' กำลังโหลดเสียง' : ''}</small><h1>${f.t}</h1><p>${Story.nb(f.x)}</p></div>
 <div class="phone" style="width:${(390 * k).toFixed(1)}px;height:${(760 * k).toFixed(1)}px"><div class="scr" inert style="transform:scale(${k.toFixed(4)})" data-k="f${i}"><div class="in2">${base}</div>${top2}</div>${f.tap && !late ? '<i class="tapdot" id="tapd" hidden></i>' : ''}</div>
-<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงอธิบาย' : 'เปิดเสียงอธิบาย'}">${icon(wantSound() ? 'spk' : 'mute')}</button><div class="ctl"><button class="btn alt" id="dm-p" data-a="dmPrev" ${i ? '' : 'disabled'}>ย้อน</button><button class="sq" id="dm-r" data-a="dmRun" aria-label="${run ? 'หยุดชั่วคราว' : 'เล่นต่อ'}">${run ? '❚❚' : '▶'}</button>${last ? '<button class="btn" id="dm-go" data-a="dmTry">ลองเล่นเอง</button>' : '<button class="btn" id="dm-n" data-a="dmNext">ถัดไป</button>'}<div class="dots" aria-hidden="true">${F.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><button class="link" id="dm-x" data-a="dmExit" style="grid-column:1/-1;padding:4px">ปิดตัวอย่าง</button></div></div>`;
+${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="true" aria-label="ปิดเสียงอธิบาย">${icon('spk')}</button>`}<div class="ctl">${mute ? `<button class="btn" id="dm-on" data-a="sndon" style="grid-column:1/-1">${icon('spk')} แตะเปิดเสียงอธิบาย</button>` : ''}<button class="btn alt" id="dm-p" data-a="dmPrev" ${i ? '' : 'disabled'}>ย้อน</button><button class="sq" id="dm-r" data-a="dmRun" aria-label="${run ? 'หยุดชั่วคราว' : 'เล่นต่อ'}">${run ? '❚❚' : '▶'}</button>${last ? '<button class="btn" id="dm-go" data-a="dmTry">ลองเล่นเอง</button>' : '<button class="btn" id="dm-n" data-a="dmNext">ถัดไป</button>'}<div class="dots" aria-hidden="true">${F.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><button class="link" id="dm-x" data-a="dmExit" style="grid-column:1/-1;padding:4px">ปิดตัวอย่าง</button></div></div>`;
     }
     // วางจุดแตะให้ตรงปุ่มจริงในกรอบ
     function after() {
@@ -778,7 +799,12 @@ ${p.P.map((x, i) => {
     return {
       page, after, view: () => F[i].v,
       open() { if (!F.length) F = film(); S.mode = 'demo'; S.scr = 'demo'; S.code = 'DEMO'; run = !calm; go(0); },
-      act: { p: () => { run = false; go(i - 1); }, n: () => { go(i + 1); }, r: () => { run = !run; if (run && i === F.length - 1) return go(0); render(); step(); if (run) tell(); else Sound.hush(); }, s: () => { step(); setTimeout(tell, 500); }, x: s => { clearTimeout(tm); Sound.hush(); S.mode = ''; S.code = ''; S.scr = s; resetUi(); render(); } },
+      act: {
+        p: () => { run = false; go(i - 1); }, n: () => { go(i + 1); },
+        r: () => { run = !run; if (run && i === F.length - 1) return go(0); if (run) return go(i); quiet(); Sound.hush(); render(); },
+        s: () => { if (wantSound()) setTimeout(() => S.mode === 'demo' && !spoke && go(i), 450); else { Sound.hush(); tell(); } },
+        wake: () => { if (S.mode !== 'demo') return; if (Sound.ready()) dead = false; render(); if (Sound.ready() && wantSound() && !spoke) tell(); }, // เสียงเพิ่งตื่น พูดขั้นนี้ใหม่
+        x: s => { quiet(); Sound.hush(); S.mode = ''; S.code = ''; S.scr = s; resetUi(); render(); } },
     };
   })();
 
@@ -807,7 +833,8 @@ ${p.P.map((x, i) => {
   function plug(code) { U.code = code; S.tv = true; S.scr = 'home'; U.busy = true; connect({ t: 'join', code, name: '', tv: true }); render(); }
   const A = {
     voice() { const on = load('voice') === false; save('voice', on); if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => speak('ok'), 150); } render(); },
-    sound() { const on = !wantSound() || !awake; if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
+    sndon() { A.sound(true); }, // ปุ่มที่เขียนว่าเปิด ต้องเปิดเสมอ
+    sound(x) { const on = x === true || !wantSound() || !awake; if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
     coach() { const on = !coach(); save('coach', on); U.till = 0; if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => Sound.on && Sound.say([Voice.url('ok')]), 150); } render(); },
     how(v) { if (U.how && (v.startsWith('all') || U.how.l[U.how.i] === v)) { howStop(); return render(); } howStop(); howGo(v.startsWith('all') ? howIds(+v.slice(3)) : [v], 0); },
     home() { S.scr = 'home'; U.claim = null; render(); }, solo() { S.scr = 'solo'; render(); }, new() { online('create'); }, join() { online('join'); },
@@ -877,7 +904,9 @@ ${p.P.map((x, i) => {
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => render());
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
-  idle(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake']));
+  // เสียงแรกของตัวอย่างและเรื่องราวมาก่อน แล้วค่อยโหลดภาพอินโทร
+  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 's0', 't1'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
+  idle(() => early().then(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake'])));
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ G: S.mode === 'solo' ? S.G : null, S: { scr: ['solo', 'home'].includes(S.scr) ? S.scr : 'home', n: S.n, o: S.o } }));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);
