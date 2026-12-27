@@ -88,7 +88,7 @@
   function talk(k, live, start, n = 0) { if (!live()) return; Sound.unlock(false, true); if (!Sound.say([Voice.url(k)], .05, { start, force: true }) && n < 10) setTimeout(() => talk(k, live, start, n + 1), 180); }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
   let howT;
-  const howIds = len => ['h1', 'h2', 'h3', 'h4', 'h5', ...(len > 5 ? ['h6'] : []), 'h7', 'h8-' + len, 'h9'];
+  const howIds = len => ['h1', 'h2', 'h3', 'h4', len > 5 ? 'h5' : 'h5-5', ...(len > 5 ? ['h6'] : []), 'h7', 'h8-' + len, 'h9'];
   function howStop() { clearTimeout(howT); if (!U.how) return; U.how = null; Sound.hush(); }
   function howGo(l, i) {
     clearTimeout(howT); if (i >= l.length) { howStop(); return render(); }
