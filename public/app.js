@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.0';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.0.1';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,7 +42,7 @@
   const past = p => p.res.map((x, r) => [questAt(r, LEN(p)).k, x.ok]);
 
   // ---------- สถานะ ----------
-  const S = { scr: 'home', mode: '', G: null, n: 7, o: null, auto: true, story: !load('told'), name: load('name') || '', g: load('sex') || '', code: '', tv: false };
+  const S = { scr: 'home', mode: '', G: null, n: 7, o: null, auto: true, story: load('story') !== false, name: load('name') || '', g: load('sex') || '', code: '', tv: false };
   const U = { q: -1, sel: [], pick: null, ov: null, cut: null, seen: null, until: 0, tg: [], news: 0, line: [], pass: -1, dn: 0, dl: 0, arm: 0, st: -1, ask: -1, res: false };
   const N = { ws: null, on: false, url: '', st: null, try: 0, ready: null, at: 0, heard: 0, lost: 0, tried: false, pend: null };
   const BOTS = ['ทองอิน', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา', 'กะทิ', 'ต้นกล้า', 'ฟ้าใส', 'ลูกหว้า', 'ปลาวาฬ', 'น้ำหวาน', 'ไม้เอก', 'ข้าวตู', 'ดาวเหนือ', 'มะยม', 'สายฟ้า', 'ปุยฝ้าย', 'แก้วตา', 'หมอก', 'ชบา', 'ทานตะวัน', 'กล้วยไม้', 'หิ่งห้อย', 'ลำธาร', 'มะตูม', 'บุหงา', 'เพชร'];
@@ -58,29 +58,34 @@
   }
 
   // ---------- เสียง ----------
+  // เวอร์ชัน 1.0.1: ก่อนหน้านี้แตะปุ่มลำโพงตอนเสียงยังไม่ตื่นจะกลายเป็นปิดเสียงค้างไว้ จึงล้างค่าปิดที่ค้างให้ 1 ครั้ง
+  if (!load('fix101')) { for (const k of ['snd.net', 'snd.solo', 'voice', 'coach']) if (load(k) === false) localStorage.removeItem(KEY + k); save('fix101', 1); }
   // นั่งเล่นด้วยกัน จึงให้เสียงออกจากเครื่องเดียว: จอกลาง หรือเครื่องหัวห้องถ้าไม่มีจอกลาง เครื่องอื่นเปิดเองได้
   const sndKey = () => (S.mode === 'net' ? 'snd.net' : 'snd.solo');
   function wantSound() {
     const own = load(sndKey());
     if (own !== null) return own;
     if (S.mode !== 'net') return true;
-    return !!N.st && (N.st.me < 0 || N.st.host && !N.st.screens);
+    return !!N.st && (N.st.me < 0 || N.st.host && !N.st.ears); // ears = จอกลางที่เสียงดังอยู่จริง จอกลางที่ยังไม่มีใครแตะเปิดเสียง ไม่นับ
   }
-  let asked = false;
+  let asked = 0, awake = false; // awake = เสียงตื่นอยู่แล้วตอนเริ่มแตะ
   function sfx(name, arg) {
     Sound.on = wantSound();
-    if (!Sound.play(name, arg) && Sound.on && !Sound.ready() && !asked && !document.hidden) { asked = true; toast('แตะจอ 1 ครั้งเพื่อเปิดเสียง'); }
+    if (!Sound.play(name, arg) && Sound.on && !Sound.ready() && Date.now() - asked > 20000 && !document.hidden) { asked = Date.now(); toast('แตะจอ 1 ครั้งเพื่อเปิดเสียง'); }
   }
-  for (const t of ['pointerdown', 'touchend', 'keydown', 'click']) document.addEventListener(t, () => { Sound.on = wantSound(); if (Sound.on && !Sound.ready()) Sound.unlock(); }, { capture: true, passive: true });
+  for (const t of ['pointerdown', 'touchend', 'keydown', 'click']) document.addEventListener(t, () => { if (t === 'pointerdown' || t === 'keydown') awake = Sound.ready(); Sound.on = wantSound(); if (Sound.on) Sound.unlock(t !== 'pointerdown'); }, { capture: true, passive: true });
+  // จอกลางบอกเซิร์ฟเวอร์ว่าเสียงดังอยู่หรือไม่ ถ้ายังไม่ดัง เครื่องหัวห้องจะเล่นเสียงแทน
+  function ear() { if (S.mode !== 'net' || !N.st || N.st.me >= 0 || !N.on) return; const e = wantSound() && Sound.ready(); if (e !== N.ear) { N.ear = e; tell({ t: 'ear', v: e ? 1 : 0 }); } }
+  Sound.changed = () => { ear(); if (S.scr !== 'demo') render(); };
   // เสียงเล่าเรื่อง: พูดเมื่อเครื่องนี้เป็นเครื่องที่เปิดเสียงอยู่ และเปิด "เสียงเล่า" ไว้
   const wantVoice = () => load('voice') !== false && wantSound();
   function speak(l, wait = 0) { l = [].concat(l).filter(k => Voice.has(k)); if (!l.length || !wantVoice()) return 0; howStop(); Sound.on = wantSound(); return Sound.say(l.map(Voice.url), wait) ? Voice.len(l) : 0; }
   // ---------- เสียงสอนเล่น ----------
-  // โค้ชในเกม: ช่วงที่เจอครั้งแรกอธิบายแบบยาว เปิดเองใน 3 เกมแรกของเครื่องนี้ แล้วปิดเอง กดเปิดปิดได้ตลอด
-  const coach = () => { const c = load('coach'); return c === null ? (load('played') || 0) < 3 : c; };
+  // โค้ชในเกม: ช่วงที่เจอครั้งแรกของเกมอธิบายแบบยาว เปิดไว้จนกว่าผู้เล่นจะกดปิด
+  const coach = () => load('coach') !== false;
   function teach(k, wait) { Sound.on = wantSound(); if (!Sound.on || !Sound.say([Voice.url(k)], wait)) return 0; U.till = Date.now() + (wait + Voice.len(k)) * 1000; return Voice.len(k); }
   // พูดทันทีที่ผู้เล่นกด: รอเครื่องเสียงตื่นได้เกือบ 2 วินาที (แตะครั้งแรกบนมือถือ)  live() = ยังอยู่ขั้นเดิมไหม
-  function talk(k, live, start, n = 0) { if (!live()) return; Sound.unlock(); if (!Sound.say([Voice.url(k)], .05, { start, force: true }) && n < 10) setTimeout(() => talk(k, live, start, n + 1), 180); }
+  function talk(k, live, start, n = 0) { if (!live()) return; Sound.unlock(false, true); if (!Sound.say([Voice.url(k)], .05, { start, force: true }) && n < 10) setTimeout(() => talk(k, live, start, n + 1), 180); }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
   let howT;
   const howIds = len => ['h1', 'h2', 'h3', 'h4', 'h5', ...(len > 5 ? ['h6'] : []), 'h7', 'h8-' + len, 'h9'];
@@ -102,7 +107,7 @@
   let botT;
   function soloStart() {
     const P = [{ n: S.name.trim().slice(0, 12) || 'คุณ', b: 0, g: S.g }, ...BOTS.slice(0, S.n - 1).map(n => ({ n, b: 1 }))];
-    S.G = E.create(P, { ...S.o, story: S.story }); if (S.story) { S.story = false; save('told', 1); } S.mode = 'solo'; S.scr = 'game'; resetUi(); soloBots(); keep(); render();
+    S.G = E.create(P, { ...S.o, story: S.story }); S.mode = 'solo'; S.scr = 'game'; resetUi(); soloBots(); keep(); render();
   }
   function soloBots() {
     clearTimeout(botT);
@@ -133,7 +138,7 @@
     if (N.ws && N.ws.readyState < 2) { if (first && N.ws.readyState === 1) tell(first); return; }
     clearTimeout(N.t);
     const ws = N.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    ws.onopen = () => { if (ws !== N.ws) return; N.on = true; N.heard = Date.now(); ws.send(JSON.stringify({ t: 'hi', cid })); if (first) tell(first); else if (S.code) tell({ t: 'join', code: S.code, name: S.name, g: S.g, tv: S.tv }); render(); };
+    ws.onopen = () => { if (ws !== N.ws) return; N.on = true; N.ear = null; N.heard = Date.now(); ws.send(JSON.stringify({ t: 'hi', cid })); if (first) tell(first); else if (S.code) tell({ t: 'join', code: S.code, name: S.name, g: S.g, tv: S.tv }); render(); };
     ws.onmessage = e => { if (ws === N.ws) { N.heard = Date.now(); hear(JSON.parse(e.data)); } };
     ws.onclose = () => drop(ws, first);
   }
@@ -470,7 +475,7 @@ ${p.P.map((x, i) => {
     }).join('') : '<p>ยังไม่มีการโหวต</p>'}</section>`;
   }
 
-  const sndBtn = () => `<button id="h-snd" class="snd" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงเครื่องนี้' : 'เปิดเสียงเครื่องนี้'}">${icon(wantSound() ? 'spk' : 'mute')}</button>`;
+  const sndBtn = () => wantSound() && !Sound.ready() ? `<button id="h-snd" class="snd sndz" data-a="sound" aria-label="แตะเปิดเสียง">${icon('mute')}<span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงเครื่องนี้' : 'เปิดเสียงเครื่องนี้'}">${icon(wantSound() ? 'spk' : 'mute')}</button>`;
   const game = v => big(v) ? wall(v) : `${netBar()}<header class="bar"><b>${v.code ? '<span class="w">ห้อง </span>' + esc(v.code) : 'ซ้อม'}</b>${sndBtn()}${v.me >= 0 ? `<button id="h-role" class="${S.mode === 'solo' && v.pv?.pw === '' ? 'dot' : ''}" data-a="role">บทบาท</button>` : '<button id="h-map" data-a="atlas">แมพ</button>'}<button id="h-log" class="logbtn" data-a="log">บันทึก</button><button id="h-rules" data-a="rules">คู่มือ</button><button id="h-out" data-a="ask">ออก</button></header>
 <main class="game">${v.p.ph === 'quest' && S.mode !== 'demo' ? stage(v) : table(v)}<div class="side">${v.me >= 0 && !['story', 'reveal', 'over'].includes(v.p.ph) ? `<div class="talk" aria-label="พูดบนโต๊ะ">${v.p.o.classic ? '' : '<button id="t-pow" class="mine" data-a="pow">พลังของฉัน</button>'}${v.pv?.hand ? '<button id="t-hand" class="mine" data-a="mine">การ์ดของฉัน</button>' : ''}<button id="t-map" class="mine" data-a="atlas">แมพ</button>${SAY.map((s, i) => `<button id="t${i}" data-a="say" data-v="${i}">${s}</button>`).join('')}</div>` : ''}${panel(v)}${log(v.p)}</div></main>`;
 
@@ -679,6 +684,7 @@ ${p.P.map((x, i) => {
     const go = () => { const w = view(); if (ambQ !== w?.p?.q) return; sfx('amb', { r: sceneAt(w.p.R, LEN(w.p)), n: ambN++ }); ambT = setTimeout(go, 9700); }; go();
   }
   function render() {
+    ear();
     const v = view();
     document.documentElement.style.setProperty('--z', Math.min(2.4, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3));
     if (v?.p) Trek.dress(v.p.P.map(x => x.k));
@@ -787,7 +793,7 @@ ${p.P.map((x, i) => {
     const v = view(), room = S.scr === 'lobby', o = E.cleanOptions(room ? v.lobby.P.length : S.n, { ...(room ? v.lobby.o : { ...E.recommend(S.n), ...S.o }), ...c });
     keepPref(o); if (room) tell({ t: 'opt', o }); else { S.o = o; render(); }
   }
-  function make(tv) { if (!tv && !S.name.trim()) return toast(ERR.name); S.tv = tv; U.busy = true; connect({ t: 'create', name: S.name, g: S.g, tv, lv: E.level(S.o), len: S.o.len }); render(); }
+  function make(tv) { if (!tv && !S.name.trim()) return toast(ERR.name); S.tv = tv; U.busy = true; connect({ t: 'create', name: S.name, g: S.g, tv, lv: E.level(S.o), len: S.o.len, story: S.story }); render(); }
   async function pass(url, text) {
     if (navigator.share) { try { await navigator.share({ title: NAME, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch {
@@ -799,14 +805,14 @@ ${p.P.map((x, i) => {
   function plug(code) { U.code = code; S.tv = true; S.scr = 'home'; U.busy = true; connect({ t: 'join', code, name: '', tv: true }); render(); }
   const A = {
     voice() { const on = load('voice') === false; save('voice', on); if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => speak('ok'), 150); } render(); },
-    sound() { const on = !wantSound(); if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
+    sound() { const on = !wantSound() || !awake; if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
     coach() { const on = !coach(); save('coach', on); U.till = 0; if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => Sound.on && Sound.say([Voice.url('ok')]), 150); } render(); },
     how(v) { if (U.how && (v.startsWith('all') || U.how.l[U.how.i] === v)) { howStop(); return render(); } howStop(); howGo(v.startsWith('all') ? howIds(+v.slice(3)) : [v], 0); },
     home() { S.scr = 'home'; U.claim = null; render(); }, solo() { S.scr = 'solo'; render(); }, new() { online('create'); }, join() { online('join'); },
     nset(x) { A.n(+x - S.n); },
     n(x) { S.n = Math.min(E.MAX, Math.max(E.MIN, S.n + +x)); S.o = S.auto ? E.fresh(S.n, E.level(S.o), S.o.len) : E.cleanOptions(S.n, { ...E.recommend(S.n), ...S.o }); render(); },
     sex(g) { S.g = g; save('sex', g); if (S.scr === 'lobby') tell({ t: 'look', g }); render(); },
-    opt(k) { const v = view(); if (S.scr === 'lobby') tell({ t: 'opt', o: { ...v.lobby.o, [k]: !v.lobby.o[k] } }); else if (k === 'story') { S.story = !S.story; render(); } else { S.auto = false; S.o = E.cleanOptions(S.n, { ...S.o, [k]: !S.o[k] }); render(); } },
+    opt(k) { const v = view(); if (k === 'story') { const on = S.scr === 'lobby' ? !v.lobby.o.story : !S.story; save('story', on); if (S.scr === 'lobby') S.story = on; } if (S.scr === 'lobby') tell({ t: 'opt', o: { ...v.lobby.o, [k]: !v.lobby.o[k] } }); else if (k === 'story') { S.story = !S.story; render(); } else { S.auto = false; S.o = E.cleanOptions(S.n, { ...S.o, [k]: !S.o[k] }); render(); } },
     go: soloStart, create() { make(false); }, createtv() { make(true); }, enter() { enter(false); }, entertv() { enter(true); },
     tvopt() { U.tvo = true; render(); }, tvhelp() { U.ov = 'tvhelp'; render(); }, tvopen() { const w = open(tvUrl() + '#' + S.code, 'oaths-tv', 'width=1280,height=760'); if (!w) toast('เบราว์เซอร์ไม่ให้เปิดหน้าต่างใหม่ ใช้ลิงก์หรือ QR แทนได้'); }, tvshare() { pass(tvUrl() + '#' + S.code, 'จอกลางห้อง ' + S.code); },
     full() { const d = document, e = d.documentElement; try { const x = isFull() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); x?.catch?.(() => {}); } catch { /* */ } },

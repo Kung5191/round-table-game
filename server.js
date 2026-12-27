@@ -72,9 +72,9 @@ function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); 
 const fail = (ws, code) => send(ws, { t: 'err', code });
 
 function push(room) {
-  const now = room.at = Date.now();
+  const now = room.at = Date.now(), screens = [...room.links].filter(w => !room.seats.some(s => s.cid === w.cid));
   const base = {
-    t: 's', code: room.code, n: room.seats.length, screens: [...room.links].filter(w => !room.seats.some(s => s.cid === w.cid)).length,
+    t: 's', code: room.code, n: room.seats.length, screens: screens.length, ears: screens.filter(w => w.ear).length,
     off: room.seats.map((s, i) => (!s.b && !online(room, s.cid) ? i : -1)).filter(i => i >= 0),
     sub: room.seats.map((s, i) => (covered(room, s) ? i : -1)).filter(i => i >= 0),
     cov: room.G ? room.seats.map((s, i) => [i, s.gone && !s.sub && !s.b ? Math.max(0, s.gone + GRACE_MS - now) : -1]).filter(x => x[1] >= 0) : [],
@@ -195,7 +195,7 @@ const handlers = {
     if (rooms.size >= MAX_ROOMS) return fail(ws, 'busy');
     if (!m.tv && !cleanName(m.name)) return fail(ws, 'name');
     if (ws.room) detach(ws);
-    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len) });
+    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len), story: m.story !== false });
     rooms.set(room.code, room);
     if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0, g: sex(m.g) });
     refit(room); attach(room, ws); push(room);
@@ -278,6 +278,7 @@ const handlers = {
     for (const w of room.links) send(w, { t: 'say', seat, i: m.i });
   },
   look(ws, m) { const room = ws.room, s = room && !room.G && room.seats.find(x => x.cid === ws.cid); if (s) { s.g = sex(m.g); push(room); } },
+  ear(ws, m) { const room = ws.room, on = m.v === 1; if (ws.ear === on) return; ws.ear = on; if (room) push(room); }, // จอกลางบอกว่าเสียงดังอยู่หรือไม่
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
@@ -314,7 +315,6 @@ const handlers = {
     if (room.seats.length < E.MIN) return fail(ws, 'few');
     room.seats.forEach(s => { s.sub = false; });
     room.G = E.create(room.seats, room.o); room.draft = []; room.snapQ = -1; room.deadQ = -1;
-    room.story = false; // เล่นรอบต่อไปไม่ต้องดูเรื่องซ้ำ เปิดเองได้ในล็อบบี้
     moved(room, room.G.q);
   },
   again(ws) {

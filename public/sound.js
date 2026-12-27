@@ -321,15 +321,38 @@ const Sound = (() => {
   }
 
   // ---------- เล่นเสียงจริง ----------
-  let ctx = null, ch = null, scene = null, talk = null, turn = 0; const clips = new Map();
+  let ctx = null, ch = null, scene = null, talk = null, turn = 0, mark = null, since = 0, hum = null; const clips = new Map();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  // iPhone กับ iPad: เสียงจากเว็บจะเงียบตามสวิตช์ปิดเสียงข้างเครื่อง ถ้าไม่บอกว่าเป็นเสียงสื่อ รุ่นเก่าไม่มีคำสั่งนี้ จึงเปิดไฟล์เงียบคลอไว้แทน
+  function media(on) {
+    try { if (navigator.audioSession) { navigator.audioSession.type = on ? 'playback' : 'auto'; return; } } catch { /* ใช้วิธีรุ่นเก่า */ }
+    if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return;
+    if (!on) { hum?.pause(); return; }
+    if (!hum) { const n = 4000, b = new Uint8Array(44 + n).fill(128), d = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true); hum = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hum.loop = true; }
+    if (hum.paused) hum.play().catch(() => {});
+  }
+  // เปิดเครื่องเสียงใหม่ ใช้ตอนเริ่ม และตอนเครื่องเดิมค้างหลังสลับแอปหรือล็อกจอ
+  function boot() {
+    const old = ctx; talk = scene = mark = null; since = 0; turn++;
+    ctx = new AC(); ch = chain(ctx); ctx.onstatechange = () => api.changed?.();
+    if (old) { old.onstatechange = null; old.close?.().catch?.(() => {}); }
+  }
+  document.addEventListener('visibilitychange', () => { mark = null; since = 0; if (document.hidden) media(false); else if (api.on && ctx) { media(true); if (ctx.state !== 'running') ctx.resume().catch(() => {}); } });
   const api = {
     on: false, beat, per,
     names: Object.keys(S),
-    // ต้องเรียกจากการแตะจอ เบราว์เซอร์จึงยอมให้มีเสียง
-    unlock() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!api.on || !AC) return;
-      try { if (!ctx) { ctx = new AC(); ch = chain(ctx); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch { ctx = null; }
+    // ต้องเรียกจากการแตะจอ เบราว์เซอร์จึงยอมให้มีเสียง  tap = เป็นจังหวะที่เบราว์เซอร์นับว่าแตะจริง จึงเปิดเครื่องเสียงใหม่ได้
+    unlock(tap, force) { // force = ผู้เล่นกดฟังเอง
+      if (!AC) return; if (!api.on && !force) { if (ctx) media(false); return; }
+      try {
+        media(true); const now = performance.now();
+        if (!ctx) boot();
+        else if (ctx.state === 'running') { // บอกว่าเล่นอยู่ แต่นาฬิกาเสียงไม่เดิน = ค้าง
+          since = 0; if (tap && mark && now - mark[0] > 400) { if (ctx.currentTime - mark[1] < .05) boot(); mark = null; }
+          mark ||= [now, ctx.currentTime];
+        } else if (tap) { if (since && now - since > 600) boot(); else since ||= now; } // สั่งให้เล่นต่อแล้วแต่ไม่ยอมตื่น
+        if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      } catch { ctx = null; }
     },
     ready: () => !!ctx && ctx.state === 'running',
     play(name, arg) {

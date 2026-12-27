@@ -228,11 +228,24 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
       gl = cv.getContext('webgl2', o); two = !!gl; gl = gl || cv.getContext('webgl', o);
       if (!gl) throw Error('ไม่มี WebGL');
       P1 = prog(VS, FS); P2 = prog(PV, PF); P3 = prog(VS, FQ); P4 = prog(SV, SF); P5 = prog(LV, LF); fb = null; B3 = gl.createBuffer(); B1 = gl.createBuffer(); B2 = gl.createBuffer();
-      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); const m = live; stop(); gl = null; tex.clear(); cv.remove(); ok = ++lost < 4; if (m) { m.el.classList.remove('on'); setTimeout(() => { if (!live && m.el.isConnected) mount(m.el, m.spec, m.o); }, 400); } });
-    } catch (e) { console.warn('Live:', e.message); gl = null; ok = false; }
-    return ok;
+      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (e.target === cv) fell(); });
+    } catch (e) { console.warn('Live:', e.message); gl = null; ok = ++fail < 4 && !!lost.length; }
+    return !!gl;
   }
-  let lost = 0;
+  let lost = [], fail = 0;
+  // เครื่องวาดหลุด: โชว์ภาพนิ่งแทน แล้วเปิดเครื่องวาดใหม่  สลับแอปแล้วหลุดเป็นเรื่องปกติ หลุดรัว ๆ ทั้งที่เปิดหน้าอยู่จึงจะเลิกใช้
+  function fell() {
+    const m = live, back = () => { if (!live && m?.el.isConnected) mount(m.el, m.spec, m.o); };
+    stop(); gl = null; tex.clear(); cv.remove(); m?.el.classList.remove('on');
+    if (document.hidden) return document.addEventListener('visibilitychange', () => setTimeout(back, 200), { once: true });
+    const now = Date.now(); lost = lost.filter(t => now - t < 60000); lost.push(now); ok = lost.length < 4; setTimeout(back, 400);
+  }
+  // บางเครื่องหลุดโดยไม่แจ้ง ภาพจะว่างทั้งแผ่น จึงสุ่มดูสีบนจอหลังฉากขึ้นและหลังกลับจากแอปอื่น
+  function blank() {
+    if (gl.isContextLost()) return true; const c = new Uint8Array(4);
+    return [[.5, .5], [.3, .7], [.7, .7], [.5, .85], [.5, .3], [.25, .4]].every(([x, y]) => { gl.readPixels(cv.width * x | 0, cv.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); return !(c[0] | c[1] | c[2] | c[3]); });
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && live) live.chk = performance.now() + 400; });
 
   // ---------- ภาพ ----------
   const src = (r, big) => `${big ? 'live' : 'story'}/${r}.webp`, msk = r => `live/${r}-m.webp`, cutt = r => `live/${r}-s.webp`;
@@ -448,6 +461,8 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
   const gain = r => Math.min(1.75, Math.max(.5, (.09 / FACE[r][3]) ** .4545));
   // spec: "arthur" · "merlin,nimue,gawain" (แบ่งช่อง) · ลงท้ายด้วย ! = กำลังใช้พลัง
   // o.even = ปรับความสว่างให้ใกล้กันทุกตัว (ตอนเล่นเป็นวง แสงจากจอจะได้ไม่บอกบทบาท)  o.still = หยุดภาพที่เวลา (วินาที)
+  // เปลี่ยนขนาดผืนผ้าใบแล้วภาพจะถูกล้าง จึงเปลี่ยนเฉพาะเมื่อขนาดต่างจริง และต้องวาดซ้ำทันที ไม่งั้นจอวาบดำ
+  const fit = me => { const w = Math.round(me.w * me.q), h = Math.round(me.h * me.q); if (cv.width !== w) cv.width = w; if (cv.height !== h) cv.height = h; };
   function mount(el, spec, o = {}) {
     stop();
     if (!init()) return false;
@@ -458,15 +473,15 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     if (sc && sc[2]) me.res = [sc[2], Number(sc[3]) || 0];
     me.pan = ids.map((r, i) => sc ? { r, sc: sc[1], bits: brood(r, 1, SCENE[sc[1]].p), gold: brood(r, 1, [['dust', 'rise', 'ffe6a8 fff6dc ffcf70', 34, .006, 1], ['star', 'rise', 'fff0c0', 8, .016, 1]]), poly: null, gain: 1, tx: null, at: 0 } : ({ r, bits: brood(r, n > 1 ? .55 : 1), poly: null, bk: 1.3 + i * .8 + Math.random() * .6, gain: o.even ? gain(r) : 1, tx: null, at: 0 }));
     cv.style.opacity = 0; el.append(cv);
-    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; cv.width = Math.round(me.w * me.q); cv.height = Math.round(me.h * me.q); split(n, me.w, me.h).forEach((p, i) => { me.pan[i].poly = p; }); if (still !== undefined && me.pan[0].tx) draw(me, performance.now(), still); };
+    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); split(n, me.w, me.h).forEach((p, i) => { me.pan[i].poly = p; }); if (me.pan[0].tx) draw(me, performance.now(), still); };
     const keep = new Set(ids.flatMap(r => [src(r, big), msk(r), cutt(r)]));
-    me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null]).then(([a, b, c]) => { if (live !== me) return; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) me.t0 = performance.now(); cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
+    me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null]).then(([a, b, c]) => { if (live !== me) return; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) { me.t0 = performance.now(); me.chk = me.t0 + 1800; } cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
     let slow = 0, cnt = 0, prev = 0;
     const loop = now => {
       if (live !== me) return;
       if (!el.isConnected) return stop();
       if (!document.hidden && me.see) {
-        draw(me, now);
+        draw(me, now); if (now > me.chk) { me.chk = Infinity; if (blank()) return fell(); }
         // เครื่องช้าลดความละเอียดให้เอง
         const d = now - prev; prev = now; if (d < 200) { slow += d > 26 ? 1 : 0; if (++cnt >= 50) { if (slow > 30 && me.q > .8) { me.q = Math.max(.8, me.q * .78); size(); } slow = cnt = 0; } }
       }
@@ -488,9 +503,9 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     // ข้ามไปวินาทีที่ต้องการ (ใช้กับเรื่องราวที่กดข้ามฉากได้) รอภาพพร้อมก่อนค่อยเดินต่อ
     me.seek = T => { let i = shots.findIndex(x => T < x.s + x.d - .001); if (i < 0) i = shots.length - 1; const k = me.sk = (me.sk || 0) + 1, w = [i, i + 1].filter(j => shots[j] && !shots[j].on), go = () => { if (k !== me.sk || live !== me) return false; got = i - 1; me.t0 = performance.now() - T * 1000; return true; }; if (!w.length) return Promise.resolve(go()); return Promise.all(w.map(j => { shots[j].p = null; return get(j); })).then(go); };
     cv.style.opacity = 0; el.append(cv);
-    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; cv.width = Math.round(me.w * me.q); cv.height = Math.round(me.h * me.q); };
+    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); if (me.up && still === undefined) draw(me, performance.now()); };
     me.at = T => draw(me, 0, T); me.all = () => Promise.all(shots.map((_, i) => get(i)));
-    me.ready = Promise.all([get(0), get(1)]).then(() => { if (live !== me) return; me.up = true; me.t0 = performance.now(); cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) return; let slow = 0, cnt = 0, prev = 0; const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); draw(me, now); const d = now - prev; prev = now; if (d < 200) { slow += d > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .8) { me.q = Math.max(.8, me.q * .75); size(); } slow = cnt = 0; } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop); });
+    me.ready = Promise.all([get(0), get(1)]).then(() => { if (live !== me) return; me.up = true; me.t0 = performance.now(); cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) return; let slow = 0, cnt = 0, prev = 0; const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); draw(me, now); if (now > me.chk) { me.chk = Infinity; if (gl.isContextLost()) return fell(); } const d = now - prev; prev = now; if (d < 200) { slow += d > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .8) { me.q = Math.max(.8, me.q * .75); size(); } slow = cnt = 0; } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop); });
     me.ro = new ResizeObserver(size); me.ro.observe(el); size(); return true;
   }
   const warmScene = k => { if (SCENE[k]) { pic(src('q-' + k, true)).catch(() => {}); pic(msk('q-' + k)).catch(() => {}); if (SPR[k]) pic(cutt('q-' + k)).catch(() => {}); } };

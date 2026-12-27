@@ -66,7 +66,9 @@ function play(c) {
     tv.send({ t: 'kick', i: 29 }); await until(() => tv.st.n === 29, 'นำออก'); P[29].send({ t: 'join', code, name: 'กลับมา' }); await until(() => tv.st.n === 30, 'กลับเข้า');
     for (let round = 0; round < 4; round++) {
       P.forEach(c => { c.auto = false; c.last = ''; });
-      assert.equal(tv.st.lobby.o.story, round === 0, 'เรื่องราวเปิดเฉพาะรอบแรก');
+      if (round === 1) { assert(tv.st.lobby.o.story, 'เรื่องราวเปิดอยู่จนกว่าหัวห้องจะปิด'); tv.send({ t: 'opt', o: { ...tv.st.lobby.o, story: false } }); await until(() => !tv.st.lobby.o.story, 'ปิดเรื่องราว'); }
+      if (round === 2) assert(!tv.st.lobby.o.story, 'ปิดแล้วต้องปิดต่อในเกมถัดไป');
+      if (!round) { assert.equal(tv.st.ears, 0, 'จอกลางที่ยังไม่มีเสียง'); tv.send({ t: 'ear', v: 1 }); await until(() => P[0].st.ears === 1, 'จอกลางบอกว่าเสียงดังแล้ว'); }
       { const len = round % 2 ? 5 : 10; P[4].send({ t: 'opt', o: { ...tv.st.lobby.o, len: 5, classic: true } }); tv.send({ t: 'opt', o: { ...tv.st.lobby.o, len } }); await until(() => tv.st.lobby.o.len === len, 'เลือกจำนวนรอบ'); assert(!tv.st.lobby.o.classic, 'คนที่ไม่ใช่หัวห้องตั้งค่าไม่ได้'); }
       tv.send({ t: 'start' }); await until(() => P.every(c => c.st.p?.ph === (round ? 'reveal' : 'story')), 'เริ่มเกม');
       if (!round) { P[3].send({ t: 'skipstory' }); await wait(60); assert.equal(tv.st.p.ph, 'story', 'ข้ามทั้งห้องได้เฉพาะหัวห้อง'); assert(tv.st.left > 0); tv.send({ t: 'skipstory' }); await until(() => P.every(c => c.st.p.ph === 'reveal'), 'ข้ามเรื่องราว'); }
