@@ -498,5 +498,5 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
 
   // ภาพนิ่งที่ใช้ระหว่างรอ และบนเครื่องที่ไม่มี WebGL
   const poster = (spec, even) => { const ids = spec.replace('!', '').split(','); return `<div class="pans n${ids.length}">${ids.map(r => `<img src="${src(r, false)}" alt="" style="object-position:${Math.round((FACE[r][0][0] + FACE[r][1][0]) * 50)}% ${ids.length > 1 ? 14 : 0}%${even ? `;filter:brightness(${gain(r).toFixed(2)})` : ''}">`).join('')}</div>`; };
-  return { mount, stop, warm, warmScene, warmFilm, calm, poster, still, FACE, FX, SCENE, BEAT, get ok() { return ok; }, get now() { return live; } };
+  return { mount, stop, warm, warmScene, warmFilm, calm, poster, still, FACE, FX, SCENE, BEAT, get ok() { return ok; }, get can() { return init(); }, get now() { return live; } };
 })();

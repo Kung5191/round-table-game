@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.9';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.9.1';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +24,7 @@
     const g = el.dataset.gl;
     if (el.on3 === g && (!Live.ok || Live.now?.el === el)) return;
     el.on3 = g; Live.mount(el, g.startsWith('c:') ? g.slice(2) : g, { even: g[0] === 'c' && even() });
-    if (g[0] === 'f') Live.now?.ready.then(() => filmGo(el));
+    if (g[0] === 'f') (Live.now ? Live.now.ready : Promise.reject()).then(() => filmGo(el), () => filmEnd());
   }
 
   // ---------- สถานะ ----------
@@ -462,7 +462,7 @@ ${p.P.map((x, i) => {
   const reel = p => { const l = p.o.story ? Array.from({ length: LEN(p) }, (_, i) => questAt(i, LEN(p)).k) : ['light', 'gate', 'lake']; l.splice(-1, 0, 'faces'); let t = 0; return l.map(k => { const s = t; t += SHOT[k][0]; return [k, s, SHOT[k][0], SHOT[k][0] / Live.BEAT[k]]; }); };
   let filmT;
   const filmSpec = l => 'f:' + l.map(x => x[0] + '-' + x[2]).join(',');
-  function filmStart(p) { if (!Live.ok || Live.calm()) return false; U.film = reel(p); clearTimeout(filmT); filmT = setTimeout(filmEnd, 15000); return true; }
+  function filmStart(p) { if (!Live.can || Live.calm()) return false; U.film = reel(p); clearTimeout(filmT); filmT = setTimeout(filmEnd, 15000); return true; }
   // ภาพพร้อมแล้ว: เริ่มเสียงและคำบรรยายพร้อมกัน
   function filmGo(el) { const l = U.film, e = l?.[l.length - 1]; if (!l || !el.isConnected) return; el.closest('.film')?.classList.add('go'); sfx('film', l); clearTimeout(filmT); filmT = setTimeout(filmEnd, (e[1] + e[2]) * 1000); }
   function filmEnd() { if (!U.film) return; clearTimeout(filmT); U.film = null; Sound.stop(); const v = view(); if (v?.p?.ph === 'story' && !v.p.D.includes(v.me)) tale(0); else if (v?.p?.ph === 'reveal') sfx('gong'); render(); }
