@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.8';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.9';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -283,7 +283,7 @@ ${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยาก�
   }
   const wood = `<svg class="wood" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="200" cy="206" rx="198" ry="193" fill="#04181b" opacity=".45"/><circle cx="200" cy="197" r="196" fill="#8a5a2c"/><circle cx="200" cy="194" r="187" fill="#c98f4f"/><circle cx="200" cy="194" r="150" fill="#dcaa6c"/><g stroke="#a8743b" stroke-width="2" opacity=".55">${[...Array(16)].map((_, i) => { const t = i * Math.PI / 8; return `<path d="M${200 + 150 * Math.cos(t)} ${194 + 150 * Math.sin(t)}L${200 + 187 * Math.cos(t)} ${194 + 187 * Math.sin(t)}"/>`; }).join('')}</g><path d="M70 120q130-50 262 4M58 178q140-26 284 6M60 236q150 26 282-6M92 290q110 40 216 0" stroke="#c08a4c" stroke-width="2.500" fill="none" opacity=".6"/><circle cx="200" cy="194" r="150" fill="none" stroke="#a8743b" stroke-width="3"/></svg>`;
 
-  const goal = p => { const [w, l] = E.WIN[LEN(p)]; return `ดีต้องสำเร็จ ${w} ร้ายต้องทำล้ม ${l}`; };
+  const goal = p => { const [w, l] = E.WIN[LEN(p)]; return `<span class="nb">ดีต้องสำเร็จ ${w}</span> <span class="nb">ร้ายต้องทำล้ม ${l}</span>`; };
   function table(v) {
     const { p, me } = v, n = p.P.length, huge = n > E.SMALL, tall = n > 10 && innerWidth < 560, pos = huge ? ring2(n, tall) : ring(n, tall), base = Math.max(0, me);
     const mine = p.ph === 'propose' && p.L === me, sel = mine ? (U.sel = U.sel.filter(i => !p.ban.includes(i))) : p.ph === 'propose' ? v.d : p.T;

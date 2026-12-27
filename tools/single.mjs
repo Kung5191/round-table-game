@@ -21,7 +21,7 @@ const body = [
 ].join('');
 html = html.replace(/(<script src="[^"]+"><\/script>\s*)+/, () => body);
 if (/<script src=/.test(html)) throw Error('ยังมีสคริปต์ภายนอก');
-html = html.replace('</head>', () => `<style>/* ฟอนต์ Charm, Itim และ Mali (OFL) ฝังไว้ในไฟล์ */\n${fonts.join('')}</style>\n</head>`);
+html = html.replace('</head>', () => `<style>/* ฟอนต์ Playpen Sans Thai (OFL) ฝังไว้ในไฟล์ */\n${fonts.join('')}</style>\n</head>`);
 const note = `<!--
 Oaths Before Dawn เวอร์ชัน ${read('app.js').match(/VERSION *= *'([^']+)'/)[1]} (ไฟล์เดียว)
 เปิดไฟล์นี้ในเบราว์เซอร์ได้เลย: ดูตัวละครเคลื่อนไหวและเล่น "ซ้อมกับบอท" ได้ครบโดยไม่ต้องต่อเน็ต
