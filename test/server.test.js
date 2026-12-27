@@ -50,6 +50,14 @@ function play(c) {
     const P = []; for (let i = 0; i < 30; i++) { P.push(client('คน' + (i % 3 ? i : 'ซ้ำ'), { t: 'join', code })); await wait(15); }
     await until(() => tv.st.n === 30, 'ครบ 30 คน');
     assert.equal(new Set(tv.st.lobby.P.map(x => x.n)).size, 30, 'ชื่อต้องไม่ซ้ำ');
+    assert.deepEqual([E.level(tv.st.lobby.o), tv.st.lobby.o.len], [1, 5], 'ห้องใหม่เริ่มที่ระดับปานกลาง 5 รอบ');
+    { // ระดับที่เลือกต้องอยู่ต่อเมื่อมีคนเข้าเพิ่ม และเริ่มจากระดับที่ส่งมาตอนสร้างห้องได้
+      const h = client('เจ้าบ้าน', { t: 'create', name: 'เจ้าบ้าน', lv: 2, len: 10 }); await until(() => h.st?.lobby, 'ห้องที่สอง'); assert.deepEqual([E.level(h.st.lobby.o), h.st.lobby.o.len], [2, 10]);
+      h.send({ t: 'opt', o: { ...h.st.lobby.o, ...E.LEVEL[0], len: 5 } }); await until(() => h.st.lobby.o.classic, 'เปลี่ยนเป็นง่าย'); h.send({ t: 'bot', k: 5 }); h.send({ t: 'bot', k: 5 }); await until(() => h.st.n === 11, 'บอทเข้า');
+      assert.deepEqual([E.level(h.st.lobby.o), h.st.lobby.o.len, h.st.lobby.o.mordred, h.st.lobby.o.lady], [0, 5, true, true], 'ระดับอยู่ต่อ และตัวละครพิเศษตามจำนวนคน'); h.send({ t: 'leave' });
+      const x = client('ลอง', { t: 'create', name: 'ลอง', lv: 99, len: 7 }); await until(() => x.st?.lobby, 'ค่าผิด'); assert.deepEqual([E.level(x.st.lobby.o), x.st.lobby.o.len], [1, 10]); x.send({ t: 'leave' });
+    }
+    tv.send({ t: 'opt', o: { ...tv.st.lobby.o, ...E.LEVEL[3], len: 10 } }); await until(() => E.level(tv.st.lobby.o) === 3, 'เลือกยากมาก');
     const late = client('คนที่31', { t: 'join', code }); await until(() => late.errs.includes('full'), 'ห้องเต็ม');
     P[3].send({ t: 'start' }); await wait(60); assert(!P[3].st.p, 'คนที่ไม่ใช่หัวห้องเริ่มเกมไม่ได้');
     tv.send({ t: 'move', i: 5, d: -1 }); tv.send({ t: 'opt', o: { ...tv.st.lobby.o, hard: true } }); await until(() => tv.st.lobby.o.hard, 'ตัวเลือก');

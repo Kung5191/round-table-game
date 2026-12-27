@@ -91,9 +91,9 @@ function push(room) {
 
 const refit = room => {
   const n = room.seats.length;
-  room.o = { ...E.cleanOptions(n, room.auto ? { ...E.recommend(n), len: room.o.len } : room.o), story: room.story };
+  room.o = { ...(room.auto ? E.fresh(n, E.level(room.o), room.o.len) : E.cleanOptions(n, room.o)), story: room.story }; // คนเข้าออกแล้ว ระดับความยากและจำนวนรอบยังเป็นตามที่เลือก
 };
-const newRoom = x => ({ host: null, seats: [], links: new Set(), o: {}, auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
+const newRoom = x => ({ host: null, seats: [], links: new Set(), o: E.fresh(E.MIN), auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
 
 // ---------------- กู้ห้องหลังเซิร์ฟเวอร์รีสตาร์ต ----------------
 // ห้องอยู่ในหน่วยความจำ จึงฝากสำเนาเข้ารหัสไว้กับผู้เล่นไม่กี่เครื่อง (เปิดอ่านไม่ได้) เมื่อเซิร์ฟเวอร์กลับมา เครื่องเหล่านั้นส่งคืนให้
@@ -195,7 +195,7 @@ const handlers = {
     if (rooms.size >= MAX_ROOMS) return fail(ws, 'busy');
     if (!m.tv && !cleanName(m.name)) return fail(ws, 'name');
     if (ws.room) detach(ws);
-    const room = newRoom({ code: newCode(), host: ws.cid });
+    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len) });
     rooms.set(room.code, room);
     if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0, g: sex(m.g) });
     refit(room); attach(room, ws); push(room);
@@ -281,8 +281,8 @@ const handlers = {
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
-    const o = E.cleanOptions(room.seats.length, m.o), same = JSON.stringify({ ...o, story: 0, len: 0 }) === JSON.stringify({ ...room.o, story: 0, len: 0 });
-    room.story = o.story; if (!same) room.auto = false; // เปิดปิดเรื่องราวและเลือกจำนวนรอบ ไม่นับว่าเลือกตัวละครเอง
+    const n = room.seats.length, o = E.cleanOptions(n, m.o);
+    room.story = o.story; room.auto = JSON.stringify({ ...o, story: 0 }) === JSON.stringify({ ...E.fresh(n, E.level(o), o.len), story: 0 }); // เปลี่ยนแค่ระดับความยาก จำนวนรอบ หรือเรื่องราว ไม่นับว่าเลือกตัวละครเอง
     room.o = o; push(room);
   },
   auto(ws) { const room = ws.room; if (room && !room.G && isHost(room, ws)) { room.auto = true; refit(room); push(room); } },

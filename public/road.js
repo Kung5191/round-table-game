@@ -5,8 +5,8 @@ const Road = (() => {
   // [ชื่อ, ผลของการ์ด, ลำดับในภาพ map/road.webp]
   const INFO = {
     shield: ['โล่พิทักษ์', 'ลบการ์ดล้มเหลว 1 ใบ', 0], key: ['กุญแจวิเศษ', 'กับดักทุกใบที่เปิดไม่มีผล', 14], bread: ['เสบียง', 'คนในทีมจั่วการ์ดเพิ่มคนละ 1 ใบ', 1],
-    pit: ['หลุมพราง', 'ถ้ามีการ์ดล้มเหลว จะนับเพิ่มอีก 1', 2], fog: ['หมอกหนา', 'ไม่มีใครรู้ว่ามีการ์ดล้มเหลวกี่ใบ', 3], net: ['ตาข่าย', 'สุ่ม 1 คนในทีมให้พักภารกิจหน้า', 4],
-    rust: ['สนิมต้องสาป', 'ขัดขวางการแก้ โล่ จอก และกุญแจใช้ไม่ได้', 15],
+    pit: ['หลุมพราง', 'นับเป็นการ์ดล้มเหลวเพิ่ม 1 ใบ แม้ไม่มีใครทรยศ', 2], fog: ['หมอกหนา', 'ไม่มีใครรู้ว่ามีการ์ดล้มเหลวกี่ใบ', 3], net: ['ตาข่าย', 'สุ่ม 1 คนในทีมให้พักภารกิจหน้า', 4],
+    rust: ['สนิมต้องสาป', 'โล่ จอก และกุญแจใช้ไม่ได้ ภารกิจนี้อดหีบสมบัติ', 15],
     seal: ['ผนึกเวท', 'การ์ดกลางทางใบอื่นไม่มีผล', 5], mirror: ['กระจกกลับด้าน', 'โล่กลายเป็นหลุมพราง หลุมพรางกลายเป็นโล่', 6], wind: ['ลมเปลี่ยนทิศ', 'สุ่มผู้นำคนใหม่ในภารกิจหน้า', 7], snare: ['บ่วงจับสัตว์', 'ถ้ามีคนในทีมซ่อนสัตว์เทพ สัตว์จะมาเป็นของคุณ', 16],
     grail: ['จอกศักดิ์สิทธิ์', 'ลบการ์ดล้มเหลวได้ถึง 2 ใบ', 8], lamp: ['ตะเกียงวิญญาณ', 'เผยชื่อคนวางการ์ดทุกใบที่เปิด', 9], blade: ['ดาบต้องสาป', 'การ์ดล้มเหลวทุกใบนับสองเท่า', 10], crown: ['มงกุฎทองคำ', 'คนวางได้เป็นผู้นำภารกิจหน้า', 11],
   };
@@ -16,10 +16,12 @@ const Road = (() => {
   const I = k => INFO[k] || BEAST[k];
   // ดินแดนสัตว์เทพ ตามเลขภารกิจ: [ชื่อ, เรื่องเล่า, สีแสงปากทาง]
   const LAND = { 3: ['วงหินสัตว์เทพ', 'ผู้เฝ้าป่าปิดรังนี้ไว้ตั้งแต่กษัตริย์องค์แรก คืนนี้ดาบจมน้ำ วงหินจึงเปิดออกเอง', '120,235,255'], 6: ['รังใต้ถ้ำมังกร', 'มังกรเฒ่านอนทับรังสัตว์เทพไว้ทั้งชีวิต ทางเข้าแคบ คนที่ใจถึงที่สุดเท่านั้นที่ได้เข้าก่อน', '255,170,70'] };
+  let size = 0; // จำนวนคนในโต๊ะ ใช้บอกโอกาสจั่ว (โต๊ะเล็กกับโต๊ะใหญ่ใช้กองไม่เหมือนกัน)
+  const eggs = () => `${Math.round(Engine.EGG[0] * 100)}–${Math.round(Engine.EGG[2] * 100)}%`;
   const KEYS = Object.keys(INFO), kind = k => Engine.kindOf(k);
   const at4 = i => `<i class="em" style="background-position:${(i % 4 * 100 / 3).toFixed(2)}% ${(Math.floor(i / 4) * 25).toFixed(2)}%"></i>`, beast = i => `<i class="em be" style="background-position:${(i % 4 * 100 / 3).toFixed(2)}% ${i > 3 ? 100 : 0}%"></i>`, pic = k => (INFO[k] ? at4(INFO[k][2]) : beast(BEAST[k][2])), chest = `<div class="chest">${at4(12)}${at4(13)}</div>`;
   // แถวในมือ (กดเลือกได้) และแถวในคู่มือ
-  const RATE = k => { const w = { ...Engine.ROAD, snare: 2 }, t = Object.values(w).reduce((a, b) => a + b, 0); return w[k] ? Math.round(w[k] / t * 100) : 0; };
+  const RATE = k => { const w = { ...Engine.mix(size || 8), snare: 2 }, t = Object.values(w).reduce((a, b) => a + b, 0); return w[k] ? Math.round(w[k] / t * 100) : 0; };
   // ของที่ดรอปในแมพ s: แถวไอคอนพร้อมเปอร์เซ็นต์
   // ไอคอนของดรอปแบบย่อสำหรับป้ายบนแผนที่ เรียงจากเรทสูงไปต่ำ
   const mini = s => { const d = Engine.DROP[s]; return d ? d.map((v, i) => [v, Engine.GOLD[i]]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([v, k]) => `<span class="dp">${pic(k)}${v}%</span>`).join('') : ''; };
@@ -34,7 +36,7 @@ const Road = (() => {
   function gate(v, u, left) {
     const { p, pv } = v, H = pv.hand, L = LAND[p.R], val = u.pay.reduce((a, j) => a + Engine.worth(H[j]), 0), cub = H.find(k => /^cub/.test(k));
     return `<div class="full land l${p.R}" role="dialog" aria-modal="true" aria-label="${L[0]}"><div class="hide shop gate"><h2>${L[0]}</h2><p class="lore">${L[1]}</p><div class="nestling">${beast(0)}</div>
-<h3>ยื่นการ์ดแย่งสิทธิ์เข้า</h3><div class="purse">${purse(H, u, true)}</div><p>${cub ? `<b>${I(cub)[0]}ของคุณจะกลายเป็นร่างเทพ ถ้าได้เข้าที่นี่</b> ` : ''}ยื่นมากสุด ${p.gate.m} คนได้ไปแน่นอน แพ้ได้การ์ดคืน ยิ่งทั้งโต๊ะแย่งกัน ยิ่งมีโอกาสเจอไข่ (10–40%)</p><button class="btn wide" id="b-bid" data-a="bid" ${val ? '' : 'disabled'}>${val ? `แย่งเข้าด้วย ${val} ใบ` : 'เลือกการ์ดที่จะยื่น'}</button><button class="btn alt wide" id="b-nobid" data-a="nobid">ไม่แย่งรอบนี้</button>${left}</div></div>`;
+<h3>ยื่นการ์ดแย่งสิทธิ์เข้า</h3><div class="purse">${purse(H, u, true)}</div><p>${cub ? `<b>${I(cub)[0]}ของคุณจะกลายเป็นร่างเทพ ถ้าได้เข้าที่นี่</b> ` : ''}ยื่นมากสุด ${p.gate.m} คนได้ไปแน่นอน แพ้ได้การ์ดคืน ยิ่งทั้งโต๊ะแย่งกัน ยิ่งมีโอกาสเจอไข่ (${eggs()})</p><button class="btn wide" id="b-bid" data-a="bid" ${val ? '' : 'disabled'}>${val ? `แย่งเข้าด้วย ${val} ใบ` : 'เลือกการ์ดที่จะยื่น'}</button><button class="btn alt wide" id="b-nobid" data-a="nobid">ไม่แย่งรอบนี้</button>${left}</div></div>`;
   }
   // ผลจากรัง: ได้ไข่ วิวัฒนาการ หรือรังว่าง (ทั้งโต๊ะรู้แค่ว่าเกิดขึ้น ไม่รู้ว่าเป็นของใคร)
   function nest(x) {
@@ -67,7 +69,7 @@ const Road = (() => {
     const r = x.rd; if (!r) return '';
     if (!r.n) return x.fl ? 'ร่างเทพพลิกผลภารกิจ' : 'ไม่มีใครวางการ์ดกลางทาง';
     const a = [`การ์ดกลางทางที่เปิด: ${r.c.map((k, i) => I(k)[0] + (r.off?.[i] ? ' (ไม่มีผล)' : '') + (r.by ? ` ของ ${esc(p.P[r.by[i]].n)}` : '')).join(', ')} (มีคนวาง ${r.n} ใบ)`];
-    if (r.g > 0) a.push(`ลบการ์ดล้มเหลวไป ${r.g} ใบ`); if (r.d > 0) a.push(`นับการ์ดล้มเหลวเพิ่มอีก ${r.d}`); if (x.fl) a.push('ร่างเทพพลิกผลภารกิจ');
+    if (r.g > 0) a.push(`ลบการ์ดล้มเหลวไป ${r.g} ใบ`); if (r.pg > 0) a.push('โล่กันหลุมพรางไว้ได้'); if (r.d > 0) a.push(`นับการ์ดล้มเหลวเพิ่มอีก ${r.d}`); if (r.nb && x.ok) a.push('สนิมกัดหีบสมบัติจนเปิดไม่ได้'); if (x.fl) a.push('ร่างเทพพลิกผลภารกิจ');
     if (r.hurt >= 0) a.push(`${esc(p.P[r.hurt].n)} ติดตาข่าย พักภารกิจหน้า`);
     return a.filter(Boolean).join(' ');
   }
@@ -78,5 +80,5 @@ const Road = (() => {
   const lostBeast = s => (s?.lost ? `<div class="got">${I(s.lost)[0]}ของคุณถูกบ่วงจับไปแล้ว</div>` : '');
   const drawBox = (got0, open, back, snag) => { const got = grown(got0), b = got.find(k => /^(cub|god)/.test(k)), won = b && snag?.got && b.slice(3) === snag.got.slice(3); return open && b ? bigDraw(b, won && b === snag.got) + (got.length > 1 ? `<div class="alsogot">และได้ ${got.filter(k => k !== b).map(k => I(k)[0]).join(', ')}</div>` : '') : drawBox1(got, open, back, snag); };
   const drawBox1 = (got, open, back, snag) => `<div class="full" role="dialog" aria-modal="true" aria-label="จั่วการ์ด"><div class="hide draw">${open ? `<h2>${got.some(k => kind(k) === 'gold') ? 'คุณได้สมบัติ' : 'การ์ดใหม่ของคุณ'}</h2>${lostBeast(snag)}<div class="rl up">${got.map((k, i) => `<div class="rcx" data-n="${got.length}" style="--t:${(.1 + i * .28).toFixed(2)}s"><div class="tn">${back}${face(k)}</div><p>${I(k)[1]}</p></div>`).join('')}</div><p>ใช้ได้เมื่อคุณไม่ได้อยู่ในทีมภารกิจ</p><button class="btn wide" id="b-dr" data-a="drawn">เก็บเข้ามือ</button>` : `<h2>จั่วการ์ด${got.length > 1 ? ` ${got.length} ใบ` : ''}</h2><button class="cardback deck" id="dk" data-a="flipDraw" aria-label="แตะเพื่อเปิดการ์ด"><i>${back}</i><i>${back}</i>${back}</button><p>บังจอ แล้วแตะกองการ์ด</p>`}</div></div>`;
-  return { drops, mini, drawBox, gate, nest, LAND, beast, I, chest, tile, read, shop, mine, INFO, TYPE, KEYS, kind, pic, row, face, lead, at, show, fx, text };
+  return { set n(v) { size = v; }, eggs, drops, mini, drawBox, gate, nest, LAND, beast, I, chest, tile, read, shop, mine, INFO, TYPE, KEYS, kind, pic, row, face, lead, at, show, fx, text };
 })();
