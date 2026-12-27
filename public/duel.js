@@ -1,0 +1,98 @@
+// ฉากต่อสู้ตอนเปิดการ์ดภารกิจ: ศัตรูประจำด่าน ท่าโจมตีของแต่ละอาชีพ และแถบพลังศัตรู
+// กติกาไม่เปลี่ยน ฉากนี้เล่าผลการ์ดเท่านั้น: การ์ดสำเร็จ = ทีมโจมตี  การ์ดล้มเหลว = ศัตรูสวนกลับ
+// ทุกคนในทีมได้โจมตีคนละครั้งเสมอ (ลำดับสุ่มจากเลขภารกิจ) ฉากจึงไม่บอกใบ้ว่าใครใส่การ์ดล้มเหลว
+const Duel = (() => {
+  'use strict';
+  const { sin, cos, abs, min, max, floor, PI } = Math, cl = (v, a = 0, b = 1) => min(b, max(a, v)), sm = v => { v = cl(v); return v * v * (3 - 2 * v); }, out = v => 1 - (1 - cl(v)) ** 3, mix = (a, b, t) => a + (b - a) * t;
+  // [ชื่อ, บทในเรื่อง, สีพลัง, พลิ้ว, ลอย, กระพือ, ท่าโจมตี]
+  const FOE = {
+    light: ['คราเคนพายุ', 'พันรอบประภาคาร หวังดับไฟนำทาง', '90,205,255', .03, .012, 0, 'bolt'],
+    bridge: ['ยักษ์หินใต้สะพาน', 'หินค้ำสะพานที่เวทเก่าปลุกให้ลุกขึ้นยืน', '255,140,50', 0, .008, 0, 'slam'],
+    letter: ['อีกาเงา', 'ฉกสารลับไปจากมือคนนำสาร', '170,110,255', .012, .05, .06, 'dive'],
+    forest: ['หมาป่าหมอก', 'สัตว์ของผู้เฝ้าป่าที่คลุ้มคลั่งเพราะเวทเก่า', '120,255,235', .012, 0, 0, 'dive'],
+    tunnel: ['อัศวินหลับ', 'หลับเฝ้าอุโมงค์มาร้อยปี คืนนี้เขาตื่น', '120,225,255', .005, .004, 0, 'slash'],
+    bell: ['การ์กอยล์หอระฆัง', 'รูปปั้นบนหอที่ขยับได้ มันเกลียดเสียงระฆัง', '255,185,80', .004, .035, .045, 'slam'],
+    dragon: ['ภูตไฟเฝ้ารัง', 'ตื่นขึ้นเฝ้ากองไฟแทนมังกรที่ยังหลับ', '255,130,30', .016, .02, 0, 'bolt'],
+    gate: ['ขุนพลเงา', 'แม่ทัพของกองทัพนอกกำแพง ปีนเข้ามาก่อนใคร', '255,60,50', .004, .004, 0, 'slash'],
+    throne: ['ราชาจอมปลอม', 'เงาที่สวมมงกุฎปลอม อยากนั่งบัลลังก์แทนทุกคน', '225,95,255', .016, .035, 0, 'bolt'],
+    lake: ['ไฮดราน้ำดำ', 'ขดตัวเฝ้าดาบอยู่กลางทะเลสาบ', '150,115,255', .02, .006, 0, 'dive'],
+  };
+  const MOVE = { dragon: 'fire', phoenix: 'fire', griffin: 'gale', moon: 'moon', smith: 'ham', archer: 'bow', magem: 'ball', magef: 'ice', healer: 'ray', bard: 'note' }, NEAR = ['fire', 'gale', 'moon', 'ham'];
+  const COL = { fire: '255,140,50', gale: '170,240,255', moon: '190,205,255', ham: '255,200,110', bow: '255,226,130', ball: '255,120,40', ice: '120,225,255', ray: '255,236,170', note: '255,170,215' };
+  const HIT = .34, LONG = .8;
+  // ลำดับเหตุการณ์จากผลการ์ด: a = ทีมโจมตี  w = ศัตรูตีแต่ถูกกันไว้  f = ศัตรูตีโดน  c = ปะทะในหมอก (ไม่มีใครรู้ผล)
+  const events = (n, ng, wipe, hid) => Array.from({ length: n }, (_, i) => (hid ? 'c' : i < ng ? 'a' : i < ng + wipe ? 'w' : 'f'));
+  // ใครโจมตีจังหวะไหน: ทุกคนได้ 1 ครั้ง
+  function cast(n, ev, seed) {
+    let s = (seed * 7919 + n * 104729 + 17) % 2147483647; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, p = Array.from({ length: n }, (_, i) => i); for (let i = 0; i < 9; i++) r();
+    for (let i = n - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    const H = ev.map((e, i) => (e === 'a' || e === 'c' ? i : -1)).filter(i => i >= 0), o = Array(n).fill(null); if (H.length) p.forEach((m, j) => { o[m] = [H[j % H.length], floor(j / H.length) * .1]; }); return o;
+  }
+  // ---------- ศัตรู ----------
+  const rnd = i => ((i * .6180339) % 1);
+  function foe(x, me, K, X, Y, H, t, s = {}) {
+    const F = K.F, im = me.img.foe, iw = im.naturalWidth, ih = im.naturalHeight, W = H * iw / ih, die = s.die || 0, a = (s.a ?? 1) * (1 - sm((die - .25) / .75)); if (a <= .01) return;
+    const L = s.lunge || 0, hurt = s.hurt || 0, C = F[2], br = 1 + .02 * sin(t * 2.3), fp = F[5] * sin(t * (6 + L * 6)), Y1 = Y + F[4] * H * sin(t * 1.8) + (s.dy || 0) - hurt * H * .03, X1 = X + (s.dx || 0) + hurt * 5 * sin(t * 95), z = 1 + .12 * L;
+    x.save(); x.globalAlpha = .5 * a; x.fillStyle = '#02070d'; x.beginPath(); x.ellipse(X1, Y + 3, W * .4, H * .055, 0, 0, 7); x.fill();
+    x.globalCompositeOperation = 'lighter'; K.glow(x, s.rage ? '255,50,30' : C, X1, Y1 - H * .5, H * (.72 + .05 * sin(t * 3)), (.3 + (s.rage ? .3 : 0) + .4 * L) * a); x.globalCompositeOperation = 'source-over';
+    x.translate(X1, Y1); x.rotate(.018 * sin(t * 1.15) + (s.rot || 0)); x.scale(z * (1 + fp) * (1 + die * .16), z * br * (1 - fp * .5) * (1 - die * .1));
+    // วาดลงแผ่นพักก่อน แล้วค่อยแปะทีเดียว ขอบจึงไม่มีรอยต่อ
+    const q = me.q || 1, cw = Math.ceil(W * 1.5 * q), ch = Math.ceil(H * 1.1 * q), c = me.fo || (me.fo = document.createElement('canvas')); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const y = c.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, cw, ch); y.setTransform(q, 0, 0, q, cw / 2, H * 1.05 * q);
+    const N = F[3] || die ? 30 : 1, w = F[3] * H; for (let i = 0; i < N; i++) { const v = i / N, u = (i + 1) / N, off = p => w * sin(t * 2.7 + p * 5.2) * (.25 + .75 * abs(p - .35)) + (die ? H * .16 * die * sin(p * 9 + t * 7) : 0), o = off(v), hh = ih / N, dh = H / N, sh = min(hh + 1, ih - i * hh); y.save(); y.transform(1, 0, (off(u) - o) / dh, 1, o, -H + i * dh); y.drawImage(im, 0, i * hh, iw, sh, -W / 2, 0, W, dh * sh / hh); y.restore(); }
+    const wt = max(hurt * .5, die ? cl(1.25 - die * 1.6) : 0); if (wt > .02) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = die ? `rgba(255,250,235,${wt})` : `rgba(255,255,255,${wt})`; y.fillRect(0, 0, cw, ch); }
+    if (die) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const r = H * q * .2 * sm(die * 2.4 - rnd(i) * 1.1); if (r > 0) { y.beginPath(); y.arc(cw * (.14 + .72 * rnd(i * 2 + 1)), ch * (.08 + .88 * rnd(i * 5 + 2)), r, 0, 7); y.fill(); } } }
+    x.globalAlpha = a; x.drawImage(c, -W * .75, -H * 1.05, W * 1.5, H * 1.1);
+    x.restore();
+    // ละอองพลังลอยขึ้นรอบตัว
+    x.save(); x.globalCompositeOperation = 'lighter'; const M = die ? 46 : 12; for (let i = 0; i < M; i++) { const p = die ? cl(die * 1.2 - rnd(i + 9) * .2) : (t * (.22 + rnd(i) * .2) + rnd(i * 3)) % 1, g = i * 2.4, R = die ? H * (.12 + .62 * p) : 0; x.globalAlpha = (die ? 1 - p : .55 * sin(PI * p)) * (s.a ?? 1); x.fillStyle = i % 4 ? `rgb(${C})` : '#fff'; x.beginPath(); x.arc(X1 + (die ? cos(g) * R : (rnd(i + 5) - .5) * W * .95), Y1 - H * .5 + (die ? sin(g) * R * .8 - H * .16 * p : H * (.45 - .95 * p)), (2 + i % 3 * 1.4) * H / 220, 0, 7); x.fill(); } x.restore();
+  }
+  // ---------- รูปวาดพลัง ----------
+  // รอยฟันรูปเสี้ยว ปลายเรียวทั้งสองข้าง
+  function cres(x, X, Y, R, a0, sw, c, al, th = .34, dir = 1) { if (al <= .01 || sw <= .02) return; const N = 22; x.save(); x.translate(X, Y); x.scale(dir, 1); x.rotate(a0); x.globalAlpha = al; for (const [k, f, o] of [[1.25, `rgba(${c},.32)`, .16], [.8, `rgba(${c},.95)`, .05], [.36, '#fff', 0]]) { x.fillStyle = f; x.beginPath(); for (let i = 0; i <= N; i++) { const g = (i / N - .5) * sw, r = R * (1 + o * sin(PI * i / N)); x.lineTo(r * cos(g), r * sin(g)); } for (let i = N; i >= 0; i--) { const g = (i / N - .5) * sw, r = R * (1 - th * k * sin(PI * i / N) ** .8); x.lineTo(r * cos(g), r * sin(g)); } x.fill(); } x.restore(); }
+  function rays(x, X, Y, R, v, c, n = 10, s = 0) { const a = 1 - v; if (a <= 0) return; x.save(); x.translate(X, Y); x.lineCap = 'round'; for (let i = 0; i < n; i++) { const g = i / n * 2 * PI + s, r0 = R * (.15 + .7 * out(v)), r1 = R * (.35 + .9 * out(v)) * (i % 2 ? .7 : 1); x.globalAlpha = a; x.strokeStyle = i % 2 ? `rgb(${c})` : '#fff'; x.lineWidth = max(.6, R * .06 * a); x.beginPath(); x.moveTo(cos(g) * r0, sin(g) * r0); x.lineTo(cos(g) * r1, sin(g) * r1); x.stroke(); } x.restore(); }
+  function rune(x, X, Y, R, t, c, al) { if (al <= .01) return; x.save(); x.translate(X, Y); x.scale(1, .32); x.globalAlpha = al; x.strokeStyle = `rgb(${c})`; for (const [r, d, w] of [[1, 1.3, 3], [.78, -1.8, 2]]) { x.save(); x.rotate(t * d); x.lineWidth = w; x.beginPath(); x.arc(0, 0, R * r, 0, 7); x.stroke(); x.beginPath(); for (let i = 0; i <= 6; i++) { const g = i * 2 * PI * 5 / 12 * 1.2; x.lineTo(R * r * cos(g), R * r * sin(g)); } x.stroke(); for (let i = 0; i < 6; i++) { x.save(); x.rotate(i * PI / 3); x.strokeRect(R * r * .84, -R * .05, R * .1, R * .1); x.restore(); } x.restore(); } x.restore(); }
+  const shard = (x, X, Y, s, a, c) => { x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.moveTo(s, 0); x.lineTo(0, s * .28); x.lineTo(-s * .55, 0); x.lineTo(0, -s * .28); x.closePath(); x.fillStyle = `rgba(${c},.85)`; x.fill(); x.beginPath(); x.moveTo(s, 0); x.lineTo(0, -s * .28); x.lineTo(-s * .2, 0); x.closePath(); x.fillStyle = '#ffffffcc'; x.fill(); x.restore(); };
+  const note = (x, X, Y, s, c, k) => { x.save(); x.translate(X, Y); x.rotate(-.18); x.fillStyle = x.strokeStyle = c; x.lineWidth = s * .13; x.lineCap = 'round'; x.beginPath(); x.ellipse(0, 0, s * .27, s * .19, -.35, 0, 7); x.fill(); x.beginPath(); x.moveTo(s * .23, -s * .04); x.lineTo(s * .23, -s * .9); if (k) { x.lineTo(s * .8, -s * 1.0); x.lineTo(s * .8, -s * .16); } else x.quadraticCurveTo(s * .3, -s * .62, s * .6, -s * .5); x.stroke(); if (k) { x.beginPath(); x.ellipse(s * .57, -s * .12, s * .27, s * .19, -.35, 0, 7); x.fill(); } x.restore(); };
+  // v = วินาทีเทียบกับจังหวะโดน (ติดลบ = กำลังพุ่งไป)
+  function strike(x, K, m, A, B, z, v, j, t) {
+    const c = COL[m], S = K.S, f = cl((v + .2) / .2), i0 = j * 1.7; x.save(); x.globalCompositeOperation = 'lighter';
+    if (['ball', 'ice', 'ray'].includes(m)) { const al = sm((v + .34) / .12) * (1 - sm((v - .1) / .25)); rune(x, A.gx, A.gy, 130 * z, t, c, al * .95); K.glow(x, c, A.x, A.y, 120 * z * (1 + .2 * sin(t * 30)), al * .8); }
+    if (v < 0 && v > -.2) {
+      const X = mix(A.x, B.x, f), Y = mix(A.y, B.y, f) - sin(PI * f) * S * (m === 'bow' ? .1 : .2), g = Math.atan2(B.y - A.y - cos(PI * f) * S * .4, B.x - A.x);
+      if (m === 'bow') for (let k = -1; k < 2; k++) { x.save(); x.translate(X, Y + k * 11 * z * 1.6); x.rotate(g); const gr = x.createLinearGradient(-S * .55, 0, S * .1, 0); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(1, `rgba(${c},.95)`); x.fillStyle = gr; x.fillRect(-S * .55, -2.2, S * .62, 4.4); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(S * .15, 0); x.lineTo(S * .04, -5); x.lineTo(S * .04, 5); x.fill(); x.restore(); }
+      if (m === 'ball') { for (let k = 0; k < 9; k++) { const q = cl(f - k * .05); K.glow(x, k < 2 ? '255,236,170' : c, mix(A.x, B.x, q), mix(A.y, B.y, q) - sin(PI * q) * S * .2, S * (.2 - k * .016), .9 - k * .09); } }
+      if (m === 'ice') for (let k = 0; k < 3; k++) { const q = cl(f * 1.15 - k * .07); shard(x, mix(A.x, B.x, q) + (k - 1) * 16 * z, mix(A.y, B.y, q) - sin(PI * q) * S * .24, S * .19, g, c); }
+      if (m === 'note') for (let k = 0; k < 4; k++) { const q = cl(f * 1.25 - k * .1); note(x, mix(A.x, B.x, q), mix(A.y, B.y, q) + 16 * sin(q * 9 + k * 2), S * .15, k % 2 ? '#fff' : `rgb(${c})`, k % 2); }
+    }
+    if (m === 'ray') { const a = sm((v + .16) / .12) * (1 - sm((v - .22) / .2)), W = S * .34 * (.8 + .2 * sin(t * 40)); if (a > 0) { const gr = x.createLinearGradient(B.x - W, 0, B.x + W, 0); gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.5, `rgba(255,252,235,${.95 * a})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(B.x - W, 0, W * 2, B.y + S * .42); for (let k = 0; k < 3; k++) { const q = ((v + 1) * 2.2 + k / 3) % 1; x.globalAlpha = a * (1 - q); x.strokeStyle = `rgb(${c})`; x.lineWidth = 3; x.beginPath(); x.ellipse(B.x, B.y + S * .42, S * (.2 + .5 * q), S * (.06 + .14 * q), 0, 0, 7); x.stroke(); } x.globalAlpha = 1; } }
+    if (v >= -.05 && v < .5) {
+      const u = cl((v + .05) / .5), al = 1 - sm((u - .45) / .55), D = A.dir, o = out(u * 2.6);
+      if (m === 'fire' || m === 'gale' || m === 'moon') {
+        cres(x, B.x - D * S * .12, B.y, S * (.44 + .16 * o), -.5 + 1.0 * o + (i0 % .7), 2.5 * o, c, al, m === 'moon' ? .62 : .4, D); if (m !== 'moon') cres(x, B.x - D * S * .05, B.y - S * .04, S * (.3 + .2 * o), .9 - 1.6 * o, 2.0 * o, c, al * .7, .3, D);
+        for (let k = 0; k < 14; k++) { const g = k * 2.4 + i0, R = S * (.12 + .5 * out(u) * (.4 + rnd(k))), X = B.x + cos(g) * R, Y = B.y + sin(g) * R * .8 - (m === 'fire' ? S * .25 * u : 0); x.globalAlpha = al; if (m === 'moon') { K.star4(x, X, Y, S * .035 * (1 + k % 3 * .5), k % 2 ? '#fff' : `rgb(${c})`); } else if (m === 'fire') { x.fillStyle = k % 3 ? `rgb(${c})` : '#ffe9a0'; x.beginPath(); x.arc(X, Y, S * .02 * (1 + k % 3) * (1 - u * .6), 0, 7); x.fill(); } else { x.strokeStyle = k % 2 ? '#fff' : `rgb(${c})`; x.lineWidth = 1.8; x.beginPath(); x.arc(B.x, B.y, S * (.18 + .035 * k) * (1 + .3 * u), k + v * 9, k + v * 9 + .7); x.stroke(); } }
+      } else if (m === 'ham') { const gy = B.gy; for (let k = 0; k < 2; k++) { x.globalAlpha = al; x.strokeStyle = k ? '#fff' : `rgb(${c})`; x.lineWidth = 8 * (1 - u) + 1; x.beginPath(); x.ellipse(B.x, gy, S * (.2 + .75 * out(u - k * .1)), S * (.06 + .2 * out(u - k * .1)), 0, 0, 7); x.stroke(); } x.strokeStyle = '#ffb45a'; x.lineWidth = 3; for (let k = 0; k < 7; k++) { const g = PI * (.05 + k * .15), r = S * .6 * out(u * 2); x.beginPath(); x.moveTo(B.x, gy); x.lineTo(B.x + cos(g) * r * .5 + 6 * sin(k * 5), gy + sin(g) * r * .12); x.lineTo(B.x + cos(g) * r, gy + sin(g) * r * .28); x.stroke(); } x.globalCompositeOperation = 'source-over'; for (let k = 0; k < 12; k++) { const X = B.x + (k / 11 - .5) * S * 1.1, h = S * (.2 + .35 * rnd(k)); x.globalAlpha = al; x.fillStyle = k % 2 ? '#8a6a48' : '#4e3a2a'; x.beginPath(); x.arc(X, gy - 4 * h * u * (1 - u), S * .022 * (1 + k % 3), 0, 7); x.fill(); } x.globalCompositeOperation = 'lighter'; }
+      else if (m === 'ice') for (let k = 0; k < 8; k++) shard(x, B.x + cos(k * PI / 4 + i0) * S * .3 * o, B.y + sin(k * PI / 4 + i0) * S * .3 * o, S * .15 * al, k * PI / 4 + i0, c);
+      else if (m === 'note') for (let k = 0; k < 4; k++) { const q = u * 1.3 - k * .13; if (q > 0 && q < 1) { x.globalAlpha = 1 - q; x.strokeStyle = k % 2 ? '#fff' : `rgb(${c})`; x.lineWidth = 6 * (1 - q) + 1; x.beginPath(); x.arc(B.x, B.y, S * .62 * q, 0, 7); x.stroke(); } }
+      x.globalAlpha = 1; K.glow(x, c, B.x, B.y, S * (.3 + .4 * o), (1 - u) * .62); K.glow(x, '255,255,245', B.x, B.y, S * .24 * o, (1 - u) ** 2 * .8); rays(x, B.x, B.y, S * .5, u, c, m === 'ball' ? 16 : 10, i0);
+    }
+    x.restore();
+  }
+  // ศัตรูโจมตีทั้งทีม (ไม่เจาะจงคน)  hold = ถูกกันไว้
+  function rage(x, K, g, v, hold, t) {
+    const { cx, gy, H, wide, foe: B } = g, F = K.F, c = F[2], kind = F[6], S = H; if (v < -.3 || v > .6) return; x.save(); x.globalCompositeOperation = 'lighter';
+    if (kind === 'bolt' && v < 0) for (let k = 0; k < 6; k++) { const f = cl((v + .28 - k * .012) / .28), X = mix(B.x, cx + (k / 5 - .5) * wide * .92, f), Y = mix(B.y, gy - H * .42, f) - sin(PI * f) * H * .35; for (let q = 0; q < 4; q++) K.glow(x, q ? c : '255,255,255', mix(X, B.x, q * .06), mix(Y, B.y, q * .06), H * (.2 - q * .03), .9 - q * .2); }
+    if (kind === 'slash' || kind === 'dive') { const u = cl((v + .1) / .34), al = (1 - sm((u - .5) / .5)) * (v > -.1 ? 1 : 0); if (kind === 'slash') cres(x, cx, gy - H * 1.15, max(wide * .62, H), PI / 2 + mix(.9, -.5, out(u)), 1.7 * out(u * 1.6), c, al, .3); else for (let k = -1; k < 2; k++) cres(x, cx + k * H * .42 + (1 - u) * H * .3, gy - H * .5, H * .72, .35, 2.1 * out(u * 1.8), c, al, .16); }
+    if (v >= 0) { const u = cl(v / .55), a = 1 - u;
+      if (hold) { x.globalAlpha = a; const R = max(wide * .56, H * .7); x.strokeStyle = '#ffe9a8'; x.lineWidth = 7 * a + 2; x.beginPath(); x.ellipse(cx, gy + 4, R * (1 + .05 * u), H * 1.12 * (1 + .05 * u), 0, PI, 0); x.stroke(); K.glow(x, '255,230,150', cx, gy - H * 1.05, H * .8, a); rays(x, cx, gy - H * 1.05, H * .7, u, '255,226,140', 16); }
+      else { for (let k = 0; k < 5; k++) { const X = cx + (k / 4 - .5) * wide * .84; K.glow(x, k % 2 ? c : '255,120,70', X, gy - H * (.3 + .1 * (k % 2)), H * (.3 + .5 * out(u)), a * .75); } x.globalAlpha = a; x.strokeStyle = `rgb(${c})`; x.lineWidth = 7 * a + 1; x.beginPath(); x.ellipse(cx, gy, wide * .62 * out(u), wide * .15 * out(u), 0, 0, 7); x.stroke(); if (kind === 'slam') { x.globalCompositeOperation = 'source-over'; for (let k = 0; k < 14; k++) { x.fillStyle = k % 2 ? '#7a6a58' : '#3f3832'; x.beginPath(); x.arc(cx + (k / 13 - .5) * wide, gy - 4 * H * (.25 + .35 * rnd(k)) * u * (1 - u), H * .035 * (1 + k % 3 * .6), 0, 7); x.fill(); } } } }
+    x.restore();
+  }
+  // แถบพลังศัตรู
+  function bar(x, me, K, X, Y, W, hp, t, al, fogged) {
+    x.save(); x.globalAlpha = al; x.font = "400 17px 'Playpen Ui',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = '#04181bcc'; x.strokeText(K.F[0], X, Y); x.fillStyle = '#fff6e4'; x.fillText(K.F[0], X, Y);
+    const y = Y + 14, h = 11, r = (X0, w, f) => { if (w < 1) return; x.fillStyle = f; x.beginPath(); x.roundRect ? x.roundRect(X0, y, w, h, 5.5) : x.rect(X0, y, w, h); x.fill(); }; r(X - W / 2 - 2, W + 4, '#04181be0'); me.hpLag = me.hpLag === undefined || me.hpLag < hp ? hp : max(hp, me.hpLag - .012); r(X - W / 2, W * me.hpLag, '#fff1c8'); const g = x.createLinearGradient(X - W / 2, 0, X + W / 2, 0); g.addColorStop(0, '#d8382c'); g.addColorStop(1, '#ff9c4a'); r(X - W / 2, W * hp, fogged ? '#7e8f98' : g); x.globalAlpha = al * .35; x.fillStyle = '#fff'; if (hp > .03) x.fillRect(X - W / 2 + 4, y + 2, max(0, W * hp - 8), 2.4); x.restore();
+  }
+  // พลังที่เหลือ ณ เวลา t
+  function hp(d, t) { if (d.foe.hid) return t > d.end ? (d.ok ? 0 : .7) : 1; const n = d.foe.ev.length; let v = 1; d.foe.ev.forEach((e, i) => { if (t > d.foe.at[i]) v += e === 'a' ? -.86 / n : e === 'f' ? .1 : 0; }); v = cl(v, .14, 1); if (t > d.end) v = d.ok ? 0 : max(v, .45); return v; }
+  return { FOE, MOVE, NEAR, COL, HIT, LONG, events, cast, foe, strike, rage, bar, hp, img: k => `map/b-${k}.webp` };
+})();

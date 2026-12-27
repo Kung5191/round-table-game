@@ -15,7 +15,7 @@ function client(name, first, cid = Array.from({ length: 30 }, () => '0123456789a
     c.st = m; seen++;
     // ห้ามมีข้อมูลลับของคนอื่นหลุดมา
     assert(!String(raw).includes('"cid"'));
-    if (m.p && !['stab', 'over'].includes(m.p.ph)) { assert.equal(m.p.roles, null); assert.equal(m.p.ev, null); const t = JSON.stringify({ ...m.p, cast: 0, o: 0 }); for (const r of E.ALL) assert(!t.includes(`"${r}"`)); if (m.me < 0) assert.equal(m.pv, null); }
+    if (m.p && !['stab', 'over'].includes(m.p.ph)) { assert.equal(m.p.roles, null); assert.equal(m.p.ev, null); assert(!('saga' in m.p), 'เฉลยห้ามหลุดก่อนจบเกม'); const t = JSON.stringify({ ...m.p, cast: 0, o: 0 }); for (const r of E.ALL) assert(!t.includes(`"${r}"`)); if (m.me < 0) assert.equal(m.pv, null); }
     if (c.auto) play(c);
   });
   return c;
@@ -26,17 +26,21 @@ function play(c) {
   if (!p || me < 0 || p.D.includes(me) || c.last === key) return;
   if (pv.pw === '' && Math.random() < .5) { const a = E.ACTIVE[pv.role]; go('power', pv.tg.slice().sort(() => Math.random() - .5).slice(0, a.pick)); c.used = (c.used || 0) + 1; }
   if (p.ph === 'reveal' || p.ph === 'story') go('ready');
+  else if (p.ph === 'power' && pv.hand?.length && !pv.bid && (p.shop && !p.shop.sold || p.gate && !p.gate.run) && c.bidQ !== q && Math.random() < .6) { // ยื่นประมูลหรือแย่งเข้ารัง แล้วค่อยตอบจังหวะพลัง
+    c.bidQ = q; const pay = pv.hand.map((k, i) => i).filter(i => E.worth(pv.hand[i])).slice(0, 1 + Math.random() * 4); go('bid', { g: Math.random() * 3 | 0, pay }); c.bids = (c.bids || 0) + 1; return setTimeout(() => { if (c.st.p?.q === q) { c.last = key; go('pass'); } }, 25); }
   else if (p.ph === 'power') go('pass'); // ถ้าเพิ่งใช้พลังไป คำสั่งนี้จะถูกข้าม
-  else if (p.ph === 'propose' && p.L === me) { const free = [...Array(n).keys()].filter(i => !p.ban.includes(i)).sort(() => Math.random() - .5).slice(0, E.sizes(n, p.o.len)[p.R]); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
+  else if (p.ph === 'propose' && p.L === me) { const must = p.must || [], free = [...must, ...[...Array(n).keys()].filter(i => !p.ban.includes(i) && !must.includes(i)).sort(() => Math.random() - .5)].slice(0, E.sizes(n, p.o.len)[p.R]); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
   else if (p.ph === 'vote') go('vote', Math.random() < .7 ? 1 : 0);
   else if (p.ph === 'quest' && p.T.includes(me)) go('card', Math.random() < .5 ? 1 : 0);
+  else if (p.ph === 'quest' && pv.hand) { const i = pv.hand.findIndex(k => !k.startsWith('egg')); if (i < 0 || Math.random() < .5) go('keep'); else { go('lay', pv.hand[i].startsWith('god') ? { i, ok: 1 } : i); c.laid = (c.laid || 0) + 1; } }
+  else if (p.ph === 'gift' && p.giver === me) { go('gift', [...Array(n).keys()].filter(i => i !== me).sort(() => Math.random() - .5).slice(0, E.giftCount(n))); c.gave = (c.gave || 0) + 1; }
   else if (['voted', 'result'].includes(p.ph)) { if (me === Math.min(...[...Array(n).keys()].filter(i => !off.includes(i)))) go('next'); }
   else if (p.ph === 'stab' && p.as === me) go('stab', R([...Array(n).keys()].filter(i => !p.ev.includes(i))));
   else return;
   c.last = key;
 }
 (async () => {
-  const boot = () => spawn(process.execPath, ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, PORT, BOT_MS: 5, GRACE_MS: 900, SNAP_KEY: 'test', STORY_MS: 4000, POWER_MS: 4000 }, stdio: ['ignore', 'ignore', 'inherit'] });
+  const boot = () => spawn(process.execPath, ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, PORT, BOT_MS: 5, GRACE_MS: 900, SNAP_KEY: 'test', STORY_MS: 4000, POWER_MS: 4000, QUEST_MS: 4000, GIFT_MS: 4000 }, stdio: ['ignore', 'ignore', 'inherit'] });
   let srv = boot();
   try {
     await wait(500);
@@ -86,10 +90,11 @@ function play(c) {
       }
       P.forEach(c => { c.auto = true; play(c); });
       await until(() => tv.st.p?.ph === 'over', 'จบเกม', 60000).catch(e => { const p = tv.st.p; console.log('ค้างที่', p.ph, 'q', p.q, 'L', p.L, 'ban', p.ban, 'T', p.T, 'D', p.D, 'n', p.P.length, 'R', p.R, 'off', tv.st.off, 'sub', tv.st.sub, P.map(c => c.st.me + ':' + c.last + ':' + c.st.p.q).join(' ')); throw e; });
-      assert(tv.st.p.o.len === (round % 2 ? 5 : 10) && tv.st.p.res.length <= tv.st.p.o.len, 'จำนวนรอบตรงกับที่เลือก'); assert(tv.st.p.roles.length === 30 && ['good', 'evil'].includes(tv.st.p.win)); assert(JSON.stringify(tv.st).length < 24000, 'สถานะใหญ่เกิน ' + JSON.stringify(tv.st).length);
+      assert(tv.st.p.o.len === (round % 2 ? 5 : 10) && tv.st.p.res.length <= tv.st.p.o.len, 'จำนวนรอบตรงกับที่เลือก'); assert(tv.st.p.roles.length === 30 && ['good', 'evil'].includes(tv.st.p.win)); assert.equal(tv.st.p.saga.m.length, tv.st.p.res.length, 'เฉลยครบทุกภารกิจ'); assert(JSON.stringify(tv.st).length < 24000, 'สถานะใหญ่เกิน ' + JSON.stringify(tv.st).length);
       tv.send({ t: 'again' }); await until(() => tv.st.lobby, 'กลับล็อบบี้');
     }
     assert(P.reduce((s, c) => s + (c.used || 0), 0) > 5);
+    for (const k of ['bids', 'laid', 'gave']) assert(P.reduce((s, c) => s + (c[k] || 0), 0) > 3, 'ต้องได้ใช้ระบบการ์ดครบ: ' + k);
     // หัวห้องหาย สิทธิ์ต้องส่งต่อ
     tv.ws.close(); await until(() => P.some(c => c.st.host), 'ส่งต่อหัวห้อง');
     console.log('เซิร์ฟเวอร์ผ่านทุกข้อ ข้อความสถานะที่ตรวจ', seen); process.exitCode = 0;

@@ -15,7 +15,7 @@ const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
 const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
 const GRACE_MS = Number(process.env.GRACE_MS) || 60000; // หลุดนานเท่านี้ บอทเล่นแทนชั่วคราว และส่งต่อสิทธิ์หัวห้อง
-const DEAD = { story: Number(process.env.STORY_MS) || 122000, power: Number(process.env.POWER_MS) || 40000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
+const DEAD = { story: Number(process.env.STORY_MS) || 122000, power: Number(process.env.POWER_MS) || 40000, quest: Number(process.env.QUEST_MS) || 60000, gift: Number(process.env.GIFT_MS) || 45000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
 const OWN = ['stab', 'lady', 'ladysee']; // ขั้นตัดสินสำคัญ บอทไม่เล่นแทนเอง ต้องให้หัวห้องกด
 
 // ---------------- ไฟล์หน้าเว็บ ----------------
@@ -23,7 +23,8 @@ const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (p === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('ok'); return; }
-  if (p === '/') p = '/index.html';
+  if (p === '/' || p === '/tv') p = '/index.html'; // /tv = จอกลาง ใช้หน้าเดียวกัน
+  if (p === '/tv/') { res.writeHead(302, { location: '/tv' }).end(); return; }
   const file = path.join(PUB, p);
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(404).end(); return; }
   fs.readFile(file, (err, data) => {
@@ -51,6 +52,7 @@ function newCode() {
   }
 }
 const cleanName = s => String(s || '').replace(/[\p{C}<>]/gu, '').trim().slice(0, 12);
+const sex = g => (g === 'm' || g === 'f' ? g : ''); // เพศของจิบิที่ผู้เล่นเลือก ว่าง = สุ่ม
 function freeName(room, name) {
   const used = new Set(room.seats.map(s => s.n));
   if (!used.has(name)) return name;
@@ -58,7 +60,9 @@ function freeName(room, name) {
 }
 
 const online = (room, cid) => [...room.links].some(w => w.cid === cid);
-const isHost = (room, ws) => ws.cid === room.host;
+// ห้องที่จอกลางเป็นคนเปิด: คนแรกที่เข้ามานั่งสั่งแทนได้ด้วย จอกลางจึงวางไว้เฉย ๆ ได้
+const lead = room => { const i = room.seats.findIndex(s => s.cid === room.host); return i >= 0 ? i : room.seats.findIndex(s => !s.b); };
+const isHost = (room, ws) => ws.cid === room.host || room.seats[lead(room)]?.cid === ws.cid;
 // ใครอนุญาตให้เครื่องใหม่กลับเข้าที่นั่งเดิมได้: หัวห้อง หรือทุกคนในวงถ้าหัวห้องหลุดอยู่
 const canGrant = (room, ws) => (online(room, room.host) ? isHost(room, ws) : room.seats.some(s => s.cid === ws.cid));
 // บอทเล่นแทนที่นั่งนี้อยู่หรือไม่
@@ -75,10 +79,10 @@ function push(room) {
     sub: room.seats.map((s, i) => (covered(room, s) ? i : -1)).filter(i => i >= 0),
     cov: room.G ? room.seats.map((s, i) => [i, s.gone && !s.sub && !s.b ? Math.max(0, s.gone + GRACE_MS - now) : -1]).filter(x => x[1] >= 0) : [],
     left: room.dead ? Math.max(0, room.dead - now) : 0,
-    hostSeat: room.seats.findIndex(s => s.cid === room.host),
+    hostSeat: lead(room),
   };
   if (room.G) { base.p = E.pub(room.G); base.d = room.draft; }
-  else base.lobby = { P: room.seats.map(s => ({ n: s.n, b: s.b })), o: room.o };
+  else base.lobby = { P: room.seats.map(s => ({ n: s.n, b: s.b, g: s.g })), o: room.o };
   for (const ws of room.links) {
     const me = room.seats.findIndex(s => s.cid === ws.cid);
     send(ws, { ...base, me, host: isHost(room, ws), asks: room.asks.length && canGrant(room, ws) ? room.asks.map(a => ({ id: a.id, i: a.i, n: room.seats[a.i].n })) : [], pv: room.G && me >= 0 ? E.priv(room.G, me) : null });
@@ -108,7 +112,7 @@ function snap(room, all) {
   const G = room.G;
   if (!G || !all && room.snapQ === G.q) return;
   room.snapQ = G.q;
-  const d = seal({ code: room.code, host: room.host, seats: room.seats.map(s => ({ cid: s.cid, n: s.n, b: s.b })), o: room.o, auto: room.auto, story: room.story, G, draft: room.draft, at: Date.now() });
+  const d = seal({ code: room.code, host: room.host, seats: room.seats.map(s => ({ cid: s.cid, n: s.n, b: s.b, g: s.g })), o: room.o, auto: room.auto, story: room.story, G, draft: room.draft, at: Date.now() });
   let k = 0;
   for (const ws of [...room.links].sort((a, b) => isHost(room, b) - isHost(room, a))) if (all || k++ < 4) send(ws, { t: 'snap', code: room.code, d });
 }
@@ -120,7 +124,7 @@ function moved(room, q) {
   clock(room); push(room); snap(room); bots(room);
 }
 function clock(room) {
-  const G = room.G, ms = G && DEAD[G.ph];
+  const G = room.G, ms = G && (G.ph !== 'quest' || G.hand) && DEAD[G.ph];
   if (!ms) { clearTimeout(room.deadT); room.dead = 0; room.deadQ = -1; return; }
   if (room.deadQ === G.q) return;
   clearTimeout(room.deadT); room.deadQ = G.q; room.dead = Date.now() + ms;
@@ -129,7 +133,7 @@ function clock(room) {
 // หมดเวลา: คนที่ยังไม่ตอบถือว่าดูจบแล้ว หรือยังไม่ใช้พลัง
 function hurry(room) {
   const G = room.G, q = G.q;
-  for (const i of E.waiting(G)) { if (G.q !== q) break; E.apply(G, i, G.ph === 'story' ? 'ready' : 'pass'); }
+  for (const i of E.waiting(G)) { if (G.q !== q) break; if (G.ph === 'quest' && G.T.includes(i)) continue; E.apply(G, i, { story: 'ready', quest: 'keep', gift: 'random' }[G.ph] || 'pass'); } // ภารกิจ: เร่งเฉพาะคนนอกทีม
   moved(room, q);
 }
 
@@ -193,7 +197,7 @@ const handlers = {
     if (ws.room) detach(ws);
     const room = newRoom({ code: newCode(), host: ws.cid });
     rooms.set(room.code, room);
-    if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0 });
+    if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0, g: sex(m.g) });
     refit(room); attach(room, ws); push(room);
   },
   join(ws, m) {
@@ -209,7 +213,7 @@ const handlers = {
       }
       if (room.seats.length >= E.MAX) return fail(ws, 'full');
       if (!cleanName(m.name)) return fail(ws, 'name');
-      room.seats.push({ cid: ws.cid, n: freeName(room, cleanName(m.name)), b: 0 });
+      room.seats.push({ cid: ws.cid, n: freeName(room, cleanName(m.name)), b: 0, g: sex(m.g) });
       refit(room);
     }
     attach(room, ws); clock(room); push(room); bots(room);
@@ -273,6 +277,7 @@ const handlers = {
     ws.said = now;
     for (const w of room.links) send(w, { t: 'say', seat, i: m.i });
   },
+  look(ws, m) { const room = ws.room, s = room && !room.G && room.seats.find(x => x.cid === ws.cid); if (s) { s.g = sex(m.g); push(room); } },
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;

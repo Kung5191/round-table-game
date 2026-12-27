@@ -225,6 +225,10 @@ const Art = (() => {
 <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l5 4.500v-15L7 9z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></symbol>
 <symbol id="yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#fff" stroke="#0a2529" stroke-width="2"/><path d="M6.500 12.500l4 4 7-8.500" stroke="#0a2529" stroke-width="3" fill="none"/></symbol>
 <symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0a2529" stroke="#fff" stroke-width="2"/><path d="M7.500 7.500l9 9M16.500 7.500l-9 9" stroke="#fff" stroke-width="3"/></symbol></defs></svg>`;
+  // โล่เป็นภาพแยก และสีผ้าคลุมของจิบิประจำที่นั่ง (สีเข้มจัดถูกปรับให้สว่างพอเห็นลายผ้า)
+  const seatNo = i => ((i % 30) + 30) % 30;
+  const crest = i => { const [b, o] = shields[seatNo(i)]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 0 52 62" width="208" height="248"><defs><clipPath id="c"><path d="${SH}"/></clipPath></defs><g clip-path="url(#c)"><path d="M0 0h48v58H0z" fill="${b}"/>${o}<path d="M24 0h24v58H24z" opacity=".13"/></g><path d="${SH}" fill="none" stroke="#3a2408" stroke-width="5.500"/><path d="${SH}" fill="none" stroke="#e8b84a" stroke-width="3"/><path d="M6.500 5.500H42" stroke="#fff" stroke-width="1.500" opacity=".6"/></svg>`); };
+  const dye = i => { const h = shields[seatNo(i)][0], c = [1, 3, 5].map(j => parseInt(h.slice(j, j + 2), 16)), m = Math.max(...c), k = m < 120 ? 120 / m : 1; return `rgb(${c.map(v => Math.min(255, Math.round(v * k * 1.08 + (m < 120 ? 10 : 0)))).join()})`; };
   const shield = (i, cls = '') => `<svg class="sh ${cls}" aria-hidden="true"><use href="#sh${((i % 30) + 30) % 30}"/></svg>`;
   const icon = (n, cls = '') => `<svg class="ic ${cls}" aria-hidden="true"><use href="#${n}"/></svg>`;
 
@@ -250,7 +254,7 @@ const Art = (() => {
     { k: 'lake', n: 'ดาบกลางทะเลสาบ', d: 'นาทีสุดท้ายก่อนรุ่งสาง ดาบโผล่พ้นน้ำ ใครไปถึงก่อนจะกำหนดชะตาของอาณาจักร', ok: 'ดาบกลับคืนสู่โต๊ะกลม แสงแรกส่องลงบนผืนน้ำ', bad: 'มือที่คว้าดาบไว้ ไม่ใช่มือของพวกเรา' },
   ];
   // เกมสั้น 5 รอบใช้ฉากเหล่านี้
-  const SHORT = [0, 1, 2, 7, 9], sceneAt = (r, len) => (len === 5 ? SHORT[r] : r), questAt = (r, len) => QUEST[sceneAt(r, len)];
+  const sceneAt = Engine.mapOf, questAt = (r, len) => QUEST[sceneAt(r, len)];
 
   // ---------- ฉายาสำหรับสวมบท (ทุกคนเห็น ไม่เกี่ยวกับฝ่าย) ----------
   const PERSONA = [
@@ -287,5 +291,5 @@ const Art = (() => {
   ];
   const SAY = ['ข้าขอสาบาน!', 'ข้าไม่ไว้ใจเจ้า', 'เชื่อข้าสักครั้ง', 'น่าสงสัยนัก…', 'ฮ่า ๆ ๆ!', 'ทำไมเงียบไป?'];
 
-  return { ROLE, QUEST, PERSONA, SAY, defs, figure, shield, icon, card, back, sceneAt, questAt };
+  return { ROLE, QUEST, PERSONA, SAY, defs, figure, shield, crest, dye, icon, card, back, sceneAt, questAt };
 })();

@@ -1,17 +1,29 @@
 // เรื่องราวก่อนเริ่มเกม สายสัมพันธ์ของตัวละคร และบทเชื่อมระหว่างภารกิจ (ภาพขนาดกลางของตัวละครอยู่ใน story/)
 const Story = (() => {
   'use strict';
-  // cast: ตัวละครในฉาก คนแรกคือตัวเอก ได้ช่องใหญ่สุด (ช่องแบ่งแบบหน้าเว็บตูนใน live.js)
+  // p = วรรคที่เล่า [ข้อความ, ภาพ] ภาพ = ชื่อตัวละคร (a+b = แบ่งช่อง, ลงท้าย ! = ปล่อยพลัง) หรือชื่อฉากภารกิจ
+  // cast = ภาพนิ่งแทนหนัง (เครื่องที่ลดการเคลื่อนไหวหรือไม่มี WebGL)  v = รหัสเสียงเล่า
+  const LONG = g => (g?.o?.len || (g ? 5 : 10));
   const SCENES = [
-    { t: 'บัลลังก์ที่ถูกชิง', cast: ['vortigern', 'claudas'], x: 'วอร์ติเกิร์นชิงบัลลังก์ด้วยตราปลอม คลอดัสยึดแดนใต้ แผ่นดินลุกเป็นไฟ และทายาทตัวจริงหายไปในคืนเดียว' },
-    { t: 'เด็กที่ถูกซ่อน', cast: ['merlin', 'ector', 'kay'], x: 'เมอร์ลินอุ้มทารกคนนั้นฝ่าหิมะไปฝากเอกเตอร์ เลี้ยงคู่กับเคย์เหมือนพี่น้อง ไม่มีใครรู้ว่าเด็กชื่ออาเธอร์คือใคร' },
-    { t: 'ดาบจากทะเลสาบ', cast: ['arthur', 'nimue', 'bedivere'], x: 'สิบหกปีต่อมา นิมูเอส่งดาบขึ้นจากน้ำให้อาเธอร์ วอร์ติเกิร์นพ่ายแพ้ เบดิเวียร์เสียมือไปข้างหนึ่งในศึกนั้น แต่ไม่เคยเสียใจ' },
-    { t: 'โต๊ะที่ไม่มีหัวโต๊ะ', cast: ['guinevere', 'lancelot', 'gawain', 'percival', 'galahad'], x: 'กวินิเวียร์นำโต๊ะกลมมาเป็นของหมั้น แลนสล็อต กาเวน เพอร์ซิวัล และกาลาฮัดมานั่งล้อมวง ทุกคนสาบานว่าจะไม่ทรยศกัน' },
-    { t: 'สายเลือดที่ถูกลืม', cast: ['mordred', 'morgana', 'morgause'], x: 'แต่พี่สาวสองคนของอาเธอร์ไม่เคยให้อภัย มอร์กานาขโมยเวทของเมอร์ลิน ส่วนมอร์กอสเลี้ยงมอร์เดร็ดมาเพื่อวันเดียว คือวันที่บัลลังก์ว่าง' },
-    { t: 'ใบหน้าที่จำไม่ได้', cast: ['assassin', 'meleagant', 'accolon', 'annowre'], x: 'แอคโคลอนเคยขโมยดาบ เมเลียแกนต์เคยลักพาราชินี แอนโนร์ลวงตาได้แม้แต่พ่อมด คืนนี้พวกเขากลับมาพร้อมมือสังหาร ในใบหน้าใหม่' },
-    { t: 'คืนที่ดาบจมหาย', cast: ['bedivere', 'nimue'], x: g => { const len = g?.o?.len || (g ? 5 : 10), [w, l] = Engine.WIN[len]; return `หัวค่ำคืนนี้ ดาบจมกลับลงทะเลสาบ ถ้าภารกิจสำเร็จ ${w} ใน ${len} ก่อนรุ่งสาง ดาบจะกลับมา ถ้าล้มเหลว ${l} ครั้ง อาณาจักรจะล่ม`; } },
-    { t: 'คืนนี้ที่โต๊ะกลม', all: 1, cast: [], x: g => g ? `มี ${g.P.length} คนนั่งล้อมโต๊ะตัวเดียวกัน ${g.ne} คนในนั้นคือคนทรยศ และหนึ่งในใบหน้าเหล่านี้คือคุณ` : 'ทุกคนนั่งล้อมโต๊ะตัวเดียวกัน บางคนในนั้นคือคนทรยศ และหนึ่งในใบหน้าเหล่านี้จะเป็นคุณ' },
+    { t: 'บัลลังก์ที่ถูกชิง', v: 's0', cast: ['vortigern', 'claudas'], p: [['วอร์ติเกิร์นชิงบัลลังก์ด้วยตราปลอม', 'vortigern!'], ['คลอดัสยึดแดนใต้', 'claudas'], ['แผ่นดินลุกเป็นไฟ', 'gate'], ['และทายาทตัวจริงหายไปในคืนเดียว', 'throne']] },
+    { t: 'เด็กที่ถูกซ่อน', v: 's1', cast: ['merlin', 'ector', 'kay'], p: [['เมอร์ลินอุ้มทารกคนนั้นฝ่าหิมะ', 'merlin!'], ['ไปฝากเอกเตอร์ เลี้ยงคู่กับเคย์เหมือนพี่น้อง', 'ector+kay'], ['ไม่มีใครรู้ว่าเด็กชื่ออาเธอร์คือใคร', 'forest']] },
+    { t: 'ดาบจากทะเลสาบ', v: 's2', cast: ['arthur', 'nimue', 'bedivere'], p: [['สิบหกปีต่อมา', 'lake'], ['นิมูเอส่งดาบขึ้นจากน้ำให้อาเธอร์', 'nimue!'], ['วอร์ติเกิร์นพ่ายแพ้', 'arthur!'], ['เบดิเวียร์เสียมือไปข้างหนึ่งในศึกนั้น แต่ไม่เคยเสียใจ', 'bedivere']] },
+    { t: 'โต๊ะที่ไม่มีหัวโต๊ะ', v: 's3', cast: ['guinevere', 'lancelot', 'gawain', 'percival', 'galahad'], p: [['กวินิเวียร์นำโต๊ะกลมมาเป็นของหมั้น', 'guinevere'], ['แลนสล็อต กาเวน เพอร์ซิวัล และกาลาฮัดมานั่งล้อมวง', 'lancelot+gawain+percival+galahad'], ['ทุกคนสาบานว่าจะไม่ทรยศกัน', 'bell']] },
+    { t: 'สายเลือดที่ถูกลืม', v: 's4', cast: ['mordred', 'morgana', 'morgause'], p: [['แต่พี่สาวสองคนของอาเธอร์ไม่เคยให้อภัย', 'morgana+morgause'], ['มอร์กานาขโมยเวทของเมอร์ลิน', 'morgana!'], ['ส่วนมอร์กอสเลี้ยงมอร์เดร็ดมาเพื่อวันเดียว', 'mordred!'], ['คือวันที่บัลลังก์ว่าง', 'throne']] },
+    { t: 'ใบหน้าที่จำไม่ได้', v: 's5', cast: ['assassin', 'meleagant', 'accolon', 'annowre'], p: [['แอคโคลอนเคยขโมยดาบ', 'accolon'], ['เมเลียแกนต์เคยลักพาราชินี', 'meleagant'], ['แอนโนร์ลวงตาได้แม้แต่พ่อมด', 'annowre!'], ['คืนนี้พวกเขากลับมาพร้อมมือสังหาร ในใบหน้าใหม่', 'assassin!']] },
+    { t: 'คืนที่ดาบจมหาย', v: g => 's6-' + LONG(g), cast: ['bedivere', 'nimue'], p: g => { const len = LONG(g), [w, l] = Engine.WIN[len]; return [['หัวค่ำคืนนี้ ดาบจมกลับลงทะเลสาบ', 'lake'], [`ถ้าภารกิจสำเร็จ ${w} ใน ${len} ก่อนรุ่งสาง ดาบจะกลับมา`, 'nimue+bedivere'], [`ถ้าล้มเหลว ${l} ครั้ง อาณาจักรจะล่ม`, 'gate']]; } },
+    { t: 'คืนที่เวทตื่น', v: g => 's7-' + (g?.o?.deep === false ? 'c' : LONG(g)), road: 1, cast: [], p: g => [['ดาบเล่มนั้นสะกดเวทเก่าไว้ทั้งแผ่นดิน', 'forest'], ['พอดาบจม ของวิเศษก็ตื่นขึ้นตามเส้นทาง', 'forest'], [g?.o?.deep === false ? 'หีบสมบัติของกษัตริย์องค์ก่อน ก็เผยตัวออกมา' : 'พ่อค้าแดนภูตกลับมาเปิดร้าน หีบของกษัตริย์องค์ก่อนเผยตัว', 'tunnel'], ...(LONG(g) > 5 && g?.o?.deep !== false ? [['และในป่าลึก สัตว์เทพเริ่มวางไข่', 'dragon']] : [])] },
+    { t: 'คืนนี้ที่โต๊ะกลม', v: 's8', all: 1, cast: [], p: g => g ? [[`มี ${g.P.length} คนนั่งล้อมโต๊ะตัวเดียวกัน`, 'light'], [`${g.ne} คนในนั้นคือคนทรยศ`, 'faces'], ['และหนึ่งในใบหน้าเหล่านี้คือคุณ', 'faces']] : [['ทุกคนนั่งล้อมโต๊ะตัวเดียวกัน', 'light'], ['บางคนในนั้นคือคนทรยศ', 'faces'], ['และหนึ่งในใบหน้าเหล่านี้คือคุณ', 'faces']] },
   ];
+  const parts = (s, g) => (typeof s.p === 'function' ? s.p(g) : s.p), vid = (s, g) => (typeof s.v === 'function' ? s.v(g) : s.v);
+  // เวลาของแต่ละฉาก = เวลาที่เสียงเล่าใช้จริง (ปิดเสียงก็เดินจังหวะเดียวกัน) คืน { ms, at: [เริ่มวรรค], cut: [[ภาพ, วินาที]] }
+  function pace(i, g) {
+    const s = SCENES[i], P = parts(s, g), T = Voice.time(vid(s, g)), at = P.map((_, j) => T ? T.at[j] ?? T.d * j / P.length : .6 + j * 2.1), d = (T ? T.d : .6 + P.length * 2.1) + 1, cut = [];
+    P.forEach((q, j) => { const from = j ? at[j] - .25 : 0, to = j < P.length - 1 ? at[j + 1] - .25 : d; if (cut.length && cut[cut.length - 1][0] === q[1]) cut[cut.length - 1][1] += to - from; else cut.push([q[1], to - from]); });
+    return { ms: d * 1000, d, at, cut };
+  }
+  // หนังทั้งเรื่องต่อกันเป็นเส้นเดียว: คืนสเปกของ live.js และวินาทีเริ่มของแต่ละฉาก
+  function reel(g) { let t = 0; const from = [], spec = []; SCENES.forEach((s, i) => { from.push(t); if (s.road && g && !g.o.road) return; const p = pace(i, g); p.cut.forEach(([k, d]) => { spec.push(k + '-' + d.toFixed(2)); }); t += p.cut.reduce((a, c) => a + +c[1].toFixed(2), 0); }); return { spec: 'f:' + spec.join(','), from }; }
 
   // สายสัมพันธ์: [อีกคน, เขาคือใครสำหรับคุณ]
   const LINK = {
@@ -56,22 +68,28 @@ const Story = (() => {
     '2>7': ['สารเตือนว่าคืนนี้จะมีคนเปิดประตูเมืองจากข้างใน', 'กระดาษเปล่าแปลว่ามีคนรู้แผน และกองทัพมาถึงกำแพงแล้ว'],
     '7>9': ['ข้าศึกถอยไปแล้ว เหลือเพียงดาบที่รออยู่กลางน้ำ', 'เมืองกำลังลุกไหม้ ความหวังสุดท้ายคือดาบกลางทะเลสาบ'],
   };
+  // ถ้าภารกิจก่อนหน้าได้ไข่หรือมีสัตว์เทพวิวัฒนาการ เรื่องจะพูดถึงด้วย
+  const omen = x => (x?.evo ? 'เงาปีกบินตามคณะมาตลอดทาง ' : x?.egg ? 'ใต้ผ้าคลุมของใครบางคน มีไข่ใบหนึ่งกำลังอุ่นขึ้น ' : '');
   const from = (r, len, ok) => (r ? FROM[Art.sceneAt(r - 1, len) + '>' + Art.sceneAt(r, len)][ok ? 0 : 1] + ' ' : '');
 
   // ชื่อตัวละครและคำเฉพาะไม่ให้ตัดกลางคำตอนขึ้นบรรทัดใหม่
-  const KEEP = new RegExp([...Object.values(Art.ROLE).map(r => r.n), 'โต๊ะกลม', 'พี่น้อง', 'ลุกเป็นไฟ', 'บัลลังก์', 'รหัส 4 ตัว', 'ฝ่ายร้าย', 'ฝ่ายดี', 'ทะเลสาบ', 'ประภาคาร', 'อาณาจักร', 'คืนนี้', 'โขดหิน', 'รอยสกัด', 'รุ่งสาง', 'รุ่งเช้า', 'ท้องพระโรง', 'กองทัพเงา', 'ผู้เฝ้าป่า', 'ไฟมังกร', 'มังกร', 'แสงจันทร์', 'วงหิน', 'ประตูเหล็ก', 'หอระฆัง', 'ระฆัง', 'เที่ยงคืน', 'ข้าศึก', 'กษัตริย์', 'ตะเกียง', 'ขบวนเสบียง', 'กระดาษเปล่า', 'แน่นหนา', 'ศักดิ์สิทธิ์', 'ม่านหมอก', 'ล้มเหลว'].sort((a, b) => b.length - a.length).join('|'), 'g');
+  const KEEP = new RegExp([...Object.values(Art.ROLE).map(r => r.n), 'โต๊ะกลม', 'พี่น้อง', 'ลุกเป็นไฟ', 'บัลลังก์', 'รหัส 4 ตัว', 'ฝ่ายร้าย', 'ฝ่ายดี', 'ทะเลสาบ', 'ประภาคาร', 'อาณาจักร', 'คืนนี้', 'โขดหิน', 'รอยสกัด', 'รุ่งสาง', 'รุ่งเช้า', 'ท้องพระโรง', 'กองทัพเงา', 'ผู้เฝ้าป่า', 'ไฟมังกร', 'มังกร', 'แสงจันทร์', 'วงหิน', 'ประตูเหล็ก', 'หอระฆัง', 'ระฆัง', 'เที่ยงคืน', 'ข้าศึก', 'กษัตริย์', 'ตะเกียง', 'ขบวนเสบียง', 'กระดาษเปล่า', 'แน่นหนา', 'ศักดิ์สิทธิ์', 'ม่านหมอก', 'ล้มเหลว', 'สัตว์เทพ', 'ของวิเศษ', 'แดนภูต', 'องค์ก่อน', 'ผ้าคลุม', 'การ์ดกลางทาง'].sort((a, b) => b.length - a.length).join('|'), 'g');
   const nb = t => t.replace(KEEP, '<span class="nb">$&</span>');
-  const N = SCENES.length, MS = [7400, 7000, 7400, 7400, 7600, 7600, 8000, 7000];
-  // หนึ่งฉาก: g = สถานะเกมที่ทุกคนเห็น (ไม่มีก็ได้ เมื่อเปิดดูจากหน้าแรก)
-  function view(i, g, ctrl = '') {
-    const s = SCENES[i], faces = s.all ? [...new Set(g ? g.cast : Object.keys(LINK))] : [];
-    return `<div class="story" data-k="st" role="dialog" aria-modal="true" aria-label="เรื่องราว"><div class="st-sc" data-k="s${i}">${s.cast.length ? `<div class="gl lvb st-live" data-k="${s.cast}" data-gl="c:${s.cast}">${Live.poster(s.cast.join(','))}</div>` : `<div class="st-all" style="--w:${faces.length <= 9 ? 28 : faces.length <= 16 ? 21 : 16.4};--v:${faces.length <= 9 ? 25 : faces.length <= 16 ? 21 : 16.5}">${faces.map((r, j) => `<span style="animation-delay:${(.2 + j * .06).toFixed(2)}s">${Art.figure(r)}</span>`).join('')}</div>`}
-<div class="st-txt"><h2>${s.t}</h2><p>${nb(typeof s.x === 'function' ? s.x(g) : s.x)}</p></div></div>
-<div class="st-bars" aria-hidden="true">${SCENES.map((_, j) => `<i class="${j < i ? 'full' : j === i ? 'now' : ''}" data-k="${j}${j === i ? 'n' : ''}"><b style="animation-duration:${MS[j]}ms"></b></i>`).join('')}</div>
+  const N = SCENES.length;
+  // ฉากเรื่องของวิเศษมีเฉพาะเกมที่เปิดการ์ดกลางทาง: คืนเลขฉากถัดไปที่ควรเล่น
+  const hop = (i, dir, g) => (SCENES[i]?.road && g && !g.o.road ? i + dir : i);
+  const wake = () => `<div class="st-wake"><span class="g">${Road.beast(5)}</span><span class="e">${Road.beast(0)}</span>${['rust', 'key', 'grail', 'seal'].map(k => `<span class="c">${Road.face(k)}</span>`).join('')}</div>`;
+  // หนึ่งฉาก: g = สถานะเกมที่ทุกคนเห็น (ไม่มีก็ได้ เมื่อเปิดดูจากหน้าแรก)  o.film = สเปกหนัง  o.go = เริ่มเดินแล้ว
+  function view(i, g, ctrl = '', o = {}) {
+    const s = SCENES[i], T = pace(i, g), faces = s.all ? [...new Set(g ? g.cast : Object.keys(LINK))] : [];
+    const pic = o.film ? (s.road ? wake() : '') : s.cast.length ? `<div class="gl lvb st-live" data-k="${s.cast}" data-gl="c:${s.cast}">${Live.poster(s.cast.join(','))}</div>` : s.road ? wake() : `<div class="st-all" style="--w:${faces.length <= 9 ? 28 : faces.length <= 16 ? 21 : 16.4};--v:${faces.length <= 9 ? 25 : faces.length <= 16 ? 21 : 16.5}">${faces.map((r, j) => `<span style="animation-delay:${(.2 + j * .06).toFixed(2)}s">${Art.figure(r)}</span>`).join('')}</div>`;
+    return `<div class="story ${o.film ? 'cine' : ''} ${o.go || !o.film ? 'tolling' : ''}" data-k="st" role="dialog" aria-modal="true" aria-label="เรื่องราว">${o.film ? `<div class="gl scn st-film" data-k="st-film" data-gl="${o.film}"></div><i class="st-bar t"></i>` : ''}<div class="st-sc" data-k="s${i}">${pic}
+<div class="st-txt"><h2>${s.t}</h2><p>${parts(s, g).map(([t], j) => `<span class="ph" style="--a:${T.at[j].toFixed(2)}s">${nb(t)}</span>`).join(' ')}</p></div></div>
+<div class="st-bars" aria-hidden="true">${SCENES.map((q, j) => q.road && g && !g.o.road ? '' : `<i class="${j < i ? 'full' : j === i ? 'now' : ''}" data-k="${j}${j === i ? 'n' : ''}"><b style="animation-duration:${Math.round(T.ms)}ms"></b></i>`).join('')}</div>
 <button class="st-tap l" id="st-p" data-a="stPrev" aria-label="ฉากก่อนหน้า" ${i ? '' : 'disabled'}></button><button class="st-tap r" id="st-n" data-a="stNext" aria-label="ฉากถัดไป"></button>${ctrl}</div>`;
   }
   const warm = () => { for (const r of new Set(SCENES.flatMap(s => s.cast))) Live.warm(r, false); };
   // สายสัมพันธ์ของตัวละครหนึ่งตัว: ถ้ารู้รายชื่อตัวละครในเกม คนที่อยู่ในเกมจะขึ้นก่อน
   const links = (r, cast) => { const l = LINK[r].map(([o, t]) => [o, t, cast ? cast.includes(o) : true]).sort((a, b) => b[2] - a[2]); return `<ul class="kin">${l.map(([o, t, on]) => `<li class="${on ? '' : 'out'}">${Art.figure(o)}<span><b>${Art.ROLE[o].n}</b>${t}${cast && !on ? ' <small>ไม่อยู่ในเกมนี้</small>' : ''}</span></li>`).join('')}</ul>`; };
-  return { SCENES, LINK, FROM, from, N, MS, view, links, warm, nb };
+  return { hop, omen, SCENES, LINK, FROM, from, N, pace, reel, parts, vid, view, links, warm, nb };
 })();

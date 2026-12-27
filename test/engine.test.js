@@ -1,13 +1,13 @@
 // จำลองเกมด้วยบอททั้งโต๊ะ ตรวจกติกาทุกจำนวนผู้เล่น ทั้งโหมดสุ่มตัวละครและโหมดคลาสสิก
 const assert = require('assert');
 const E = require('../public/engine.js');
-const base = Number(process.argv[2]) || 60; let total = 0;
+const base = Number(process.argv[2]) || 60; let total = 0, bids = 0, gifts = 0, laid = 0, flips = 0, evos = 0; const eggs = [0, 0]; const shown = {};
 const row = [], used = {}, dealt = {}, lens = { 5: 0, 10: 0 };
 for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
   let evil = 0; const why = {}, N = n > E.SMALL ? Math.ceil(base / 3) : base; total += N;
   for (let g = 0; g < N; g++) {
     const R = () => Math.random() < .5;
-    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, len: g % 3 ? 10 : 5 };
+    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, road: g % 5 > 0, len: g % 3 ? 10 : 5 };
     const G = E.create(Array.from({ length: n }, (_, i) => ({ n: 'P' + i, b: 1 })), o);
     const len = G.o.len, sizes = E.sizes(n, len), [W, L] = E.WIN[len]; assert.equal(len, o.len); assert.equal(sizes.length, len); assert.equal(W + L, len + 1); lens[len]++;
     const ne = E.evilCount(n, G.o), has = r => G.roles.includes(r), seat = r => G.roles.indexOf(r);
@@ -31,8 +31,19 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
       assert(++steps < 3000, 'ค้าง ' + G.ph);
       const P = E.pub(G);
       if (G.ph !== 'stab') { assert(P.roles === null && P.ev === null && P.as === -1); const t = JSON.stringify({ ...P, o: 0, cast: 0 }); for (const r of E.ALL) assert(!t.includes('"' + r + '"'), 'บทบาทรั่ว'); }
+      if (G.hand) { // การ์ดในมือและการยื่นประมูลต้องไม่รั่วไปในข้อมูลที่ทุกคนเห็น
+        assert(!('hand' in P) && !('road' in P) && !('bids' in P) && !('got' in P) && !('deal' in P)); assert(P.shop === null || Object.keys(P.shop).sort().join() === 'c,sold');
+        for (const h of G.hand) assert(h.filter(c => !E.GOLD.includes(c) && !E.isBeast(c)).length <= E.HAND[1] + 1);
+        if (G.ph === 'quest') assert.deepEqual(P.D.slice().sort((a, b) => a - b), Object.keys(G.act).map(Number).sort((a, b) => a - b));
+      }
       if (!E.waiting(G).length) { assert(E.apply(G, -1, 'next')); continue; }
       const w = E.waiting(G), a = E.step(G, all), out = all.find(j => !w.includes(j));
+      if (a.k === 'bid' && G.gate) { const h = G.hand[a.i].slice(); assert(!E.apply(G, a.i, 'bid', { pay: [] })); assert(E.apply(G, a.i, 'bid', a.v)); assert(!E.apply(G, a.i, 'bid', a.v)); assert.deepEqual(G.hand[a.i], h); continue; }
+      if (a.k === 'bid') {
+        const h = G.hand[a.i].slice(), q = G.q; assert(!E.apply(G, a.i, 'bid', { g: a.v.g, pay: [0, 0] })); assert(!E.apply(G, a.i, 'bid', { g: 9, pay: a.v.pay })); assert(!E.apply(G, a.i, 'bid', { g: a.v.g, pay: [] }));
+        assert(E.apply(G, a.i, 'bid', a.v)); assert(!E.apply(G, a.i, 'bid', a.v), 'ยื่นได้ครั้งเดียว'); assert.deepEqual(G.hand[a.i], h, 'ยังไม่เสียการ์ดจนกว่าร้านปิด'); assert.equal(G.q, q); bids++; continue;
+      }
+      if (a.k === 'gift') { const c = G.hand.map(h => h.length), n1 = G.news.length; assert(!E.apply(G, a.i, 'gift', [a.i]), 'มอบให้ตัวเองไม่ได้'); assert(!E.apply(G, (a.i + 1) % n, 'gift', a.v)); assert(E.apply(G, a.i, 'gift', a.v)); a.v.forEach(j => assert(G.hand[j].some(x => E.GOLD.includes(x)))); assert.equal(G.news.filter(x => x.k === 'gift').length >= a.v.length, true); gifts++; continue; }
       if (a.k === 'power') {
         const r = G.roles[a.i], ph = G.ph, L = G.L, news = G.news.length, ban = G.ban.slice(), last = w.length === 1;
         assert(!E.apply(G, a.i, 'power', [a.i, a.i, a.i]), 'เป้าหมายผิดต้องไม่ผ่าน');
@@ -47,9 +58,9 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
       if (out !== undefined) assert(!E.apply(G, out, a.k, a.v), 'ไม่ถึงตาแต่เล่นได้');
       if (G.ph === 'propose') { assert(!E.apply(G, a.i, 'team', [0, 0])); assert.equal(a.v.length, sizes[G.R]); assert(!a.v.some(j => G.ban.includes(j))); }
       const good = E.isGood(G.roles[a.i]), quest = G.ph === 'quest';
-      assert(E.apply(G, a.i, a.k, quest && good ? 0 : a.v), a.k + JSON.stringify(a.v));
-      if (quest && good) assert.equal((a.i in G.act ? G.act : G.cards)[a.i], 1, 'ฝ่ายดีส่งล้มเหลวไม่ได้');
-      if (quest && G.ph === 'result') { const x = G.res.at(-1); assert.equal(x.ok, x.s < E.failsNeeded(n, G.R, len)); if (x.h) assert.equal(E.pub(G).res.at(-1).f, -1); }
+      assert(E.apply(G, a.i, a.k, quest && good && a.k === 'card' ? 0 : a.v), a.k + JSON.stringify(a.v));
+      if (quest && good && a.k === 'card') assert.equal((a.i in G.act ? G.act : G.cards)[a.i], 1, 'ฝ่ายดีส่งล้มเหลวไม่ได้');
+      if (quest && G.ph === 'result') { const x = G.res.at(-1); assert.equal(x.ok, x.fl ? !(x.s < E.failsNeeded(n, G.R, len)) : x.s < E.failsNeeded(n, G.R, len)); if ('egg' in x) { eggs[x.egg]++; assert(G.R in E.LAND); evos += x.evo; assert(E.pub(G).must.every(j => x.t.includes(j)), 'คนชนะสิทธิ์ต้องได้ไป'); } if (x.fl) flips++; if (x.rd) { const r = x.rd, on = r.c.filter((_, i) => !r.off[i]); laid += r.n; r.c.forEach(c => { shown[c] = (shown[c] || 0) + 1; }); assert(r.c.length <= r.n); if (r.c.some(c => c.startsWith('cub'))) r.c.forEach((c, i) => assert.equal(r.off[i], E.isBeast(c) ? 0 : 1)); else if (r.c.includes('seal')) r.c.forEach((c, i) => assert.equal(r.off[i], c === 'seal' || E.GOLD.includes(c) || E.isBeast(c) ? 0 : 1)); else if (r.c.includes('key') && !r.c.includes('rust')) assert(!on.some(c => E.KIND[c] === 'trap')); else if (r.c.includes('rust') && !r.c.includes('key')) assert(!on.some(c => E.KIND[c] === 'aid' || c === 'grail')); if (!x.f && !x.fl) assert(x.ok); if (r.hurt >= 0) assert(x.t.includes(r.hurt)); if (x.h) assert.equal(E.pub(G).res.at(-1).rd.g, -1); } if (x.h) assert.equal(E.pub(G).res.at(-1).f, -1); }
     }
     const ok = G.res.filter(x => x.ok).length, bad = G.res.length - ok;
     if (G.why === 'votes') assert.equal(G.V, 5);
@@ -69,4 +80,10 @@ assert.equal(E.cleanOptions(7, {}).len, 10); assert.equal(E.cleanOptions(7, { le
   while (G.ph !== 'over') { const a = E.waiting(G).length ? E.step(G, all) : { i: -1, k: 'next' }; assert(E.apply(G, a.i, a.k, a.v)); }
   assert(G.res.length <= 5);
 }
+assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบบต้องเคยถูกเปิด');
+{ // ชุดจิบิมาจากเพศที่เลือก ไม่ผูกกับบทบาท
+  const by = {}; for (let g = 0; g < 4000; g++) { const G = E.create(Array.from({ length: 7 }, (_, i) => ({ n: 'P' + i, b: 0, g: i % 2 ? 'm' : 'f' })), { len: 10, road: true }); G.P.forEach((p, i) => { assert(i % 2 ? p.k < 5 : p.k >= 5); if (G.roles[i] === 'merlin') by[p.k] = (by[p.k] || 0) + 1; }); }
+  const v = Object.values(by); assert(v.length === 10 && Math.min(...v) > 280, 'เมอร์ลินต้องได้ทุกชุดเท่า ๆ กัน ' + JSON.stringify(by)); console.log('เมอร์ลินได้ชุดละ', v.join(' '));
+}
+console.log('การ์ดกลางทาง วาง', laid, 'ประมูล', bids, 'มอบสมบัติ', gifts, 'ถ้ำว่าง/ได้ไข่', eggs.join('/'), 'วิวัฒนาการ', evos, 'พลิกผล', flips);
 console.log('กติกาผ่านทุกข้อ', total, 'เกม (10 รอบ', lens[10], '/ 5 รอบ', lens[5] + ')');

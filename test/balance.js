@@ -5,7 +5,7 @@ const E = require('../public/engine.js'), { play } = require('./sim.js');
 if (!isMainThread) {
   const { mode, jobs } = workerData, out = [];
   for (const [n, count, hard] of jobs) for (let g = 0; g < count; g++) {
-    const G = play(n, { ...E.recommend(n), len: Number(process.env.LEN) || 10, hard, free: mode === 'measure' });
+    const G = play(n, { ...E.recommend(n), len: Number(process.env.LEN) || 10, road: process.env.ROAD !== '0', hard, free: mode === 'measure' });
     out.push([n, hard ? 1 : 0, G.win === 'good' ? 1 : 0, G.roles.map(r => E.ALL.indexOf(r)), G.why]);
   }
   parentPort.postMessage(out);
