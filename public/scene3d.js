@@ -1,9 +1,8 @@
-// ฉาก 3D: ตัวละครและไดโอรามาภารกิจ 5 ฉาก ลายเส้นแบบเว็บตูน ไม่มีไฟล์โมเดลภายนอก
-import { T, G, STYLE, PI, sin, cos, lerp, clamp, ease, back, mat, metal, glow, geo, ball, box, cyl, tor, cap, tube, mesh, group, soft, outline, tune } from './toon.js';
-import { C, figure, flame, roles } from './cast3d.js';
-import { vfx } from './vfx.js';
-export { roles };
+// ฉาก 3D: ไดโอรามาภารกิจ 5 ฉาก (ตัวละครเป็นภาพวาดมีชีวิต อยู่ใน live.js) ไม่มีไฟล์โมเดลภายนอก
+import { T, G, STYLE, PI, sin, cos, lerp, clamp, ease, mat, metal, glow, geo, ball, box, cyl, tor, cap, tube, mesh, group, soft, limb, outline } from './toon.js';
 
+// คบไฟ
+const flame = (c, d) => { const tg = geo('tongue', () => limb([[0, .05], [.06, .115], [.15, .13], [.26, .095, .095, 0, .02], [.38, .045, .045, 0, -.02], [.5, .006, .006, 0, .03]], 12)), a = mesh(tg, glow(c)), b = mesh(tg, glow(d), [0, .02, .07], [0, PI, 0], .56), e = mesh(tg, glow(c), [.07, .02, -.02], [0, 0, -.3], .7); const g = group(a, b, e, soft(c, 1.1, .5)); g.userData.tick = t => { g.scale.set(1 + sin(t * 13) * .1, 1 + sin(t * 17 + 1) * .16, 1); g.rotation.z = sin(t * 9) * .1; }; return g; };
 // ใบมีดในฉากทะเลสาบ
 const blade = (l, w, c, g) => [mesh(cyl(.012, w, l, 4), metal(c), [0, .14 + l / 2, 0], [0, PI / 4, 0], [1, 1, .35]), mesh(box(w * 5.2, .06, .09), metal(g), [0, .12, 0]), mesh(cyl(.035, .035, .26, 10), 0x4c2c1b, [0, -.02, 0]), mesh(ball(.06), metal(g), [0, -.17, 0])];
 
@@ -127,35 +126,18 @@ function renderer() {
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 function build(spec) {
-  const [kind, a, state, at] = spec.split(':'), S = new T.Scene(), tick = [], key = new T.DirectionalLight(0xffffff, PI);
+  const [, a, state, at] = spec.split(':'), S = new T.Scene(), tick = [], key = new T.DirectionalLight(0xffffff, PI);
   G.uDim.value = 1; key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
-  let bg, cam, look, w, h, th = STYLE.outlineThickness, spin = group(), pull = () => 0;
+  let bg, cam, look, w, h, th = STYLE.outlineThickness, spin = group();
   S.add(spin, key, key.target);
-  if (kind === 'q') {
-    const d = QUEST[+a](); spin.add(outline(d.g)); bg = d.sky; cam = d.cam; look = d.look; w = 5.2; h = 4; th = STYLE.outlineThickness * .8;
-    key.position.set(3, 5, 6.5); key.shadow.bias = -.0006; key.shadow.normalBias = .03; Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 5, bottom: -3, near: 1, far: 18 });
-    G.uRim.value.set(bg[1]); G.uRimI.value = .35; S.fog = new T.Fog(d.fog, 7, 17);
-    const T0 = at ? +at : 1e9, sign = state === 'ok' ? 1 : -1, party = state ? effects(state === 'ok' ? ['confetti', 0xffffff] : ['embers', 0xff5a3c], 1.5) : null;
-    if (party) { party.visible = false; spin.add(party); }
-    const c0 = new T.Color(0xffffff), c1 = new T.Color(state === 'ok' ? 0xffe9b8 : 0xff7a5c);
-    tick.push(t => { const k = clamp((t - T0) / 1.3) * sign; d.g.userData.tick(t, k); key.color.lerpColors(c0, c1, Math.abs(k)); G.uDim.value = 1 + (k > 0 ? k * .06 : k * .3); if (party) { party.visible = t > T0; if (party.visible) party.userData.tick(t - T0); } });
-  } else {
-    // ครึ่งตัวแบบปกเว็บตูน: กล้องอยู่ระดับหน้าอกขึ้นไป
-    const ids = a.split(','), n = ids.length, main = C[ids[0]];
-    bg = ['#faf8f3', '#efebe2']; cam = [0, 2.6, 9]; look = [0, n > 1 ? 2.2 : 2.38, 0]; w = n > 1 ? 2.6 + (n - 1) * 1.6 : 2.8; h = n > 1 ? 3.6 : 3.12;
-    G.uRim.value.set(main.vc).lerp(new T.Color(0xffffff), .45);
-    key.position.set(-2.6, 6.2, 7); key.target.position.set(0, 2, 0); key.shadow.bias = -.0004; key.shadow.normalBias = .02; key.shadow.radius = 2;
-    const e = n > 1 ? 3.4 : 2.1; Object.assign(key.shadow.camera, { left: -e, right: e, top: n > 1 ? 3 : 2.3, bottom: -3.4, near: 2, far: 16 });
-    ids.forEach((id, i) => {
-      const f = figure(id), s = group(f), x = n === 3 ? [0, -1.82, 2.08][i] : (i - (n - 1) / 2) * 1.9; s.position.set(x, 0, n === 3 ? (i ? -.9 : .45) : 0); spin.add(s);
-      s.userData.free = f.userData.free; if (!i) pull = () => f.userData.w || 0;
-      tick.push(t => { const u = clamp((t - .1 - i * .25) / 1.1), e = back(u); s.position.y = lerp(-4.6, 0, e); f.rotation.y = (1 - ease(u)) * PI * (i % 2 ? .9 : -.9) + (n === 3 && i ? (i === 1 ? .22 : -.22) : 0); f.userData.tick(t + i * 1.7, i ? null : G.uRimI); });
-    });
-    // เอฟเฟกต์ธาตุอุกิโยเอะรอบตัวเอก
-    if (kind === 'x') { w = 4.1; h = 4.85; look = [0, 2.22, 0]; cam = [0, 2.4, 9]; Object.assign(key.shadow.camera, { left: -2.6, right: 2.6, top: 2.6, bottom: -3.4 }); return { S, spin, tick, bg: ['#0000', '#0000'], cam, look, w, h, th, kind, pull }; } // ตัดเฉพาะตัว พื้นใส ใช้ทำภาพเรื่องราว
-    const fx = vfx(main.v, n > 1); if (n > 1) { fx.scale.setScalar(1.12); fx.position.set(0, -.15, .3); } S.add(fx); S.userData.free = fx.userData.free; tick.push(t => fx.userData.tick(t, pull()));
-  }
-  return { S, spin, tick, bg, cam, look, w, h, th, kind, pull };
+  const d = QUEST[+a](); spin.add(outline(d.g)); bg = d.sky; cam = d.cam; look = d.look; w = 5.2; h = 4; th = STYLE.outlineThickness * .8;
+  key.position.set(3, 5, 6.5); key.shadow.bias = -.0006; key.shadow.normalBias = .03; Object.assign(key.shadow.camera, { left: -4.5, right: 4.5, top: 5, bottom: -3, near: 1, far: 18 });
+  G.uRim.value.set(bg[1]); G.uRimI.value = .35; S.fog = new T.Fog(d.fog, 7, 17);
+  const T0 = at ? +at : 1e9, sign = state === 'ok' ? 1 : -1, party = state ? effects(state === 'ok' ? ['confetti', 0xffffff] : ['embers', 0xff5a3c], 1.5) : null;
+  if (party) { party.visible = false; spin.add(party); }
+  const c0 = new T.Color(0xffffff), c1 = new T.Color(state === 'ok' ? 0xffe9b8 : 0xff7a5c);
+  tick.push(t => { const k = clamp((t - T0) / 1.3) * sign; d.g.userData.tick(t, k); key.color.lerpColors(c0, c1, Math.abs(k)); G.uDim.value = 1 + (k > 0 ? k * .06 : k * .3); if (party) { party.visible = t > T0; if (party.visible) party.userData.tick(t - T0); } });
+  return { S, spin, tick, bg, cam, look, w, h, th };
 }
 
 function free(S) { S.traverse(o => { if (o.userData.own) { o.geometry?.dispose?.(); o.material?.dispose?.(); } if (o.userData.geo) o.geometry.dispose(); o.userData.free?.(); o.shadow?.map?.dispose?.(); }); }
@@ -165,7 +147,7 @@ export function stop() { if (!live) return; cancelAnimationFrame(live.raf); live
 export function mount(el, spec, still) {
   if (!renderer()) return false;
   stop();
-  const b = build(spec), camera = new T.PerspectiveCamera(b.kind === 'q' ? 30 : 24, 1, .5, 60), me = live = { ...b, raf: 0 };
+  const b = build(spec), camera = new T.PerspectiveCamera(30, 1, .5, 60), me = live = { ...b, raf: 0 };
   el.style.background = `linear-gradient(${b.bg[0]},${b.bg[1]})`;
   el.replaceChildren(cv);
   let yaw = 0, vel = 0, down = null, t0 = performance.now();
@@ -180,10 +162,10 @@ export function mount(el, spec, still) {
   const draw = now => {
     const t = still ?? (calm() ? 3.6 : (now - t0) / 1000);
     b.tick.forEach(f => f(t));
-    const sway = b.kind === 'q' ? sin(t * .25) * .16 : sin(t * .5) * .16;
+    const sway = sin(t * .25) * .16;
     G.uT.value = t; G.uA.value = camera.aspect; G.uW.value = b.th / (camera.userData.d * Math.tan(camera.fov * PI / 360));
     b.spin.rotation.y = yaw + sway;
-    const d = camera.userData.d * (b.kind === 'q' ? 1 + .35 * (1 - ease(t / 1.6)) : (1 - .16 * (1 - ease((t - .3) / 1.6))) * (1 + .1 * b.pull()));
+    const d = camera.userData.d * (1 + .35 * (1 - ease(t / 1.6)));
     camera.position.set(0, b.look[1] + (b.cam[1] - b.look[1]) * d / b.cam[2], d); camera.lookAt(...b.look);
     R.render(b.S, camera);
   };
@@ -202,10 +184,10 @@ export function mount(el, spec, still) {
   if (still === undefined && !calm()) me.raf = requestAnimationFrame(loop);
   return true;
 }
-// เตรียม shader ล่วงหน้า ให้การ์ดบทบาทเปิดได้ลื่น
+// เตรียม shader ล่วงหน้า ให้ฉากภารกิจเปิดได้ลื่น
 export const info = () => R && { calls: R.info.render.calls, tris: R.info.render.triangles, geo: R.info.memory.geometries, tex: R.info.memory.textures };
 export function warm() {
   if (!renderer() || live) return;
-  const b = build('c:merlin'), c = new T.PerspectiveCamera(30, 1, .1, 60); c.position.set(0, 1.6, 8);
+  const b = build('q:0'), c = new T.PerspectiveCamera(30, 1, .1, 60); c.position.set(0, 1.6, 8);
   R.setSize(32, 32, false); b.tick.forEach(f => f(2)); R.render(b.S, c); free(b.S);
 }

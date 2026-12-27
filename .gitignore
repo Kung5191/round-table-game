@@ -1,2 +1,5 @@
 node_modules/
 round-table-game.html
+
+tools/portraits/*.onnx
+__pycache__/

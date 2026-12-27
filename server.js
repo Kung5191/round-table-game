@@ -364,7 +364,7 @@ setInterval(() => {
 }, 30000).unref();
 
 server.listen(PORT, () => {
-  console.log(`\nศึกโต๊ะกลมพร้อมแล้ว\n  เครื่องนี้:            http://localhost:${PORT}`);
+  console.log(`\nOaths Before Dawn พร้อมแล้ว\n  เครื่องนี้:            http://localhost:${PORT}`);
   const site = process.env.RENDER_EXTERNAL_URL;
   if (site) { require('./selftest.js')(site); return; }
   const l = lanUrl();
