@@ -27,7 +27,7 @@ function play(c) {
   if (pv.pw === '' && Math.random() < .5) { const a = E.ACTIVE[pv.role]; go('power', pv.tg.slice().sort(() => Math.random() - .5).slice(0, a.pick)); c.used = (c.used || 0) + 1; }
   if (p.ph === 'reveal' || p.ph === 'story') go('ready');
   else if (p.ph === 'power') go('pass'); // ถ้าเพิ่งใช้พลังไป คำสั่งนี้จะถูกข้าม
-  else if (p.ph === 'propose' && p.L === me) { const free = [...Array(n).keys()].filter(i => !p.ban.includes(i)).sort(() => Math.random() - .5).slice(0, E.SIZE[n][p.R]); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
+  else if (p.ph === 'propose' && p.L === me) { const free = [...Array(n).keys()].filter(i => !p.ban.includes(i)).sort(() => Math.random() - .5).slice(0, E.sizes(n, p.o.len)[p.R]); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
   else if (p.ph === 'vote') go('vote', Math.random() < .7 ? 1 : 0);
   else if (p.ph === 'quest' && p.T.includes(me)) go('card', Math.random() < .5 ? 1 : 0);
   else if (['voted', 'result'].includes(p.ph)) { if (me === Math.min(...[...Array(n).keys()].filter(i => !off.includes(i)))) go('next'); }
@@ -55,6 +55,7 @@ function play(c) {
     for (let round = 0; round < 4; round++) {
       P.forEach(c => { c.auto = false; c.last = ''; });
       assert.equal(tv.st.lobby.o.story, round === 0, 'เรื่องราวเปิดเฉพาะรอบแรก');
+      { const len = round % 2 ? 5 : 10; P[4].send({ t: 'opt', o: { ...tv.st.lobby.o, len: 5, classic: true } }); tv.send({ t: 'opt', o: { ...tv.st.lobby.o, len } }); await until(() => tv.st.lobby.o.len === len, 'เลือกจำนวนรอบ'); assert(!tv.st.lobby.o.classic, 'คนที่ไม่ใช่หัวห้องตั้งค่าไม่ได้'); }
       tv.send({ t: 'start' }); await until(() => P.every(c => c.st.p?.ph === (round ? 'reveal' : 'story')), 'เริ่มเกม');
       if (!round) { P[3].send({ t: 'skipstory' }); await wait(60); assert.equal(tv.st.p.ph, 'story', 'ข้ามทั้งห้องได้เฉพาะหัวห้อง'); assert(tv.st.left > 0); tv.send({ t: 'skipstory' }); await until(() => P.every(c => c.st.p.ph === 'reveal'), 'ข้ามเรื่องราว'); }
       { const r = P.map(c => c.st.pv.role).filter(x => x !== 'knight'); assert.equal(new Set(r).size, r.length, 'ทุกคนได้ตัวละครไม่ซ้ำ'); }
@@ -69,7 +70,7 @@ function play(c) {
         const nu = client('ใครไม่รู้', { t: 'join', code }); await until(() => nu.claim, 'ให้เลือกว่าเป็นใคร'); assert.deepEqual(nu.claim.P.map(x => x.i), [s7]); assert(!JSON.stringify(nu.claim).includes(r7));
         nu.send({ t: 'claim', code, i: P[9].st.me }); await until(() => nu.errs.includes('claim'), 'แย่งที่นั่งคนที่อยู่ไม่ได้');
         nu.send({ t: 'claim', code, i: s7 }); await until(() => tv.st.asks.length === 1 && nu.asked, 'หัวห้องเห็นคำขอ'); assert.equal(P[9].st.asks.length, 0); P[9].send({ t: 'grant', id: tv.st.asks[0].id, ok: 1 }); await wait(60); assert(!nu.st, 'คนอื่นอนุญาตแทนไม่ได้');
-        tv.send({ t: 'grant', id: tv.st.asks[0].id, ok: 0 }); await until(() => nu.errs.includes('denied'), 'ปฏิเสธ');
+        tv.send({ t: 'grant', id: tv.st.asks[0].id, ok: 0 }); await until(() => nu.errs.includes('denied'), 'ปฏิเสธ'); await until(() => !tv.st.asks.length, 'คำขอเดิมหายไป');
         nu.send({ t: 'claim', code, i: s7 }); await until(() => tv.st.asks.length === 1, 'ขออีกครั้ง'); tv.send({ t: 'grant', id: tv.st.asks[0].id, ok: 1 }); await until(() => nu.st?.pv, 'ได้ที่นั่งคืน'); assert.equal(nu.st.pv.role, r7); assert.equal(nu.st.me, s7); P[7] = nu;
         // หลุดนานเกินกำหนด บอทเล่นแทนเอง แล้วคืนให้เมื่อกลับมา
         const s8 = P[8].st.me, r8 = P[8].st.pv.role; P[8].ws.close(); await until(() => tv.st.cov.some(x => x[0] === s8), 'นับถอยหลัง'); await until(() => tv.st.sub.includes(s8), 'บอทแทนเอง', 4000);
@@ -85,7 +86,7 @@ function play(c) {
       }
       P.forEach(c => { c.auto = true; play(c); });
       await until(() => tv.st.p?.ph === 'over', 'จบเกม', 60000).catch(e => { const p = tv.st.p; console.log('ค้างที่', p.ph, 'q', p.q, 'L', p.L, 'ban', p.ban, 'T', p.T, 'D', p.D, 'n', p.P.length, 'R', p.R, 'off', tv.st.off, 'sub', tv.st.sub, P.map(c => c.st.me + ':' + c.last + ':' + c.st.p.q).join(' ')); throw e; });
-      assert(tv.st.p.roles.length === 30 && ['good', 'evil'].includes(tv.st.p.win)); assert(JSON.stringify(tv.st).length < 24000, 'สถานะใหญ่เกิน ' + JSON.stringify(tv.st).length);
+      assert(tv.st.p.o.len === (round % 2 ? 5 : 10) && tv.st.p.res.length <= tv.st.p.o.len, 'จำนวนรอบตรงกับที่เลือก'); assert(tv.st.p.roles.length === 30 && ['good', 'evil'].includes(tv.st.p.win)); assert(JSON.stringify(tv.st).length < 24000, 'สถานะใหญ่เกิน ' + JSON.stringify(tv.st).length);
       tv.send({ t: 'again' }); await until(() => tv.st.lobby, 'กลับล็อบบี้');
     }
     assert(P.reduce((s, c) => s + (c.used || 0), 0) > 5);

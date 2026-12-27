@@ -16,21 +16,33 @@
     16: [6, 7, 7, 8, 8], 17: [6, 7, 7, 8, 8], 18: [6, 7, 8, 8, 9], 19: [6, 7, 8, 8, 9], 20: [7, 8, 8, 9, 9], 21: [7, 8, 8, 9, 9], 22: [7, 8, 9, 9, 10], 23: [7, 8, 9, 9, 10],
     24: [8, 9, 9, 10, 10], 25: [8, 9, 9, 10, 10], 26: [8, 9, 9, 10, 11], 27: [8, 9, 9, 10, 11], 28: [8, 9, 10, 10, 11], 29: [8, 9, 10, 10, 11], 30: [9, 10, 10, 11, 11],
   };
-  // จำนวนการ์ดล้มเหลวที่ทำให้ภารกิจล้ม: โต๊ะ 16 คนขึ้นไปใช้ 2 ใบ (ภารกิจที่ 4 ใช้ 3 ใบ)
-  const failsNeeded = (n, r) => (n > SMALL ? 2 : 1) + (n >= 7 && r === 3 ? 1 : 0);
+  // ความยาวเกม (len): 10 รอบ = แบบหลัก, 5 รอบ = เกมสั้น
+  // WIN = [ฝ่ายดีต้องสำเร็จกี่รอบ, ฝ่ายร้ายต้องทำล้มกี่รอบ] ครบเมื่อไรจบเลย สองเลขรวมกันมากกว่าจำนวนรอบอยู่ 1 จึงไม่มีเสมอ
+  const WIN = { 5: [3, 3], 10: [6, 5] };
+  // แต่ละรอบใช้ขนาดทีมช่องไหนของ SIZE (โต๊ะเล็กเล่น 10 รอบมีเวลาจับพิรุธนานกว่า ทีมจึงโตเร็วกว่าให้ฝ่ายร้ายมีช่อง)
+  const stair = (n, len) => (len === 5 ? [0, 1, 2, 3, 4] : n > SMALL ? [0, 0, 1, 1, 2, 2, 3, 3, 4, 4] : [0, 1, 1, 2, 3, 3, 4, 4, 4, 4]);
+  // รอบที่ต้องมีการ์ดล้มเหลวเพิ่มอีก 1 ใบ (นับจาก 0)
+  const hard = (n, len) => (n < 7 ? [] : len === 5 ? [3] : n > SMALL ? [3, 7] : [7]);
+  const sizes = (n, len) => stair(n, len).map(i => SIZE[n][i]);
+  // จำนวนการ์ดล้มเหลวที่ทำให้ภารกิจล้ม: โต๊ะ 16 คนขึ้นไปใช้ 2 ใบ
+  const failsNeeded = (n, r, len) => (n > SMALL ? 2 : 1) + (hard(n, len).includes(r) ? 1 : 0);
 
   // ค่าพลัง: ตัวละครนั้นช่วยฝ่ายตัวเองกี่แต้ม เทียบกับค่าเฉลี่ยของฝ่าย (1 แต้ม = โอกาสชนะราว 1%) วัดจาก test/balance.js
-  const POWER = {
+  const POWER5 = {
     merlin: 0, percival: 2.7, knight: -1.9, guinevere: 3.5, gawain: -0.5, galahad: 3.8, lancelot: -4.1, nimue: 0.9, bedivere: -1, arthur: -3, dagonet: -1.5, ector: 3.2, kay: -2.1,
     assassin: 0, morgana: 0.3, mordred: -4.6, oberon: 6.1, minion: -0.2, agravain: 2.3, vortigern: -1.4, morgause: -2.3, accolon: 5.9, meleagant: -1.3, claudas: -0.5, annowre: -4.4,
   };
   // ผลต่างแต้ม (ดี − ร้าย) ที่ทำให้สองฝ่ายสูสี ตามจำนวนผู้เล่น
-  const TARGET = { 5: 3.3, 6: -5.4, 7: 1.3, 8: 5.8, 9: -5.3, 10: 3.6, 11: 1.3, 12: 1.2, 13: 7.4, 14: -0.6, 15: -1.4,
+  const TARGET5 = { 5: 3.3, 6: -5.4, 7: 1.3, 8: 5.8, 9: -5.3, 10: 3.6, 11: 1.3, 12: 1.2, 13: 7.4, 14: -0.6, 15: -1.4,
     16: -0.6, 17: -3.5, 18: 2, 19: -5.5, 20: -4.5, 21: -1.9, 22: -1.6, 23: -6.1, 24: -7.3, 25: -6.2, 26: -7.3, 27: -11.5, 28: -11, 29: -9.9, 30: -9.8 };
+  // เกม 10 รอบ: วัดแยก เพราะพลังที่ใช้ครั้งเดียวมีผลน้อยลง ส่วนพลังที่รู้ข้อมูลมีผลมากขึ้น
+  const POWER10 = { merlin: 0, percival: 2.6, knight: -2.5, guinevere: 2.8, gawain: -0.4, galahad: -0.5, lancelot: -3.3, nimue: 1.2, bedivere: 0, arthur: -1.9, dagonet: -1.6, ector: 5, kay: -1.4, assassin: 0, morgana: 0.3, mordred: -5.8, oberon: 10.6, minion: -1, agravain: -0.1, vortigern: -1.7, morgause: -1.8, accolon: 10.6, meleagant: -1.9, claudas: -0.9, annowre: -8.3 };
+  const TARGET10 = { 5: -0.5, 6: -15.4, 7: -1.9, 8: 2.7, 9: -11, 10: 0.1, 11: -7.3, 12: -2.8, 13: 1.1, 14: -2.3, 15: -4.2, 16: -0.2, 17: -4.1, 18: 3.4, 19: -2.2, 20: -0.6, 21: 0.9, 22: -0.6, 23: -6.6, 24: -4.1, 25: -4.6, 26: -5.8, 27: -8.4, 28: -8.6, 29: -9.7, 30: -6.8 };
+  const POWER = { 5: POWER5, 10: POWER10 }, TARGET = { 5: TARGET5, 10: TARGET10 };
   const SLACK = 2;
   // บอทคุยกันไม่ได้ จึงแทนการถกบนโต๊ะด้วย "เสียงลือ" ร่วมของวงหลังจบแต่ละภารกิจ ซึ่งชี้ถูกคนด้วยโอกาสนี้
   // ปรับให้โหมดคลาสสิกได้ผลใกล้สถิติเกมที่คนเล่นจริง (ดู README)
-  const CFG = { talk: 0.63, stab: 10 };
+  const CFG = { talk: { 5: 0.63, 10: 0.6 }, stab: 10 };
   // ============================================================
 
   const GOOD = ['merlin', 'percival', 'knight', 'guinevere', 'gawain', 'galahad', 'lancelot', 'nimue', 'bedivere', 'arthur', 'dagonet', 'ector', 'kay'];
@@ -60,11 +72,11 @@
   const evilCount = (n, o) => EVIL[clamp(n)] + (n >= 11 && o && o.hard ? 1 : 0);
 
   const recommend = n => ({
-    classic: false, percival: true, morgana: true, mordred: n >= 8, oberon: n >= 10, lady: n >= 7, hard: false, rp: true, story: true,
+    classic: false, percival: true, morgana: true, mordred: n >= 8, oberon: n >= 10, lady: n >= 7, hard: false, rp: true, story: true, len: 10,
   });
   // โหมดคลาสสิกเลือกตัวละครเองได้: ตัดตัวเลือกที่เกินจำนวนฝ่ายร้ายออก
   function cleanOptions(n, o) {
-    const r = { classic: !!o.classic, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false };
+    const r = { classic: !!o.classic, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false, len: Number(o.len) === 5 ? 5 : 10 };
     let room = evilCount(n, r) - 1;
     for (const k of ['morgana', 'mordred', 'oberon']) { r[k] = !!o[k] && room > 0; if (r[k]) room--; }
     return r;
@@ -81,12 +93,12 @@
   // โต๊ะที่ฝ่ายดีมากกว่าจำนวนตัวละคร ที่เหลือเป็นอัศวินโต๊ะกลม (ซ้ำกันได้เฉพาะตัวนี้)
   const fill = (a, k) => { while (a.length < k) a.push('knight'); return a; };
   function deal(n, o, rnd, free) {
-    const ne = evilCount(n, o), ng = n - ne, goal = TARGET[n] + (o.hard && n < 22 ? 6 : 0);
+    const ne = evilCount(n, o), ng = n - ne, W = POWER[o.len], goal = TARGET[o.len][n] + (o.hard && n < 22 ? 6 : 0);
     let best = null, gap = Infinity;
     for (let t = 0; t < 300; t++) {
       const g = fill(['merlin', ...shuffle(GOOD.slice(1), rnd).slice(0, ng - 1 > 10 ? Math.min(ng - 1, 9 + Math.floor(rnd() * 4)) : ng - 1)], ng);
       const e = ['assassin', ...shuffle(BAD.slice(1).filter(r => r !== 'morgana' || g.includes('percival')), rnd).slice(0, ne - 1)];
-      const d = Math.abs(sum(g.map(r => POWER[r])) - sum(e.map(r => POWER[r])) - goal);
+      const d = Math.abs(sum(g.map(r => W[r])) - sum(e.map(r => W[r])) - goal);
       if (d < gap) { gap = d; best = [...g, ...e]; }
       if (free || gap <= SLACK) break;
     }
@@ -113,11 +125,16 @@
       ok: false, win: null, why: '', hit: -1, asked: null, pend: [],
     };
     G.know = roles.map((r, i) => start(G, i, rnd));
-    G.talk = Array.from({ length: 5 }, () => roles.reduce((m, r, j) => m | ((isGood(r) !== (rnd() < CFG.talk)) ? 1 << j : 0), 0));
+    G.talk = Array.from({ length: o.len }, () => roles.reduce((m, r, j) => m | ((isGood(r) !== (rnd() < CFG.talk[o.len])) ? 1 << j : 0), 0));
     return G;
   }
 
   const seats = G => G.P.map((_, i) => i);
+  const lenOf = G => G.o.len || 5; // เกมที่ค้างจากเวอร์ชันก่อนไม่มีค่านี้ = 5 รอบ
+  const sizeOf = G => SIZE[G.P.length][stair(G.P.length, lenOf(G))[G.R]], needOf = (G, r = G.R) => failsNeeded(G.P.length, r, lenOf(G));
+  const tally = G => { const won = G.res.filter(x => x.ok).length, lost = G.res.length - won, [w, l] = WIN[lenOf(G)]; return { won, lost, w, l, last: won === w - 1 || lost === l - 1 }; };
+  // กระจกแห่งทะเลสาบส่อง 3 ครั้งต่อเกม: หลังรอบ 2, 3, 4 (เกมสั้น) หรือหลังรอบ 3, 5, 7
+  const MIRROR = { 5: [1, 2, 3], 10: [2, 4, 6] };
   const evilSeats = G => seats(G).filter(i => !isGood(G.roles[i]));
 
   // สิ่งที่แต่ละคนรู้ตั้งแต่เริ่ม: e = ฝ่ายร้าย, m = เมอร์ลินหรือมอร์กานา, g = ฝ่ายดีแน่นอน, p = หนึ่งในสองคนนี้เป็นฝ่ายร้าย, t = หนึ่งในกลุ่มนี้คือเมอร์ลิน
@@ -177,7 +194,7 @@
     const a = ACTIVE[G.roles[seat]], n = G.P.length;
     let l = seats(G).filter(j => j !== seat || a.self);
     if (a.k === 'card') { const x = G.res[G.res.length - 1]; l = x ? l.filter(j => x.t.includes(j)) : []; }
-    if (a.k === 'ban') l = n - G.ban.length - 1 >= SIZE[n][G.R] ? l.filter(j => !G.ban.includes(j)) : [];
+    if (a.k === 'ban') l = n - G.ban.length - 1 >= sizeOf(G) ? l.filter(j => !G.ban.includes(j)) : [];
     if (a.k === 'lead') l = l.filter(j => j !== G.L);
     return l;
   }
@@ -213,7 +230,7 @@
   function reveal(G) {
     const n = G.P.length;
     for (const [k, a] of shuffle(G.pend, Math.random)) {
-      if (k === 'ban' && (G.ban.includes(a) || n - G.ban.length - 1 < SIZE[n][G.R])) continue;
+      if (k === 'ban' && (G.ban.includes(a) || n - G.ban.length - 1 < sizeOf(G))) continue;
       if (k === 'ban') G.ban.push(a); else if (k === 'curse') G.curse = a; else G.L = a;
       G.news.push({ r: G.R, v: G.V, k, a });
     }
@@ -231,9 +248,10 @@
       }
       if (G.ph === 'result') {
         G.L = (G.L + 1) % n;
-        if (G.res.filter(x => !x.ok).length >= 3) finish(G, 'evil', 'quests');
-        else if (G.res.filter(x => x.ok).length >= 3) go(G, 'stab');
-        else if (G.lady >= 0 && G.R >= 1 && G.past.length + 1 < n) go(G, 'lady');
+        const { won, lost, w, l } = tally(G);
+        if (lost >= l) finish(G, 'evil', 'quests');
+        else if (won >= w) go(G, 'stab');
+        else if (G.lady >= 0 && MIRROR[lenOf(G)].includes(G.R) && G.past.length + 1 < n) go(G, 'lady');
         else nextRound(G);
         return true;
       }
@@ -260,7 +278,7 @@
       return true;
     }
     if (G.ph === 'propose' && k === 'team') {
-      if (!Array.isArray(v) || !v.every(seatOk) || new Set(v).size !== v.length || v.length !== SIZE[n][G.R] || v.some(j => G.ban.includes(j))) return false;
+      if (!Array.isArray(v) || !v.every(seatOk) || new Set(v).size !== v.length || v.length !== sizeOf(G) || v.some(j => G.ban.includes(j))) return false;
       G.T = v.slice().sort((a, b) => a - b);
       go(G, 'vote');
       return true;
@@ -286,7 +304,7 @@
         if (wiped) bad.pop(); // กาลาฮัดล้างใบที่แรงที่สุด
         const s = sum(bad.map(i => (G.roles[i] === 'oberon' && !G.o.classic ? 2 : 1)));
         G.cards = { ...G.act };
-        G.res.push({ f: bad.length, s, ok: s < failsNeeded(n, G.R), t: G.T, p: wiped ? 1 : 0, h: G.hide ? 1 : 0 });
+        G.res.push({ f: bad.length, s, ok: s < needOf(G), t: G.T, p: wiped ? 1 : 0, h: G.hide ? 1 : 0 });
         G.purge = G.hide = false;
         go(G, 'result');
       }
@@ -355,8 +373,8 @@
   const NEMAX = 12, yd = pw(1.28, NEMAX), nd = pw(0.68, NEMAX), yc = pw(0.86, NEMAX), nc = pw(1.13, NEMAX);
   // น้ำหนักของชุดฝ่ายร้ายหนึ่งชุด จากผลภารกิจ การโหวต และเสียงลือบนโต๊ะ (soft = ไม่ตัดทิ้งขาด ใช้ตอนสุ่มเดิน)
   function scorer(G, soft) {
-    const H = G.H.map(h => [mask(h.t), mask(h.y)]), X = G.res.map(pubRes).map((x, r) => ({ ...x, m: mask(x.t), pf: r ? 0.75 : 0.5, need: failsNeeded(G.P.length, r) }));
-    const tr = CFG.talk / (1 - CFG.talk), says = G.talk.slice(1, G.R + 1), ne = G.ne, lie = big(G) ? 2.2 : 2;
+    const H = G.H.map(h => [mask(h.t), mask(h.y)]), X = G.res.map(pubRes).map((x, r) => ({ ...x, m: mask(x.t), pf: r ? 0.75 : 0.5, need: needOf(G, r) }));
+    const tk = CFG.talk[lenOf(G)], tr = tk / (1 - tk), says = G.talk.slice(1, G.R + 1), ne = G.ne, lie = big(G) ? 2.2 : 2;
     return S => {
       let x = 1;
       for (const r of X) {
@@ -442,7 +460,7 @@
   const lowest = (list, s, rnd, fuzz = 0.05) => list.map(j => [j, s[j] + rnd() * fuzz]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
 
   function bot(G, i, rnd = Math.random) {
-    const n = G.P.length, role = G.roles[i], good = isGood(role), size = SIZE[n][G.R], all = seats(G);
+    const n = G.P.length, role = G.roles[i], good = isGood(role), size = sizeOf(G), all = seats(G);
     const mates = good ? [] : G.know[i].filter(k => k[1] === 'e').map(k => k[0]);
     const free = all.filter(j => !G.ban.includes(j));
     if (G.ph === 'story' || G.ph === 'reveal') return ['ready', 1];
@@ -458,7 +476,7 @@
         const me = free.includes(i) ? [i] : [], rest = free.filter(j => j !== i);
         if (good) return ['team', [...me, ...lowest(rest, s, rnd)].slice(0, size)];
         const team = me.slice();
-        const want = failsNeeded(n, G.R);
+        const want = needOf(G);
         for (const j of lowest(mates.filter(j => free.includes(j)), s, rnd)) if (team.length < want) team.push(j);
         for (const j of lowest(rest.filter(j => !mates.includes(j)), s, rnd)) if (team.length < size) team.push(j);
         for (const j of rest) if (team.length < size && !team.includes(j)) team.push(j);
@@ -467,7 +485,7 @@
       case 'vote': {
         const T = G.T;
         if (!good) {
-          const k = T.filter(j => j === i || mates.includes(j)).length, enough = k >= failsNeeded(n, G.R);
+          const k = T.filter(j => j === i || mates.includes(j)).length, enough = k >= needOf(G);
           if (G.V === 4) return ['vote', enough ? 1 : 0];
           return ['vote', rnd() < (enough ? 0.8 : 0.35) ? 1 : 0];
         }
@@ -476,12 +494,11 @@
         return ['vote', risk - best < 0.16 + 0.12 * G.V + (rnd() - 0.5) * 0.25 ? 1 : 0];
       }
       case 'quest': {
-        const need = failsNeeded(n, G.R), won = G.res.filter(x => x.ok).length, lost = G.res.length - won;
+        const need = needOf(G), { won, w, last: urgent } = tally(G);
         const pals = G.T.filter(j => j === i || mates.includes(j)).sort((a, b) => s[a] - s[b]);
         const hit = pals.length * (1) + (pals.some(j => G.roles[j] === 'oberon') ? 1 : 0);
-        const urgent = won === 2 || lost === 2;
         if (role === 'oberon') return ['card', urgent || rnd() < 0.75 ? 0 : 1];
-        if (hit < need) return ['card', urgent && won === 2 ? 0 : 1];
+        if (hit < need) return ['card', won === w - 1 ? 0 : 1];
         if (pals.length > need && pals.indexOf(i) >= need) return ['card', rnd() < 0.9 ? 1 : 0];
         return ['card', urgent || rnd() < (G.R === 0 ? 0.45 : 0.85) ? 0 : 1];
       }
@@ -516,15 +533,15 @@
   function botPower(G, i, rnd) {
     if (powerState(G, i)) return null;
     const role = G.roles[i], good = isGood(role), k = ACTIVE[role].k, T = targets(G, i), n = G.P.length;
-    const s = suspect(G, i), out = suspect(G, -1), won = G.res.filter(x => x.ok).length, lost = G.res.length - won;
-    const late = won === 2 || lost === 2, by = lowest(T, s, rnd), top = by[by.length - 1];
+    const s = suspect(G, i), out = suspect(G, -1), { won, w, last: late } = tally(G);
+    const by = lowest(T, s, rnd), top = by[by.length - 1];
     const mates = good ? [] : G.know[i].filter(x => x[1] === 'e').map(x => x[0]);
     const open = T.filter(j => s[j] > 0.02 && s[j] < 0.98);
     switch (k) {
       case 'look': return (G.R >= 1 || G.V >= 2) && open.length ? [lowest(open, s.map(x => -Math.abs(x - 0.5) * -1), rnd)[0]] : null;
       case 'cmp': return G.R >= 1 && open.length > 1 ? lowest(open, s.map(x => Math.abs(x - 0.45)), rnd).slice(0, 2) : null;
       case 'card': { const x = G.res[G.res.length - 1]; return !x.ok || G.R >= 3 ? [top] : null; }
-      case 'guard': return won === 2 ? [by[Math.floor(rnd() * Math.min(3, by.length))]] : null;
+      case 'guard': return won === w - 1 ? [by[Math.floor(rnd() * Math.min(3, by.length))]] : null;
       case 'x3': {
         if (G.ph !== 'vote') return null;
         const risk = sum(G.T.map(j => s[j]));
@@ -558,5 +575,5 @@
     return { i, k, v };
   }
 
-  return { CFG, MIN, MAX, SMALL, EVIL, SIZE, POWER, TARGET, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
+  return { CFG, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
 });

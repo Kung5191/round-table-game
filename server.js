@@ -87,7 +87,7 @@ function push(room) {
 
 const refit = room => {
   const n = room.seats.length;
-  room.o = { ...E.cleanOptions(n, room.auto ? E.recommend(n) : room.o), story: room.story };
+  room.o = { ...E.cleanOptions(n, room.auto ? { ...E.recommend(n), len: room.o.len } : room.o), story: room.story };
 };
 const newRoom = x => ({ host: null, seats: [], links: new Set(), o: {}, auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
 
@@ -276,8 +276,8 @@ const handlers = {
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
-    const o = E.cleanOptions(room.seats.length, m.o), same = JSON.stringify({ ...o, story: 0 }) === JSON.stringify({ ...room.o, story: 0 });
-    room.story = o.story; if (!same) room.auto = false; // เปิดปิดเรื่องราวไม่นับว่าเลือกตัวละครเอง
+    const o = E.cleanOptions(room.seats.length, m.o), same = JSON.stringify({ ...o, story: 0, len: 0 }) === JSON.stringify({ ...room.o, story: 0, len: 0 });
+    room.story = o.story; if (!same) room.auto = false; // เปิดปิดเรื่องราวและเลือกจำนวนรอบ ไม่นับว่าเลือกตัวละครเอง
     room.o = o; push(room);
   },
   auto(ws) { const room = ws.room; if (room && !room.G && isHost(room, ws)) { room.auto = true; refit(room); push(room); } },

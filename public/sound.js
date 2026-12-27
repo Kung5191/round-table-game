@@ -86,14 +86,19 @@ const Sound = (() => {
       if (a.c) k.hiss('bandpass', 900, t - .2, .5, .2, { to: 300, q: 3, wet: .5 });
       if (a.ok) { k.horn(293.7, t, .13, .2); [392, 493.9, 587.3].forEach(f => k.horn(f, t + .16, .4, .14)); } else { k.horn(293.7, t, .15, .2); [220, 261.6].forEach(f => k.horn(f, t + .18, .42, .17)); }
     },
-    // ฉากเปิดภารกิจ 0–4
+    // ฉากเปิดภารกิจ r = ลำดับฉากใน Art.QUEST (0–9)
     quest(k, r) {
       k.horn(196, .1, .35, .22); k.horn(261.6, .5, 1.1, .2); k.horn(392, .5, 1.1, .11); k.drum(.5, .4);
       if (r === 0) { [0, 1.7].forEach(t => k.hiss('lowpass', 420, t, 1.6, .3, { to: 900, a: .8, wet: .3 })); k.horn(98, 1.9, 1.2, .2); }
       if (r === 1) { k.wind(0, 2.8, .3); for (let i = 0; i < 9; i++) k.osc('triangle', i % 2 ? 150 : 185, 1.1 + i * .17, .05, .14); [1.9, 2.3].forEach(t => { k.osc('sine', 1900, t, .1, .05, { to: 2700, wet: .5 }); k.osc('sine', 2300, t + .13, .1, .045, { to: 1700, wet: .5 }); }); [1.2, 1.55, 2.1, 2.5].forEach(t => k.osc('sawtooth', 74, t, .2, .1, { to: 98 })); }
       if (r === 2) { for (let i = 0; i < 11; i++) k.hiss('bandpass', 900, .3 + i * .23, .1, .2, { to: 420, q: 1.2, a: .03 }); k.sparkle(1.8, 4, .07); }
-      if (r === 3) { k.crackle(.6, 2.2, .1); for (let i = 0; i < 10; i++) { k.osc('square', 1500 + (i % 3) * 370, 1 + i * .15, .05, .045, { wet: .3 }); k.hiss('highpass', 3000, 1 + i * .15, .04, .1); } k.drum(2.6, .55, 46); }
-      if (r === 4) { k.pad([261.6, 392, 523.3], .8, 2.4, .06, 1); k.sparkle(1.3, 8, .075); k.hiss('lowpass', 500, .4, 2.4, .2, { a: 1, wet: .4 }); }
+      if (r === 3) { k.wind(0, 3, .2, 420); [[587.3, 1], [698.5, 1.35], [523.3, 2.1]].forEach(([f, t]) => k.osc('sine', f, t, .3, .12, { a: .05, wet: .7 })); k.sparkle(1.6, 7, .07, 1174); for (let i = 0; i < 7; i++) k.osc('sine', 4300, .8 + i * .3, .05, .025); }
+      if (r === 4) { [.9, 1.5, 1.75, 2.4, 2.85].forEach((t, i) => k.osc('sine', 900 + (i % 3) * 260, t, .07, .16, { to: 500, wet: .9 })); k.hiss('lowpass', 420, .3, 2.8, .2, { to: 700, a: .8, wet: .6 }); k.crackle(.6, 2.2, .08); k.osc('sawtooth', 88, 2.2, .7, .08, { to: 74, a: .15, wet: .6 }); }
+      if (r === 5) { k.wind(0, 3, .24, 380); for (let i = 0; i < 10; i++) k.hiss('bandpass', 1400, .9 + i * .09, .05, .16, { to: 900, q: 1.1 }); [1.9, 2.7].forEach(t => k.osc('triangle', 130, t, .12, .1, { to: 118, wet: .5 })); }
+      if (r === 6) { k.crackle(.2, 3, .2); [1, 2.3].forEach(t => k.hiss('lowpass', 240, t, 1.1, .5, { to: 420, a: .5, wet: .5 })); k.osc('sawtooth', 46, 1.1, 1.8, .13, { to: 42, a: .6, wet: .4 }); }
+      if (r === 8) { k.crackle(.3, 2.8, .18); k.pad([146.8, 220, 261.6], .7, 2.6, .06, 1); k.bell(220, 1.6, .16, 2.2); }
+      if (r === 7) { k.crackle(.6, 2.2, .1); for (let i = 0; i < 10; i++) { k.osc('square', 1500 + (i % 3) * 370, 1 + i * .15, .05, .045, { wet: .3 }); k.hiss('highpass', 3000, 1 + i * .15, .04, .1); } k.drum(2.6, .55, 46); }
+      if (r === 9) { k.pad([261.6, 392, 523.3], .8, 2.4, .06, 1); k.sparkle(1.3, 8, .075); k.hiss('lowpass', 500, .4, 2.4, .2, { a: 1, wet: .4 }); }
     },
     // เปิดการ์ดภารกิจ: x = {t: ทีม, f: จำนวนล้มเหลว, ok, h: ถูกหมอกบัง} จังหวะตรงกับภาพ
     cards(k, x) {
@@ -155,11 +160,17 @@ const Sound = (() => {
   // ตอนปล่อยตัวละครขึ้นฐาน: ลอยขึ้น แล้วลงกระแทกฐานที่ 1.1 วินาที
   S.char = (k, id) => { k.hiss('bandpass', 320, .05, .75, .2, { to: 1700, q: 1, a: .3 }); k.drum(1.08, .5, 66); if (CH[id]) CH[id](k); };
   // ฉากจบของแต่ละภารกิจ
+  // เรียงตามฉากใน Art.QUEST
   const END = [
     [(k, t) => { k.horn(116.5, t, .9, .22); k.bell(587.3, t + .5, .18); k.bell(587.3, t + 1.1, .16); k.hiss('lowpass', 700, t, 2, .2, { a: .6 }); }, (k, t) => { k.osc('sawtooth', 92, t, .4, .16, { to: 60 }); k.splash(t + .3, .6); k.splash(t + .9, .4); }],
     [(k, t) => { for (let i = 0; i < 8; i++) k.osc('triangle', i % 2 ? 150 : 190, t + i * .14, .05, .24); k.laugh(t + 1.1, 260, 3, .16); }, (k, t) => { [0, .12, .3, .42, .6].forEach(s => { k.hiss('bandpass', 1300, t + s, .06, .55, { q: 1.3 }); k.osc('square', 170 - s * 90, t + s, .07, .14); }); k.osc('sine', 300, t + .7, .7, .14, { to: 70 }); k.drum(t + 1.45, .8, 36); k.hiss('lowpass', 700, t + 1.45, .9, .5, { to: 110 }); }],
     [(k, t) => { for (let i = 0; i < 6; i++) k.hiss('bandpass', 900, t + i * .15, .08, .24, { to: 420, a: .03 }); k.drum(t + 1, .6, 70); k.bell(1046.5, t + 1.1, .16); }, (k, t) => { k.hiss('bandpass', 300, t, .5, .4, { to: 1700, a: .2 }); k.crackle(t + .3, 2, .36); }],
+    [(k, t) => { k.pad([293.7, 440, 587.3, 740], t, 2.2, .07, .5); k.sparkle(t + .3, 9, .1, 1174); }, (k, t) => { k.wind(t, 2, .34, 300); [587.3, 554.4, 493.9].forEach((f, i) => k.osc('sine', f, t + i * .4, .4, .13, { to: f * .9, wet: .7 })); k.whisper(t + .6, 6, .14); }],
+    [(k, t) => { for (let i = 0; i < 6; i++) k.clang(t + i * .13, .06); k.drum(t + .9, .7, 46); k.bell(587.3, t + 1, .14); }, (k, t) => { k.osc('square', 1800, t, .08, .08, { to: 900 }); k.clang(t + .35, .3); k.drum(t + .4, .8, 38); k.hiss('lowpass', 500, t + .6, 2, .45, { to: 1100, a: .4, wet: .4 }); k.splash(t + .8, .5); }],
+    [(k, t) => { [0, .95, 1.9].forEach(s => { k.bell(146.8, t + s, .42, 2.6); k.bell(293.7, t + s, .14, 2); }); k.hiss('bandpass', 1500, t + .2, .8, .12, { to: 3200, a: .1 }); }, (k, t) => { k.drum(t, .5, 60); k.osc('triangle', 150, t + .1, .3, .16, { to: 90 }); k.wind(t + .3, 2, .3, 260); }],
+    [(k, t) => { k.crackle(t, 1.8, .24); k.sparkle(t + .3, 7, .1, 988); k.hiss('lowpass', 260, t + .6, 1.4, .4, { a: .5, wet: .5 }); }, (k, t) => { [2093, 1864, 2349, 1976].forEach((f, i) => k.bell(f, t + i * .11, .07, .3)); [55, 58.3].forEach(f => k.osc('sawtooth', f, t + .7, 1.6, .24, { to: f * 1.7, a: .25, wet: .5 })); k.hiss('lowpass', 500, t + .9, 1.6, .6, { to: 2200, a: .3 }); k.crackle(t + .9, 1.8, .36); }],
     [(k, t) => { k.osc('sawtooth', 160, t, .3, .12, { to: 90 }); k.drum(t + .34, .66, 40); k.clang(t + .34, .3); k.laugh(t + 1, 240, 3, .16); }, (k, t) => { for (let i = 0; i < 12; i++) k.hiss('highpass', 2800, t + i * .1, .035, .24); k.osc('sawtooth', 58, t, 1.3, .15, { to: 84, a: .2 }); [1.2, 1.45, 1.7, 1.95].forEach(s => k.drum(t + s, .55, 52)); }],
+    [(k, t) => { k.hiss('highpass', 2400, t, .9, .18, { a: .1 }); [196, 293.7, 392].forEach(f => k.horn(f, t + .5, 1.3, .13)); k.bell(784, t + .6, .12); }, (k, t) => { k.crackle(t, 2.4, .36); k.drum(t + .5, .7, 40); [116.5, 123.5].forEach(f => k.horn(f, t + .7, 1.4, .18)); k.laugh(t + 1.1, 150, 4, .22); }],
     [(k, t) => { k.hiss('bandpass', 500, t, .7, .3, { to: 4800, a: .4, wet: .6 }); k.sparkle(t + .6, 8, .13, 1046); k.pad([261.6, 392, 659.3], t + .4, 2, .08, .3); }, (k, t) => { k.osc('sine', 330, t, 1.4, .24, { to: 70, wet: .4 }); k.splash(t + .5, .5); k.pad([110, 116.5], t + .4, 1.8, .1, .5); }],
   ];
   // พลังของตัวเอง ใช้เฉพาะโหมดซ้อมคนเดียว

@@ -5,14 +5,14 @@ const E = require('../public/engine.js'), { play } = require('./sim.js');
 if (!isMainThread) {
   const { mode, jobs } = workerData, out = [];
   for (const [n, count, hard] of jobs) for (let g = 0; g < count; g++) {
-    const G = play(n, { ...E.recommend(n), hard, free: mode === 'measure' });
+    const G = play(n, { ...E.recommend(n), len: Number(process.env.LEN) || 10, hard, free: mode === 'measure' });
     out.push([n, hard ? 1 : 0, G.win === 'good' ? 1 : 0, G.roles.map(r => E.ALL.indexOf(r)), G.why]);
   }
   parentPort.postMessage(out);
 } else {
-  const mode = process.argv[2] || 'check', N = Number(process.argv[3]) || 1000, hardToo = process.argv[4] === 'hard';
+  const len = Number(process.env.LEN) || 10, mode = process.argv[2] || 'check', N = Number(process.argv[3]) || 1000, hardToo = process.argv[4] === 'hard';
   const cpus = require('os').cpus().length, cfg = [];
-  for (let n = 5; n <= E.MAX; n++) { cfg.push([n, Math.ceil(N / cpus), false]); if (hardToo && n >= 11) cfg.push([n, Math.ceil(N / cpus), true]); }
+  for (let n = Number(process.env.FROM) || 5; n <= (Number(process.env.TO) || E.MAX); n++) { cfg.push([n, Math.ceil(N / cpus), false]); if (hardToo && n >= 11) cfg.push([n, Math.ceil(N / cpus), true]); }
   Promise.all(Array.from({ length: cpus }, () => new Promise((ok, no) => { const w = new Worker(__filename, { workerData: { mode, jobs: cfg } }); w.on('message', ok); w.on('error', no); }))).then(r => {
     const all = r.flat();
     const group = (f, key) => all.filter(f).reduce((m, x) => { for (const k of key(x)) { (m[k] ||= [0, 0]); m[k][0] += x[2]; m[k][1]++; } return m; }, {});
