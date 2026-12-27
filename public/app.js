@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.0.3';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.1';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,8 +93,8 @@
   function stock(p) {
     const k = p && S.mode + S.code + p.R + p.o.road; if (!p || S.mode === 'demo' || k === stocked || !wantVoice()) return; stocked = k;
     const q = p.o.road ? 'quest' : 'questc', n = LEN(p), a = sceneAt(p.R, n), b = p.R + 1 < n ? sceneAt(p.R + 1, n) : -1;
-    const l = p.R ? [] : ['d' + a, 'c-reveal', 'c-power', 'c-propose', 'c-vote', 'pass', 'deny', 'c-' + q, 'ok', 'bad', 'c-result', ...(p.o.road ? ['chest', 'c-gift', 'c-shop'] : []), 'power', 'propose', 'vote', q];
-    if (b >= 0) l.push('d' + b, `l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.road) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
+    const l = p.R ? [] : ['d' + a, 'c-reveal', 'c-power', 'c-propose', 'c-vote', 'pass', 'deny', 'c-' + q, 'ok', 'bad', 'c-result', ...(p.o.road ? ['chest', 'c-gift'] : []), ...(p.o.deep ? ['c-shop'] : []), 'power', 'propose', 'vote', q];
+    if (b >= 0) l.push('d' + b, `l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.deep) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
     l.filter(Voice.has).reduce((w, x) => w.then(() => Sound.raw(Voice.url(x)).catch(() => {})), Promise.resolve());
   }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
@@ -226,12 +226,14 @@
     }
   }
   function speech(seat, i) {
-    const el = $('s' + seat), t = el && el.closest('.tbl');
-    if (!t || !SAY[i]) return;
-    const b = document.createElement('div');
-    b.className = 'say'; b.textContent = SAY[i];
-    b.style.left = `clamp(70px,${el.style.left},calc(100% - 70px))`; b.style.top = `calc(${el.style.top} - 8cqw)`;
-    $('says').append(b); setTimeout(() => b.remove(), 3300); sfx('say');
+    const p = view()?.p, who = p?.P[seat], w = SAY[i]; if (!who || !w) return;
+    // สติกเกอร์: จิบิของคนพูดเด้งขึ้นที่นั่งตัวเอง ถ้าโต๊ะไม่อยู่บนจอ (ฉากภารกิจ แมพ หน้าซ้อน) ให้เด้งที่มุมจอพร้อมชื่อ
+    const el = $('s' + seat), t = !last.ov && el && el.closest('.tbl'), b = document.createElement('div'), c = document.createElement('canvas'), q = document.createElement('span');
+    document.querySelectorAll(`.stk[data-s="${seat}"]`).forEach(x => x.remove());
+    b.className = 'stk' + (t ? '' : ' pop'); b.dataset.s = seat; c.width = c.height = 280; q.textContent = w[0]; b.append(c, q);
+    if (t) { b.style.left = `clamp(62px,${el.style.left},calc(100% - 62px))`; b.style.top = `max(70px,${el.style.top})`; $('says').append(b); }
+    else { const n = document.createElement('b'); n.textContent = who.n; q.prepend(n); let z = $('pops'); if (!z) { z = document.createElement('div'); z.id = 'pops'; document.body.append(z); } z.append(b); while (z.children.length > 3) z.firstChild.remove(); }
+    Trek.sticker(c, seat, w[1], Live.calm() ? 0 : 3); setTimeout(() => b.remove(), 3500); sfx('say', i);
   }
 
   // ปรับ DOM เฉพาะส่วนที่เปลี่ยน เพื่อให้แอนิเมชันเล่นต่อเนื่อง
@@ -265,21 +267,21 @@
     const ids = howIds(len), now = U.how && U.how.l[U.how.i], b = k => `<button class="say1" data-a="how" data-v="${k}" aria-label="${now === k ? 'หยุดฟัง' : 'ฟังข้อนี้'}" aria-pressed="${now === k}">${icon(now === k ? 'no' : 'spk')}</button>`; let i = 0;
     return rulesText(len).replace('<ol>', `<button class="btn alt hwb" data-a="how" data-v="all${len}">${icon(U.how?.l.length > 1 ? 'no' : 'spk')}${U.how?.l.length > 1 ? 'หยุดฟัง' : 'ฟังวิธีเล่นทั้งหมด'}</button><ol>`).replace(/<li><b>|<p class="note"><b>พลังตัวละคร/g, t => { const k = ids[t[1] === 'l' ? i++ : ids.length - 1]; return t[1] === 'l' ? `<li data-k="${k}" class="${now === k ? 'rdn' : ''}">${b(k)}<b>` : `<p class="note rdp ${now === k ? 'rdn' : ''}">${b(k)}<b>พลังตัวละคร`; });
   };
-  const rulesText = len => `<div class="rules"><ol><li><b>รับบทบาทลับ</b> ฝ่ายดีคือคนส่วนใหญ่ ฝ่ายร้ายซ่อนตัวอยู่และรู้จักกันเอง</li><li><b>เลือกทีมและโหวต</b> ผู้นำเลือกคนไปทำภารกิจ แล้วทุกคนโหวตพร้อมกัน ต้องได้เสียงเกินครึ่ง ถ้าไม่ผ่านให้คนถัดไปเป็นผู้นำ ถ้าไม่ผ่าน 5 ครั้งติด ฝ่ายร้ายชนะ</li><li><b>ทำภารกิจ</b> คนในทีมส่งการ์ดลับ ฝ่ายดีส่งได้แค่สำเร็จ ฝ่ายร้ายเลือกล้มเหลวได้ มีการ์ดล้มเหลวใบเดียวภารกิจก็ล้ม ตอนเปิดผล การ์ดสำเร็จ 1 ใบคือทีมโจมตีเจ้าถิ่น 1 ครั้ง การ์ดล้มเหลวคือเจ้าถิ่นสวนกลับ ลำดับคนโจมตีสุ่มเสมอ ไม่บอกใบ้ว่าใครใส่การ์ดอะไร</li><li><b>การ์ดกลางทาง</b> เมื่อดาบจมน้ำ ของวิเศษเก่าแก่ก็ตื่นขึ้นตามเส้นทาง ระหว่างทีมทำภารกิจ คนที่ไม่ได้ไปแอบวางการ์ดได้คนละ 1 ใบ เกมสับรวมกันแล้วสุ่มเปิด 1 ใบ (โต๊ะ 10 คนขึ้นไป 2 ใบ 20 คนขึ้นไป 3 ใบ) ไม่มีใครรู้ว่าใครวาง ระวังหลุมพราง เพราะทีมที่ไม่มีคนทรยศก็ล้มได้ เริ่มเกมได้ ${E.HAND[0]} ใบ จั่วเพิ่มภารกิจละ 1 ใบ ถือได้ไม่เกิน ${E.HAND[1]} ใบ</li><li><b>ร้านค้ากลางคืน</b> พ่อค้าแดนภูตเปิดร้านก่อนภารกิจที่ ${len > 5 ? '2, 6, 8 และ 10' : '2 และ 4'} มีของ 3 ใบ จ่ายด้วยการ์ดในมือ 2–5 ใบตามความแรง ทุกคนยื่นราคาลับพร้อมกัน ใครจ่ายมากกว่าได้ไป คนแพ้ได้การ์ดคืน สมบัติมีค่าเท่า 2 ใบ</li>${len > 5 ? `<li><b>ดินแดนสัตว์เทพ</b> ก่อนภารกิจที่ 4 (ป่าหมอก) และ 7 (ถ้ำมังกร) ทุกคนยื่นการ์ดแย่งสิทธิ์เข้าได้ คนยื่นมากสุดได้ไปแน่นอน ในรังอาจมีไข่สัตว์เทพ ไข่จะฟักเองก่อนภารกิจถัดไป ถ้าพาลูกสัตว์เข้าดินแดนสัตว์เทพอีกครั้ง จะกลายเป็นร่างเทพที่สั่งผลภารกิจได้</li>` : ''}<li><b>หีบสมบัติ</b> ภารกิจสำเร็จเมื่อไร ทีมจะพบหีบของกษัตริย์องค์ก่อน คำสาบานโต๊ะกลมห้ามเก็บไว้เอง ผู้นำรอบนั้นจึงต้องมอบให้คนอื่น 1 คน (โต๊ะ 16 คนขึ้นไป 2 คน) สมบัติวางกลางทางได้เหมือนการ์ดอื่น แต่เปิดเสมอและผนึกไม่ได้</li><li><b>ตัดสิน</b> เล่นสูงสุด ${len} ภารกิจ รู้ผลเมื่อไรจบเลย ล้มครบ ${E.WIN[len][1]} ฝ่ายร้ายชนะ ถ้าสำเร็จครบ ${E.WIN[len][0]} มือสังหารได้ทายตัวเมอร์ลิน 1 ครั้ง ทายผิดฝ่ายดีชนะ ทายถูกฝ่ายร้ายพลิกกลับมาชนะ</li></ol><details class="rds"><summary>การ์ดกลางทาง ${len > 5 ? 11 : 10} แบบ สมบัติ 4 ชิ้น${len > 5 ? ' และสัตว์เทพ' : ''}</summary><div class="hand">${[...Road.KEYS.filter(k => len > 5 || k !== 'snare'), ...(len > 5 ? ['egg0', 'cub0', 'cub1', 'cub2', 'god0', 'god1', 'god2'] : [])].map(k => Road.row(k)).join('')}</div></details>
+  const rulesText = len => `<div class="rules"><ol><li><b>รับบทบาทลับ</b> ฝ่ายดีคือคนส่วนใหญ่ ฝ่ายร้ายซ่อนตัวอยู่และรู้จักกันเอง</li><li><b>เลือกทีมและโหวต</b> ผู้นำเลือกคนไปทำภารกิจ แล้วทุกคนโหวตพร้อมกัน ต้องได้เสียงเกินครึ่ง ถ้าไม่ผ่านให้คนถัดไปเป็นผู้นำ ถ้าไม่ผ่าน 5 ครั้งติด ฝ่ายร้ายชนะ</li><li><b>ทำภารกิจ</b> คนในทีมส่งการ์ดลับ ฝ่ายดีส่งได้แค่สำเร็จ ฝ่ายร้ายเลือกล้มเหลวได้ มีการ์ดล้มเหลวใบเดียวภารกิจก็ล้ม ตอนเปิดผล การ์ดสำเร็จ 1 ใบคือทีมโจมตีเจ้าถิ่น 1 ครั้ง การ์ดล้มเหลวคือเจ้าถิ่นสวนกลับ ลำดับคนโจมตีสุ่มเสมอ ไม่บอกใบ้ว่าใครใส่การ์ดอะไร</li><li><b>การ์ดกลางทาง</b> เมื่อดาบจมน้ำ ของวิเศษเก่าแก่ก็ตื่นขึ้นตามเส้นทาง ระหว่างทีมทำภารกิจ คนที่ไม่ได้ไปแอบวางการ์ดได้คนละ 1 ใบ เกมสับรวมกันแล้วสุ่มเปิด 1 ใบ (โต๊ะ 10 คนขึ้นไป 2 ใบ 20 คนขึ้นไป 3 ใบ) ไม่มีใครรู้ว่าใครวาง ระวังหลุมพราง เพราะทีมที่ไม่มีคนทรยศก็ล้มได้ เริ่มเกมได้ ${E.HAND[0]} ใบ จั่วเพิ่มภารกิจละ 1 ใบ ถือได้ไม่เกิน ${E.HAND[1]} ใบ ระดับง่ายมีการ์ดพื้นฐาน 5 แบบ ระดับสูงขึ้นมีการ์ดหลากหลายขึ้น</li><li><b>ร้านค้ากลางคืน</b> (ระดับยากมาก) พ่อค้าแดนภูตเปิดร้านก่อนภารกิจที่ ${len > 5 ? '2, 6, 8 และ 10' : '2 และ 4'} มีของ 3 ใบ จ่ายด้วยการ์ดในมือ 2–5 ใบตามความแรง ทุกคนยื่นราคาลับพร้อมกัน ใครจ่ายมากกว่าได้ไป คนแพ้ได้การ์ดคืน สมบัติมีค่าเท่า 2 ใบ</li>${len > 5 ? `<li><b>ดินแดนสัตว์เทพ</b> (ระดับยากมาก) ก่อนภารกิจที่ 4 (ป่าหมอก) และ 7 (ถ้ำมังกร) ทุกคนยื่นการ์ดแย่งสิทธิ์เข้าได้ คนยื่นมากสุดได้ไปแน่นอน ในรังอาจมีไข่สัตว์เทพ ไข่จะฟักเองก่อนภารกิจถัดไป ถ้าพาลูกสัตว์เข้าดินแดนสัตว์เทพอีกครั้ง จะกลายเป็นร่างเทพที่สั่งผลภารกิจได้</li>` : ''}<li><b>หีบสมบัติ</b> ภารกิจสำเร็จเมื่อไร ทีมจะพบหีบของกษัตริย์องค์ก่อน คำสาบานโต๊ะกลมห้ามเก็บไว้เอง ผู้นำรอบนั้นจึงต้องมอบให้คนอื่น 1 คน (โต๊ะ 16 คนขึ้นไป 2 คน) สมบัติวางกลางทางได้เหมือนการ์ดอื่น แต่เปิดเสมอและผนึกไม่ได้</li><li><b>ตัดสิน</b> เล่นสูงสุด ${len} ภารกิจ รู้ผลเมื่อไรจบเลย ล้มครบ ${E.WIN[len][1]} ฝ่ายร้ายชนะ ถ้าสำเร็จครบ ${E.WIN[len][0]} มือสังหารได้ทายตัวเมอร์ลิน 1 ครั้ง ทายผิดฝ่ายดีชนะ ทายถูกฝ่ายร้ายพลิกกลับมาชนะ</li></ol><details class="rds"><summary>การ์ดกลางทาง ${len > 5 ? 11 : 10} แบบ สมบัติ 4 ชิ้น${len > 5 ? ' และสัตว์เทพ' : ''}</summary><div class="hand">${[...Road.KEYS.filter(k => len > 5 || k !== 'snare'), ...(len > 5 ? ['egg0', 'cub0', 'cub1', 'cub2', 'god0', 'god1', 'god2'] : [])].map(k => Road.row(k)).join('')}</div></details>
 <div>${len > 5 ? '<p class="note">จำนวนคนที่ไปในภารกิจที่ 1–10</p>' : ''}${sizeTable(5, 15, len)}<p class="note" style="margin-top:8px">* ภารกิจที่ ${and(E.hard(7, len))} ของโต๊ะ 7 คนขึ้นไป ต้องมีการ์ดล้มเหลว 2 ใบจึงล้ม</p><details><summary>โต๊ะใหญ่ 16–${E.MAX} คน</summary>${sizeTable(16, E.MAX, len)}<p class="note" style="margin-top:8px">ทุกภารกิจต้องมีการ์ดล้มเหลว 2 ใบจึงล้ม * ภารกิจที่ ${and(E.hard(16, len))} ต้องมี 3 ใบ และอาจมีอัศวินโต๊ะกลมหลายคน</p></details><p class="note" style="margin-top:8px">${len > 5 ? 'เกม 10 รอบและโต๊ะ 11 คนขึ้นไปเป็นส่วนขยายของเกมนี้ อยากจบเร็ว เลือกเกมสั้น 5 รอบได้ตอนตั้งค่า' : 'โต๊ะ 11 คนขึ้นไปเป็นส่วนขยายของเกมนี้'}</p></div><p class="note"><b>พลังตัวละคร</b> พลังติดตัวทำงานเอง ส่วนพลังที่ใช้ได้ 1 ครั้ง เกมจะถามให้เองเมื่อถึงจังหวะ เลือกใช้หรือยังไม่ใช้ก็ได้ ถ้ายังไม่ใช้ เปิดจากปุ่ม “พลังของฉัน” ภายหลังได้</p><p class="note"><b>หลุดจากเกม</b> เกมต่อกลับให้เอง ที่นั่งและบทบาทอยู่ครบ ถ้าเปลี่ยนเครื่องให้ใส่รหัสห้องเดิมแล้วเลือกชื่อตัวเอง</p><p class="note"><b>กระจกแห่งทะเลสาบ</b> (โหมดคลาสสิก 7 คนขึ้นไป เลือกเปิดได้) หลังภารกิจที่ ${E.MIRROR[len].map(r => r + 1).join(', ').replace(/, (\d+)$/, ' และ $1')} ผู้ถือกระจกส่องดูฝ่ายของผู้เล่น 1 คน แล้วกระจกจะย้ายไปอยู่กับคนนั้น</p></div>`;
 
   // ห้องล่าสุดของเครื่องนี้ ถ้าออกจากหน้าไปโดยไม่ได้กดออก จะกลับเข้าได้ทันที
   const back = () => { const r = load('room'); return r && r.at && Date.now() - r.at < 3 * 3600e3 ? r : null; };
   const home = () => `<main><section class="hero">${live('arthur,merlin,mordred')}<div class="ttl"><h1><span>Oaths</span> <span>Before Dawn</span></h1><p>เกมจับคนทรยศสำหรับ 5–30 คน นั่งล้อมวง แล้วใช้มือถือคนละเครื่อง</p></div>
-<div class="go">${back() ? `<button class="btn" id="b-back2" data-a="back">กลับเข้าห้อง ${esc(back().code)}</button>` : ''}<button class="btn ${back() ? 'alt' : ''}" id="b-new" data-a="new">สร้างห้อง</button><button class="btn alt" id="b-join" data-a="join">เข้าห้องด้วยรหัส</button><button class="btn alt" id="b-solo" data-a="solo">ซ้อมกับบอท</button><button class="link" id="b-demo0" data-a="demo">ดูตัวอย่างการเล่น</button><button class="link" id="b-tale0" data-a="tale">เรื่องราว</button></div></section>
+<div class="go">${back() ? `<button class="btn" id="b-back2" data-a="back">กลับเข้าห้อง ${esc(back().code)}</button>` : ''}<button class="btn ${back() ? 'alt' : ''}" id="b-new" data-a="new">สร้างห้อง</button><div class="hcode"><input type="text" id="hcode" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="รหัสห้อง 4 ตัว" placeholder="รหัสห้อง 4 ตัว" value="${esc(U.code || '')}"><button class="btn" id="b-join" data-a="joinh" ${U.busy ? 'disabled' : ''}>เข้าห้อง</button></div><button class="btn alt" id="b-solo" data-a="solo">ซ้อมกับบอท</button><button class="link" id="b-demo0" data-a="demo">ดูตัวอย่างการเล่น</button><button class="link" id="b-tale0" data-a="tale">เรื่องราว</button></div></section>
 <section class="band tour"><button id="b-demo" data-a="demo"><span class="mini-ph" aria-hidden="true">${figure('nimue')}<i></i><i></i><i></i></span><span><b>ดูตัวอย่างการเล่น</b>สาธิตทีละขั้น มีเสียงอธิบาย ราว 2 นาที</span></button><button id="b-tale" data-a="tale"><span class="mini-st" aria-hidden="true">${['morgana', 'arthur', 'mordred'].map(r => figure(r)).join('')}</span><span><b>เรื่องราวก่อนคืนนี้</b>ดาบ บัลลังก์ และคนที่เคยทรยศกัน</span></button></section>
 <section class="band"><h2>25 ตัวละคร สุ่มใหม่ทุกเกม</h2>${[['ฝ่ายดี', E.GOOD], ['ฝ่ายร้าย', E.BAD]].map(([t, l]) => `<h3 class="${l === E.GOOD ? 'good' : 'evil'}">${t}</h3><div class="cast">${l.map(r => `<article><button class="peek" id="c-${r}" data-a="show" data-v="${r}" aria-label="ดู ${ROLE[r].n} เคลื่อนไหว">${figure(r)}</button><h3>${ROLE[r].n}</h3><p><b class="pn">${ROLE[r].pw[0]}</b>${ROLE[r].pw[1]}</p></article>`).join('')}</div>`).join('')}</section>
 <section class="band dark"><h2>วิธีเล่น</h2><div class="seg rl" role="group" aria-label="จำนวนรอบ">${[10, 5].map(l => `<button id="rl${l}" data-a="rl" data-v="${l}" aria-pressed="${(U.rl || 10) === l}">${l > 5 ? 'เล่น 10 รอบ' : 'เกมสั้น 5 รอบ'}</button>`).join('')}</div>${rules(U.rl || 10)}<p class="ver">เวอร์ชัน ${VERSION}</p></section></main>`;
 
   // ---------- ตั้งค่าเกม ----------
   // ระดับความยาก 4 ระดับ: [ระดับ, ชื่อแบบ, สิ่งที่เพิ่มเข้ามา] กติกาของแต่ละระดับอยู่ที่ E.LEVEL
-  const DIF = [['ง่าย', 'คลาสสิก', 'บทบาทดั้งเดิม เหมาะกับเล่นครั้งแรก'], ['ปานกลาง', 'พลังตัวละคร', '25 ตัวละคร ทุกตัวมีพลัง'], ['ยาก', 'พลังและการ์ด', 'เพิ่มกับดัก เวท และหีบสมบัติ'], ['ยากมาก', 'เต็มระบบ', 'เพิ่มร้านประมูลและสัตว์เทพ']];
-  const LFACE = [() => figure('knight'), () => figure('nimue'), () => `<span class="ic lg emo">${Road.pic('pit')}</span>`, () => `<span class="ic lg emo">${Road.pic('god0')}</span>`];
+  const DIF = [['ง่าย', 'คลาสสิก', 'บทบาทดั้งเดิม การ์ดพื้นฐาน 5 แบบ สมบัติ 2 แบบ'], ['ปานกลาง', 'พลังตัวละคร', '25 ตัวละครมีพลัง การ์ด 8 แบบ สมบัติ 3 แบบ'], ['ยาก', 'การ์ดครบมือ', 'การ์ด 10 แบบ สมบัติ 4 แบบ'], ['ยากมาก', 'เต็มระบบ', 'เพิ่มร้านประมูลและสัตว์เทพ']];
+  const LFACE = [() => figure('knight'), () => figure('nimue'), () => `<span class="ic lg emo">${Road.pic('seal')}</span>`, () => `<span class="ic lg emo">${Road.pic('god0')}</span>`];
   const lvStar = k => `<i class="lvs" aria-label="${k + 1} จาก 4 ดาว">${'★'.repeat(k + 1)}<s>${'★'.repeat(3 - k)}</s></i>`;
   // จำระดับและจำนวนรอบที่เลือกล่าสุดไว้ใช้กับห้องถัดไป
   const pref = () => ({ ...E.START, ...(load('pref') || {}) }), keepPref = o => save('pref', { lv: E.level(o), len: o.len });
@@ -297,7 +299,7 @@ ${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยาก�
   }
   const top = t => `<div class="page"><button class="link" id="b-home" data-a="home">‹ หน้าแรก</button><h1>${t}</h1>`;
   // เลือกเพศของจิบิก่อนเริ่มเกม แล้วระบบสุ่มอาชีพให้จากเพศนั้น (ไม่เกี่ยวกับบทบาทลับ)
-  const sexField = () => `<div class="sex" role="group" aria-label="จิบิของคุณ"><span>จิบิของคุณ<small>สุ่มอาชีพให้ใหม่ทุกเกม ไม่เกี่ยวกับบทบาทลับ</small></span>${[['m', 'ชาย', 'อัศวิน กวี ช่างดาบ จอมเวท'], ['f', 'หญิง', 'อัศวิน นักธนู นักบวช จอมเวท']].map(([k, t, d]) => `<button id="sx-${k}" data-a="sex" data-v="${k}" aria-pressed="${S.g === k}"><img src="${Trek.src(`map/${k === 'm' ? 'boys' : 'girls'}.webp`)}" alt=""><b>${t}</b><small>${d}</small></button>`).join('')}<button id="sx-r" class="any" data-a="sex" data-v="" aria-pressed="${!S.g}">สุ่มเพศให้ด้วย</button></div>`;
+  const sexField = () => `<div class="sex" role="group" aria-label="จิบิของคุณ"><span>จิบิของคุณ<small>สุ่มอาชีพให้ใหม่ทุกเกม ไม่เกี่ยวกับบทบาทลับ</small></span>${[['m', 'ชาย', `สุ่มจาก ${E.SUITS[0]} แบบ`], ['f', 'หญิง', `สุ่มจาก ${E.SUITS[1]} แบบ`]].map(([k, t, d]) => `<button id="sx-${k}" data-a="sex" data-v="${k}" aria-pressed="${S.g === k}"><img src="${Trek.src(`map/${k === 'm' ? 'boys' : 'girls'}.webp`)}" alt=""><b>${t}</b><small>${d}</small></button>`).join('')}<button id="sx-r" class="any" data-a="sex" data-v="" aria-pressed="${!S.g}">สุ่มเพศให้ด้วย</button></div>`;
   const nameField = `<label class="f" for="name">ชื่อของคุณ<input type="text" id="name" maxlength="12" autocomplete="off" placeholder="ไม่เกิน 12 ตัวอักษร" value="${esc(S.name)}"></label>`;
 
   const solo = () => `${top('ซ้อมกับบอท')}<p>เล่นคนเดียวได้เลย บอทนั่งเต็มโต๊ะที่เหลือ</p><div class="sheet">${sexField()}<div class="count"><span>จำนวนผู้เล่นรวมคุณ</span><span style="display:flex;align-items:center;gap:6px"><button class="sq" id="n-" data-a="n" data-v="-1" aria-label="ลดจำนวน" ${S.n <= E.MIN ? 'disabled' : ''}>−</button><b>${S.n}</b><button class="sq" id="n+" data-a="n" data-v="1" aria-label="เพิ่มจำนวน" ${S.n >= E.MAX ? 'disabled' : ''}>+</button></span></div><div class="quick">${[5, 7, 10, 15, 20, 30].map(k => `<button id="nq${k}" data-a="nset" data-v="${k}" aria-pressed="${S.n === k}">${k}</button>`).join('')}</div><h2>ระดับความยาก</h2>${levels(S.o, true)}${options(S.n, { ...S.o, story: S.story }, true)}<div class="opts">${soundOpt()}</div><button class="btn wide" id="b-go" data-a="go">เริ่มเกม</button></div></div>`;
@@ -407,7 +409,7 @@ ${p.P.map((x, i) => {
   const calmMap = team => `<div class="wmap">${tkBox('wallhome', { mode: 'map', r: 'lake', end: 1, team })}</div>`;
   const wallHome = () => `<main class="wall hall"><div class="wl">${calmMap([])}</div><div class="wr"><div class="wh"><h1>Oaths Before Dawn</h1><p>จอกลางของวง ไม่มีข้อมูลลับของใคร</p></div><div class="sheet"><h2>เปิดห้องใหม่บนจอนี้</h2><p>จอจะขึ้น QR ให้ทุกคนสแกนเข้ามาเล่นด้วยมือถือ</p><button class="btn wide" id="b-c2" data-a="createtv" ${U.busy ? 'disabled' : ''}>เปิดห้อง</button></div><div class="sheet"><h2>ต่อกับห้องที่มีอยู่แล้ว</h2><label class="f" for="code">รหัสห้อง 4 ตัว<input type="text" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(U.code || '')}"></label><button class="btn alt wide" id="b-j2" data-a="entertv" ${U.busy ? 'disabled' : ''}>ต่อจอกลาง</button></div><a class="link" href="./">ไปหน้าเล่นปกติ</a></div></main>`;
   function wallLobby(v) {
-    const P = v.lobby.P, n = P.length, few = n < E.MIN, F = [0, 1, 2, 3, 4], look = P.map((x, i) => (x.g === 'm' ? F[(i * 3 + 1) % 5] : x.g === 'f' ? 5 + F[(i * 3) % 5] : (i * 7 + 3) % 10));
+    const P = v.lobby.P, n = P.length, few = n < E.MIN, [M, F] = E.SUITS, look = P.map((x, i) => (x.g === 'm' ? (i * 5 + 1) % M : x.g === 'f' ? M + (i * 5) % F : (i * 7 + 3) % (M + F)));
     Trek.dress(look);
     return `${netBar()}<header class="bar wb"><b>Oaths Before Dawn</b><p class="tally"></p>${sndBtn()}${fullBtn()}<button id="h-out" data-a="ask">ออก</button></header><main class="wall hall"><div class="wl">${calmMap(P.map((x, i) => ({ i, n: x.n })))}</div><div class="wr"><div class="sheet invite wq"><div class="qr" data-k="${esc(roomUrl())}">${qr()}</div><div><span>สแกนเพื่อเข้าเล่น รหัสห้อง</span><b>${esc(S.code)}</b><p>หรือเปิด <strong>${esc((N.url || location.origin).replace(/^https?:\/\//, ''))}</strong> แล้วใส่รหัส${N.url ? ' (ทุกเครื่องต้องอยู่ใน Wi-Fi เดียวกัน)' : ''}</p></div></div>
 <div class="sheet"><h2>ผู้เล่น ${n} จาก ${E.MAX}</h2><p>ระดับ <b>${DIF[E.level(v.lobby.o)][0]}</b> ${lvStar(E.level(v.lobby.o))} เล่น ${v.lobby.o.len} รอบ</p>${n ? `<ol class="wp">${P.map((x, i) => `<li data-k="${esc(x.n)}">${shield(i)}<span>${esc(x.n)}</span></li>`).join('')}</ol>` : '<p>รอคนแรกสแกนเข้ามา</p>'}${v.host ? `<div class="row2"><button class="btn alt" id="b-bot" data-a="bot" data-v="1" ${n >= E.MAX ? 'disabled' : ''}>เพิ่มบอท</button><button class="btn" id="b-start" data-a="start" ${few ? 'disabled' : ''}>${few ? `รออีก ${E.MIN - n} คน` : 'เริ่มเกม'}</button></div><p>${v.hostSeat >= 0 ? `<b>${esc(P[v.hostSeat].n)}</b> ตั้งค่าและเริ่มเกมจากมือถือได้เลย` : 'คนแรกที่เข้ามาจะตั้งค่าและเริ่มเกมจากมือถือได้'}</p>` : '<p><b>รอหัวห้องเริ่มเกม</b></p>'}</div><button class="btn alt wide lrn" id="b-lrn" data-a="rules">${icon('spk')}เปิดเสียงสอนเล่นให้ทุกคนฟัง</button><div class="sheet"><h2>ระดับความยาก</h2>${levels(v.lobby.o, v.host)}${v.host && !few ? (U.tvo ? options(n, v.lobby.o, true) : '<button class="link" id="b-tvo" data-a="tvopt">ตั้งค่าเพิ่ม</button>') : ''}</div></div></main>`;
@@ -488,7 +490,7 @@ ${p.P.map((x, i) => {
 
   const sndBtn = () => wantSound() && !Sound.ready() ? `<button id="h-snd" class="snd sndz" data-a="sndon" aria-label="แตะเปิดเสียง">${icon('mute')}<span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงเครื่องนี้' : 'เปิดเสียงเครื่องนี้'}">${icon(wantSound() ? 'spk' : 'mute')}</button>`;
   const game = v => big(v) ? wall(v) : `${netBar()}<header class="bar"><b>${v.code ? '<span class="w">ห้อง </span>' + esc(v.code) : 'ซ้อม'}</b>${sndBtn()}${v.me >= 0 ? `<button id="h-role" class="${S.mode === 'solo' && v.pv?.pw === '' ? 'dot' : ''}" data-a="role">บทบาท</button>` : '<button id="h-map" data-a="atlas">แมพ</button>'}<button id="h-log" class="logbtn" data-a="log">บันทึก</button><button id="h-rules" data-a="rules">คู่มือ</button><button id="h-out" data-a="ask">ออก</button></header>
-<main class="game">${v.p.ph === 'quest' && S.mode !== 'demo' ? stage(v) : table(v)}<div class="side">${v.me >= 0 && !['story', 'reveal', 'over'].includes(v.p.ph) ? `<div class="talk" aria-label="พูดบนโต๊ะ">${v.p.o.classic ? '' : '<button id="t-pow" class="mine" data-a="pow">พลังของฉัน</button>'}${v.pv?.hand ? '<button id="t-hand" class="mine" data-a="mine">การ์ดของฉัน</button>' : ''}<button id="t-map" class="mine" data-a="atlas">แมพ</button>${SAY.map((s, i) => `<button id="t${i}" data-a="say" data-v="${i}">${s}</button>`).join('')}</div>` : ''}${panel(v)}${log(v.p)}</div></main>`;
+<main class="game">${v.p.ph === 'quest' && S.mode !== 'demo' ? stage(v) : table(v)}<div class="side">${v.me >= 0 && !['story', 'reveal', 'over'].includes(v.p.ph) ? `<div class="talk" aria-label="พูดบนโต๊ะ"><button id="t-stk" class="stkb" data-a="stk" aria-haspopup="dialog" aria-label="พูดด้วยสติกเกอร์">${face(v.me)}<i class="sh1">พูด</i><i class="sh2">สติกเกอร์</i></button>${v.p.o.classic ? '' : '<button id="t-pow" class="mine" data-a="pow">พลังของฉัน</button>'}${v.pv?.hand ? '<button id="t-hand" class="mine" data-a="mine">การ์ดของฉัน</button>' : ''}<button id="t-map" class="mine" data-a="atlas">แมพ</button></div>` : ''}${panel(v)}${log(v.p)}</div></main>`;
 
   // ---------- ชั้นซ้อน ----------
   const typed = s => [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(s)].map((c, i) => `<span style="animation-delay:${(1.1 + i * .035).toFixed(2)}s">${esc(c.segment)}</span>`).join('');
@@ -610,12 +612,12 @@ ${p.P.map((x, i) => {
     U.q = p.q; U.sel = p.ph === 'propose' && p.L === v.me ? [...(p.must || [])] : []; U.pick = null; U.tg = []; U.seen = { ph: p.ph, R: p.R, V: p.V };
     if (['result', 'over', 'stab'].includes(p.ph)) { U.cut = null; U.line = []; }
     if (['story', 'reveal'].includes(p.ph)) { U.cut = null; U.line = []; U.news = 0; U.open = false; if (['role', 'pow', 'draw', 'shop', 'mine'].includes(U.ov)) U.ov = null; }
-    U.arm = 0; clearTimeout(stT); if (U.st >= 0) { U.reel = null; Sound.hush(); } U.st = -1; if (p.q <= 1) U.said = {};
+    U.arm = 0; clearTimeout(stT); if (U.st >= 0) { U.reel = null; Sound.hush(); } U.st = -1; if (p.q <= 1) { U.said = {}; U.drewR = -1; }
     U.hint = { reveal: 'reveal', power: p.shop && !p.shop.sold ? 'shop' : p.gate && !p.gate.run ? 'land' : 'power', propose: p.V >= 4 ? 'last' : 'propose', vote: 'vote', voted: p.ok ? 'pass' : 'deny', quest: p.o.road && p.T.length < p.P.length ? 'quest' : 'questc', result: 'result', gift: 'gift', stab: 'aim' }[p.ph];
     if (p.q > 1 || p.res.length) U.film = null;
     const film = p.q === 1 && ['story', 'reveal'].includes(p.ph) && !p.D.includes(v.me) && filmStart(p);
     if (p.ph === 'story' && !p.D.includes(v.me) && !film) tale(0);
-    if (['draw', 'shop'].includes(U.ov)) { U.ov = null; U.open = false; }
+    if (U.ov === 'shop' || U.ov === 'draw' && !(p.o.classic && p.ph === 'vote')) { U.ov = null; U.open = false; }
     if (p.ph === 'propose' && was?.ph === 'power' && p.shop?.sold) toast(p.shop.sold.some(x => x) ? `ร้านค้าขาย ${p.shop.c.filter((_, i) => p.shop.sold[i]).map(k => Road.INFO[k][0]).join(' และ ')} ไปแล้ว ดูผลที่ “การ์ดของฉัน”` : 'ร้านค้าปิดแล้ว ไม่มีใครซื้ออะไร');
     if (U.ov === 'pow' && !U.res) { U.ov = null; U.open = false; if (p.ph === 'propose' && was?.ph === 'power') toast('หมดเวลา รอบนี้ยังไม่ใช้พลัง'); }
     if (p.ph === 'power') U.ask = p.q; // เปิดการ์ดให้เองหลังฉากเปิดภารกิจจบ
@@ -681,6 +683,7 @@ ${p.P.map((x, i) => {
     if (U.ov === 'show') { const r = ROLE[U.who], l = E.ALL, i = l.indexOf(U.who); return `<div class="full" role="dialog" aria-modal="true" aria-label="${r.n}"><div class="reveal"><div class="stage">${live(U.who)}<em class="${r.side === 'evil' ? 'e' : ''}">${r.side === 'good' ? 'ฝ่ายดี' : 'ฝ่ายร้าย'}</em><h2>${r.n}</h2></div><div class="info"><blockquote>${r.say}</blockquote><div class="power"><small>${E.ACTIVE[U.who] ? 'พลังใช้ได้ 1 ครั้งต่อเกม' : 'พลังติดตัว'}</small><b>${r.pw[0]}</b><p>${r.pw[1]}</p></div><div><b class="kt">สายสัมพันธ์</b>${Story.links(U.who)}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="btn alt" id="sh-p" data-a="show" data-v="${l[(i + 24) % 25]}">ตัวก่อนหน้า</button><button class="btn alt" id="sh-n" data-a="show" data-v="${l[(i + 1) % 25]}">ตัวถัดไป</button></div><button class="btn wide" id="b-x" data-a="close">ปิด</button></div></div></div>`; }
     if (U.ov === 'ask') return paper(S.mode === 'solo' ? 'เลิกเกมนี้?' : 'ออกจากห้อง?', `<p>${S.mode === 'solo' ? 'เกมที่เล่นค้างไว้จะหายไป' : v?.p ? 'กลับเข้ามาเล่นต่อได้ด้วยรหัสเดิมบนเครื่องนี้' : 'ที่นั่งของคุณจะว่างลง'}</p>`, '<div class="act" style="position:static;padding:0;margin:0;box-shadow:none;background:none"><div class="row2"><button class="btn alt" id="b-x" data-a="close">เล่นต่อ</button><button class="btn" id="b-out" data-a="out">ออก</button></div></div>');
     if (U.ov === 'shop' && v?.p && (v.p.shop || v.p.gate) && v.pv?.hand) return Road[v.p.gate ? 'gate' : 'shop'](v, U.buy, v.left ? `<p class="dim">เหลือ ${secs(v.left)} วินาที</p>` : '');
+    if (U.ov === 'stk' && v?.p) return tray(v);
     if (U.ov === 'mine' && v?.pv?.hand) return Road.mine(v.pv, U.open, Art.back);
     if (U.ov === 'draw' && v?.pv) return Road.drawBox(v.pv.got || [], U.open, Art.back, v.pv.snag);
     if (U.ov === 'pow' && v?.pv) return powerCard(v);
@@ -688,6 +691,13 @@ ${p.P.map((x, i) => {
     if (U.cut && v) return cutscene(v);
     return '';
   }
+
+  // ถาดสติกเกอร์: จิบิของตัวเอง 10 ท่า แตะแล้วส่งทันที
+  const face = i => (view()?.p?.P[0].k !== undefined && Trek.faces(view().p.P.length, render) ? `<span class="hh"><span class="hd fz${i}"></span></span>` : '');
+  const tray = v => `<button class="trb" data-a="close" aria-label="ปิดถาดสติกเกอร์" tabindex="-1"></button><div class="tray" role="dialog" aria-modal="true" aria-label="สติกเกอร์"><h2>พูดกับทั้งโต๊ะ</h2><div class="tg">${SAY.map((s, i) => `<button id="t${i}" data-a="say" data-v="${i}"><canvas class="sk" data-k="sk${v.me}.${i}" width="200" height="200" aria-hidden="true"></canvas><span>${s[0]}</span></button>`).join('')}</div></div>`;
+  function mountTray() { document.querySelectorAll('#ov canvas.sk').forEach((c, i) => { const k = c.dataset.k + '.' + grimeOf(view()?.p).join(''); if (c.onK === k) return; c.onK = k; Trek.sticker(c, view().me, SAY[i][1]); }); }
+  // ความมอมแมม: ไปภารกิจมากี่ครั้งก็เลอะเท่านั้น (เกม 10 รอบนับช้าลงให้เลอะเต็มที่ช่วงท้ายเหมือนกัน) เป็นข้อมูลที่ทุกคนเห็นอยู่แล้ว
+  const grimeOf = p => { if (!p) return []; const c = p.P.map(() => 0); p.res.forEach(x => (x.t || []).forEach(i => c[i]++)); return c.map(k => Math.min(4, Math.round(k * (LEN(p) > 5 ? .7 : 1)))); };
 
   // เสียงบรรยากาศระหว่างทีมทำภารกิจ เล่นวนจนทุกคนตอบครบ หัวใจเต้นเร็วขึ้นทุกรอบ
   let ambT = 0, ambN = 0, ambQ = -1;
@@ -701,13 +711,17 @@ ${p.P.map((x, i) => {
     ear();
     const v = view();
     document.documentElement.style.setProperty('--z', Math.min(2.4, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3));
-    if (v?.p) Trek.dress(v.p.P.map(x => x.k));
+    if (v?.p) { Trek.dress(v.p.P.map(x => x.k)); Trek.dirt(grimeOf(v.p)); }
     if (S.scr === 'game' && v?.p && S.mode !== 'demo') {
       track(v);
+      // ระดับง่ายไม่มีช่วงพลัง จึงโชว์การ์ดที่จั่วได้ตอนเริ่มเลือกทีม
+      if (v.p.o.classic && v.pv?.got?.length && ['propose', 'vote'].includes(v.p.ph) && U.drewR !== v.p.R && !U.cut && !U.line.length && !U.ov && !U.film && !(U.st >= 0) && v.me >= 0) { U.drewR = v.p.R; U.ov = 'draw'; U.open = false; sfx('hush'); return render(); }
       if (v.p.ph === 'power' && U.ask === v.p.q && !U.cut && !U.line.length && !U.ov && v.me >= 0 && !v.p.D.includes(v.me)) { if (v.pv?.got?.length && U.drew !== v.p.q) { U.drew = v.p.q; U.ov = 'draw'; U.open = false; sfx('hush'); return render(); } if (v.pv?.hand && (v.p.shop && !v.p.shop.sold || v.p.gate && !v.p.gate.run && !v.p.ban.includes(v.me)) && !v.pv.bid && U.shopq !== v.p.q) { U.shopq = v.p.q; U.buy = { g: -1, pay: [] }; U.ov = 'shop'; sfx(v.p.gate ? 'land' : 'shop'); return render(); } U.ask = -1; A.pow(); return; }
     }
     if (v?.pv?.role && last.role !== v.pv.role) Live.warm(last.role = v.pv.role);
     if (!S.o) S.o = E.fresh(S.n, pref().lv, pref().len);
+    Road.pk = v?.p ? E.packOf(v.p.o) : v?.lobby ? E.packOf(v.lobby.o) : S.scr === 'solo' || S.scr === 'create' ? E.packOf(S.o) : 2;
+    Road.len = v?.p ? LEN(v.p) : v?.lobby?.o.len || S.o?.len;
     Road.n = v?.p ? v.p.P.length : v?.lobby ? v.lobby.P.length || 8 : S.n;
     const html = S.scr === 'game' && v?.p ? game(v) : S.scr === 'lobby' && v?.lobby ? lobby(v) : S.scr === 'solo' ? solo() : S.scr === 'create' ? create() : S.scr === 'join' ? join() : S.scr === 'moved' ? moved() : S.scr === 'claim' && U.claim ? claim() : S.scr === 'demo' ? Demo.page() : WALL ? wallHome() : home();
     if (last.scr !== S.scr) { $('app').replaceChildren(); last.app = null; last.scr = S.scr; scrollTo(0, 0); }
@@ -715,7 +729,7 @@ ${p.P.map((x, i) => {
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
     if (S.scr === 'game') stock(v?.p);
-    paint('ov', o); mount3(); mountTrek(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
+    paint('ov', o); mount3(); mountTrek(); mountTray(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
   }
@@ -838,6 +852,12 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
     coach() { const on = !coach(); save('coach', on); U.till = 0; if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => Sound.on && Sound.say([Voice.url('ok')]), 150); } render(); },
     how(v) { if (U.how && (v.startsWith('all') || U.how.l[U.how.i] === v)) { howStop(); return render(); } howStop(); howGo(v.startsWith('all') ? howIds(+v.slice(3)) : [v], 0); },
     home() { S.scr = 'home'; U.claim = null; render(); }, solo() { S.scr = 'solo'; render(); }, new() { online('create'); }, join() { online('join'); },
+    // กรอกรหัสจากหน้าแรก: เคยตั้งชื่อไว้แล้วเข้าห้องเลย ยังไม่มีชื่อให้ไปกรอกต่อโดยรหัสติดไปด้วย
+    async joinh() {
+      const el = $('hcode'); U.code = el.value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(U.code)) { el.focus(); return toast('รหัสห้องมี 4 ตัวอักษร'); }
+      if (!S.name.trim()) { await online('join'); $('name')?.focus(); return; }
+      U.busy = true; render(); if (!(await probe())) return online('join'); S.tv = false; connect({ t: 'join', code: U.code, name: S.name, g: S.g, tv: false });
+    },
     nset(x) { A.n(+x - S.n); },
     n(x) { S.n = Math.min(E.MAX, Math.max(E.MIN, S.n + +x)); S.o = S.auto ? E.fresh(S.n, E.level(S.o), S.o.len) : E.cleanOptions(S.n, { ...E.recommend(S.n), ...S.o }); render(); },
     sex(g) { S.g = g; save('sex', g); if (S.scr === 'lobby') tell({ t: 'look', g }); render(); },
@@ -880,14 +900,14 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
     ware(i) { U.buy = { g: U.buy.g === +i ? -1 : +i, pay: U.buy.pay }; if (U.buy.g < 0) U.buy.pay = []; sfx('pick'); render(); }, pay(j) { const l = U.buy.pay; U.buy.pay = l.includes(+j) ? l.filter(x => x !== +j) : [...l, +j]; sfx('pick'); render(); },
     bid() { const b = U.buy; U.ov = null; sfx('coin'); act('bid', b); render(); }, nobid() { U.ov = null; render(); },
     card() { if (U.pick === 0 && E.isGood(view().pv.role)) { U.pick = null; toast('บทบาทของคุณส่งได้เฉพาะการ์ดสำเร็จ'); return render(); } if (U.arm) armed(); act('card', U.pick); },
-    say(i) { if (S.mode === 'solo') speech(0, +i); else tell({ t: 'say', i: +i }); },
+    stk() { U.ov = 'stk'; sfx('tap'); render(); }, say(i) { U.ov = null; render(); if (S.mode === 'solo') speech(0, +i); else tell({ t: 'say', i: +i }); },
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (b.matches('.btn,.big,.cd,.opt') && !b.closest('#ov') && b.dataset.a !== 'sound') sfx('tap'); A[b.dataset.a](b.dataset.v); });
-  document.addEventListener('input', e => { if (e.target.id === 'name') { S.name = e.target.value; save('name', S.name); } if (e.target.id === 'code') U.code = e.target.value; });
+  document.addEventListener('input', e => { if (e.target.id === 'name') { S.name = e.target.value; save('name', S.name); } if (e.target.id === 'code' || e.target.id === 'hcode') U.code = e.target.value; });
   document.addEventListener('keydown', e => {
     if (U.st >= 0) { if (e.key === 'Escape') return A.stEnd(); if (e.key === 'ArrowRight') return A.stNext(); if (e.key === 'ArrowLeft') return A.stPrev(); }
     if (e.key === 'Escape' && U.ov) A.close(); else if (e.key === 'Escape' && U.cut) A.skip();
-    if (e.key === 'Enter' && e.target.matches('input')) (e.target.closest('.sheet').querySelector('.btn'))?.click();
+    if (e.key === 'Enter' && e.target.matches('input')) e.target.closest('.sheet,.hcode')?.querySelector('.btn')?.click();
   });
   addEventListener('resize', () => render());
 

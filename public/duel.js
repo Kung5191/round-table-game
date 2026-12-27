@@ -17,7 +17,7 @@ const Duel = (() => {
     throne: ['ราชาจอมปลอม', 'เงาที่สวมมงกุฎปลอม อยากนั่งบัลลังก์แทนทุกคน', '225,95,255', .016, .035, 0, 'bolt'],
     lake: ['ไฮดราน้ำดำ', 'ขดตัวเฝ้าดาบอยู่กลางทะเลสาบ', '150,115,255', .02, .006, 0, 'dive'],
   };
-  const MOVE = { dragon: 'fire', phoenix: 'fire', griffin: 'gale', moon: 'moon', smith: 'ham', archer: 'bow', magem: 'ball', magef: 'ice', healer: 'ray', bard: 'note' }, NEAR = ['fire', 'gale', 'moon', 'ham'];
+  const MOVE = { dragon: 'fire', phoenix: 'fire', griffin: 'gale', moon: 'moon', smith: 'ham', archer: 'bow', magem: 'ball', magef: 'ice', healer: 'ray', bard: 'note', lion: 'gale', rogue: 'moon', bear: 'ham', frost: 'ice', cat: 'moon', shaman: 'ray', ronin: 'gale', captain: 'gale', scholar: 'ice', ranger: 'bow', sun: 'ray', dancer: 'fire', rose: 'moon', star: 'ray', pirate: 'gale' }, NEAR = ['fire', 'gale', 'moon', 'ham'];
   const COL = { fire: '255,140,50', gale: '170,240,255', moon: '190,205,255', ham: '255,200,110', bow: '255,226,130', ball: '255,120,40', ice: '120,225,255', ray: '255,236,170', note: '255,170,215' };
   const HIT = .34, LONG = .8;
   // ลำดับเหตุการณ์จากผลการ์ด: a = ทีมโจมตี  w = ศัตรูตีแต่ถูกกันไว้  f = ศัตรูตีโดน  c = ปะทะในหมอก (ไม่มีใครรู้ผล)

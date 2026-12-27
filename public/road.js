@@ -18,14 +18,15 @@ const Road = (() => {
   const LAND = { 3: ['วงหินสัตว์เทพ', 'ผู้เฝ้าป่าปิดรังนี้ไว้ตั้งแต่กษัตริย์องค์แรก คืนนี้ดาบจมน้ำ วงหินจึงเปิดออกเอง', '120,235,255'], 6: ['รังใต้ถ้ำมังกร', 'มังกรเฒ่านอนทับรังสัตว์เทพไว้ทั้งชีวิต ทางเข้าแคบ คนที่ใจถึงที่สุดเท่านั้นที่ได้เข้าก่อน', '255,170,70'] };
   let size = 0; // จำนวนคนในโต๊ะ ใช้บอกโอกาสจั่ว (โต๊ะเล็กกับโต๊ะใหญ่ใช้กองไม่เหมือนกัน)
   const eggs = () => `${Math.round(Engine.EGG[0] * 100)}–${Math.round(Engine.EGG[2] * 100)}%`;
-  const KEYS = Object.keys(INFO), kind = k => Engine.kindOf(k);
+  // ชุดการ์ดของระดับที่กำลังเล่น (0 ง่าย 1 ปานกลาง 2 ครบ) คู่มือ เรทจั่ว และของดรอปแสดงเฉพาะที่มีจริงในเกมนั้น
+  let pk = 2, len = 5; const keys = () => Object.keys(INFO).filter(k => Engine.PACK[pk].includes(k) || Engine.LOOT[pk].includes(k) || k === 'snare' && pk > 1), kind = k => Engine.kindOf(k);
   const at4 = i => `<i class="em" style="background-position:${(i % 4 * 100 / 3).toFixed(2)}% ${(Math.floor(i / 4) * 25).toFixed(2)}%"></i>`, beast = i => `<i class="em be" style="background-position:${(i % 4 * 100 / 3).toFixed(2)}% ${i > 3 ? 100 : 0}%"></i>`, pic = k => (INFO[k] ? at4(INFO[k][2]) : beast(BEAST[k][2])), chest = `<div class="chest">${at4(12)}${at4(13)}</div>`;
   // แถวในมือ (กดเลือกได้) และแถวในคู่มือ
-  const RATE = k => { const w = { ...Engine.mix(size || 8), snare: 2 }, t = Object.values(w).reduce((a, b) => a + b, 0); return w[k] ? Math.round(w[k] / t * 100) : 0; };
+  const RATE = k => { const w = { ...Engine.mix(size || 8, pk, len), ...(pk > 1 ? { snare: 2 } : {}) }, t = Object.values(w).reduce((a, b) => a + b, 0); return w[k] ? Math.round(w[k] / t * 100) : 0; };
   // ของที่ดรอปในแมพ s: แถวไอคอนพร้อมเปอร์เซ็นต์
   // ไอคอนของดรอปแบบย่อสำหรับป้ายบนแผนที่ เรียงจากเรทสูงไปต่ำ
-  const mini = s => { const d = Engine.DROP[s]; return d ? d.map((v, i) => [v, Engine.GOLD[i]]).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([v, k]) => `<span class="dp">${pic(k)}${v}%</span>`).join('') : ''; };
-  const drops = s => { const d = Engine.DROP[s]; return d ? `<div class="drops">${d.map((v, i) => [v, Engine.GOLD[i]]).sort((a, b) => b[0] - a[0]).map(([v, k]) => `<span>${pic(k)}<b>${v}%</b><small>${I(k)[0]}</small></span>`).join('')}</div>` : ''; };
+  const mini = s => { const d = Engine.dropOf(s, pk); return d ? d.sort((a, b) => b[0] - a[0]).slice(0, 2).map(([v, k]) => `<span class="dp">${pic(k)}${v}%</span>`).join('') : ''; };
+  const drops = s => { const d = Engine.dropOf(s, pk); return d ? `<div class="drops">${d.sort((a, b) => b[0] - a[0]).map(([v, k]) => `<span>${pic(k)}<b>${v}%</b><small>${I(k)[0]}</small></span>`).join('')}</div>` : ''; };
   const row = (k, at = '') => `<${at ? 'button' : 'div'} class="rw ${kind(k)}" ${at}>${pic(k)}<span><b>${I(k)[0]}</b><em>${TYPE[kind(k)]}</em><small>${I(k)[1]}${!at && RATE(k) ? ` (จั่วได้ ${RATE(k)}%)` : ''}</small></span></${at ? 'button' : 'div'}>`;
   const face = k => `<div class="rf ${kind(k)}"><em>${TYPE[kind(k)]}</em>${pic(k)}<b>${I(k)[0]}</b></div>`;
   // การ์ดใบเล็กที่กดได้ (ในมือ บนชั้นร้านค้า) และช่องอ่านผลของใบที่เลือก
@@ -80,5 +81,5 @@ const Road = (() => {
   const lostBeast = s => (s?.lost ? `<div class="got">${I(s.lost)[0]}ของคุณถูกบ่วงจับไปแล้ว</div>` : '');
   const drawBox = (got0, open, back, snag) => { const got = grown(got0), b = got.find(k => /^(cub|god)/.test(k)), won = b && snag?.got && b.slice(3) === snag.got.slice(3); return open && b ? bigDraw(b, won && b === snag.got) + (got.length > 1 ? `<div class="alsogot">และได้ ${got.filter(k => k !== b).map(k => I(k)[0]).join(', ')}</div>` : '') : drawBox1(got, open, back, snag); };
   const drawBox1 = (got, open, back, snag) => `<div class="full" role="dialog" aria-modal="true" aria-label="จั่วการ์ด"><div class="hide draw">${open ? `<h2>${got.some(k => kind(k) === 'gold') ? 'คุณได้สมบัติ' : 'การ์ดใหม่ของคุณ'}</h2>${lostBeast(snag)}<div class="rl up">${got.map((k, i) => `<div class="rcx" data-n="${got.length}" style="--t:${(.1 + i * .28).toFixed(2)}s"><div class="tn">${back}${face(k)}</div><p>${I(k)[1]}</p></div>`).join('')}</div><p>ใช้ได้เมื่อคุณไม่ได้อยู่ในทีมภารกิจ</p><button class="btn wide" id="b-dr" data-a="drawn">เก็บเข้ามือ</button>` : `<h2>จั่วการ์ด${got.length > 1 ? ` ${got.length} ใบ` : ''}</h2><button class="cardback deck" id="dk" data-a="flipDraw" aria-label="แตะเพื่อเปิดการ์ด"><i>${back}</i><i>${back}</i>${back}</button><p>บังจอ แล้วแตะกองการ์ด</p>`}</div></div>`;
-  return { set n(v) { size = v; }, eggs, drops, mini, drawBox, gate, nest, LAND, beast, I, chest, tile, read, shop, mine, INFO, TYPE, KEYS, kind, pic, row, face, lead, at, show, fx, text };
+  return { set n(v) { size = v; }, set pk(v) { pk = v; }, set len(v) { len = v > 5 ? 10 : 5; }, get KEYS() { return keys(); }, eggs, drops, mini, drawBox, gate, nest, LAND, beast, I, chest, tile, read, shop, mine, INFO, TYPE, kind, pic, row, face, lead, at, show, fx, text };
 })();

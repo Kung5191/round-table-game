@@ -7,7 +7,7 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
   let evil = 0; const why = {}, N = n > E.SMALL ? Math.ceil(base / 3) : base; total += N;
   for (let g = 0; g < N; g++) {
     const R = () => Math.random() < .5;
-    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, road: g % 5 > 0, len: g % 3 ? 10 : 5 };
+    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, road: g % 5 > 0, pack: g % 4 ? 2 : (g >> 2) % 2, len: g % 3 ? 10 : 5 };
     const G = E.create(Array.from({ length: n }, (_, i) => ({ n: 'P' + i, b: 1 })), o);
     const len = G.o.len, sizes = E.sizes(n, len), [W, L] = E.WIN[len]; assert.equal(len, o.len); assert.equal(sizes.length, len); assert.equal(W + L, len + 1); lens[len]++;
     const ne = E.evilCount(n, G.o), has = r => G.roles.includes(r), seat = r => G.roles.indexOf(r);
@@ -28,6 +28,7 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
     });
     let steps = 0; const all = [...Array(n).keys()];
     while (G.ph !== 'over') {
+      if (G.hand && G.o.pack < 2) { const ok = [...E.PACK[G.o.pack], ...E.LOOT[G.o.pack]]; assert(G.hand.flat().every(c => ok.includes(c)), 'มีการ์ดเกินระดับ ' + JSON.stringify(G.hand)); assert(!G.o.deep && !G.shop && !G.gate, 'ระดับต้นต้องไม่มีร้านค้าและสัตว์เทพ'); }
       assert(++steps < 3000, 'ค้าง ' + G.ph);
       const P = E.pub(G);
       if (G.ph !== 'stab') { assert(P.roles === null && P.ev === null && P.as === -1); const t = JSON.stringify({ ...P, o: 0, cast: 0 }); for (const r of E.ALL) assert(!t.includes('"' + r + '"'), 'บทบาทรั่ว'); }
@@ -82,8 +83,8 @@ assert.equal(E.cleanOptions(7, {}).len, 10); assert.equal(E.cleanOptions(7, { le
 }
 assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบบต้องเคยถูกเปิด');
 { // ชุดจิบิมาจากเพศที่เลือก ไม่ผูกกับบทบาท
-  const by = {}; for (let g = 0; g < 4000; g++) { const G = E.create(Array.from({ length: 7 }, (_, i) => ({ n: 'P' + i, b: 0, g: i % 2 ? 'm' : 'f' })), { len: 10, road: true }); G.P.forEach((p, i) => { assert(i % 2 ? p.k < 5 : p.k >= 5); if (G.roles[i] === 'merlin') by[p.k] = (by[p.k] || 0) + 1; }); }
-  const v = Object.values(by); assert(v.length === 10 && Math.min(...v) > 280, 'เมอร์ลินต้องได้ทุกชุดเท่า ๆ กัน ' + JSON.stringify(by)); console.log('เมอร์ลินได้ชุดละ', v.join(' '));
+  const by = {}; for (let g = 0; g < 4000; g++) { const G = E.create(Array.from({ length: 7 }, (_, i) => ({ n: 'P' + i, b: 0, g: i % 2 ? 'm' : 'f' })), { len: 10, road: true }); G.P.forEach((p, i) => { assert(i % 2 ? p.k < E.SUITS[0] : p.k >= E.SUITS[0] && p.k < E.SUITS[0] + E.SUITS[1]); if (G.roles[i] === 'merlin') by[p.k] = (by[p.k] || 0) + 1; }); }
+  const v = Object.values(by); assert(v.length === E.SUITS[0] + E.SUITS[1] && Math.min(...v) > 95, 'เมอร์ลินต้องได้ทุกชุดเท่า ๆ กัน ' + JSON.stringify(by)); console.log('เมอร์ลินได้ชุดละ', v.join(' '));
 }
 console.log('การ์ดกลางทาง วาง', laid, 'ประมูล', bids, 'มอบสมบัติ', gifts, 'ถ้ำว่าง/ได้ไข่', eggs.join('/'), 'วิวัฒนาการ', evos, 'พลิกผล', flips);
 console.log('กติกาผ่านทุกข้อ', total, 'เกม (10 รอบ', lens[10], '/ 5 รอบ', lens[5] + ')');

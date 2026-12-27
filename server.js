@@ -274,7 +274,7 @@ const handlers = {
   },
   say(ws, m) { // คำพูดสวมบทบนโต๊ะ
     const room = ws.room, now = Date.now();
-    if (!room || !room.G || !Number.isInteger(m.i) || m.i < 0 || m.i > 5 || now - (ws.said || 0) < 1200) return;
+    if (!room || !room.G || !Number.isInteger(m.i) || m.i < 0 || m.i > 9 || now - (ws.said || 0) < 1200) return;
     const seat = room.seats.findIndex(s => s.cid === ws.cid);
     if (seat < 0) return;
     ws.said = now;
