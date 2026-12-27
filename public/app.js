@@ -226,7 +226,7 @@
     return `<p>ฝ่ายดี ${n - max - 1} คน ฝ่ายร้าย ${max + 1} คน</p><div class="opts">${q(10, Live.still('gate'), 'เล่น 10 รอบ', need(10))}${q(5, Live.still('lake'), 'เกมสั้น 5 รอบ', need(5))}</div><div class="opts">${m(0, figure('nimue'), '25 ตัวละคร', n > 19 ? 'สุ่มให้ อัศวินโต๊ะกลมมีได้หลายคน' : 'สุ่มให้ ทุกตัวมีพลัง')}${m(1, figure('knight'), 'คลาสสิก', 'บทบาทดั้งเดิม ไม่มีพลัง')}</div>
 <p>${o.classic ? 'มีเมอร์ลินและมือสังหารเสมอ เลือกตัวละครพิเศษเพิ่มได้' : 'มีเมอร์ลินและมือสังหารเสมอ ที่เหลือสุ่มโดยคุมแต้มพลังของสองฝ่ายให้สูสี'}</p><div class="opts">
 ${o.classic ? b('percival', figure('percival'), 'เพอร์ซิวัล', 'ฝ่ายดี') + ['morgana', 'mordred', 'oberon'].map(k => b(k, figure(k), ROLE[k].n, 'ฝ่ายร้าย', !o[k] && used >= max)).join('') + (n >= 7 ? b('lady', icon('mirror'), 'กระจกแห่งทะเลสาบ', 'ส่องดูฝ่าย') : '') : ''}
-${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'เปิดเกมราว 1 นาที ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
+${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'อินโทรเต็มกับเรื่องราว ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
   }
   const top = t => `<div class="page"><button class="link" id="b-home" data-a="home">‹ หน้าแรก</button><h1>${t}</h1>`;
   const nameField = `<label class="f" for="name">ชื่อของคุณ<input type="text" id="name" maxlength="12" autocomplete="off" placeholder="ไม่เกิน 12 ตัวอักษร" value="${esc(S.name)}"></label>`;
