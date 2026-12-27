@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '2.0.0';
+  const NAME = 'Oaths Before Dawn', VERSION = '2.0.1';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -346,7 +346,7 @@ ${p.P.map((x, i) => {
     const n = p.P.length, len = LEN(p), at = Math.min(p.R, len - 1), deep = p.o.road && p.o.deep !== false;
     return `<div class="wmap">${tkBox(`wall${at}${end ? 'e' : ''}`, { mode: 'map', r: questAt(at, len).k, end, set, res: past(p), team: team.map(i => ({ i, n: p.P[i].n })) })}${E.sizes(n, len).map((k, r) => {
       const q = questAt(r, len), [x, y] = Trek.SPOT[q.k], [a, b] = PIN[q.k] || [0, 100], x2 = p.res[r], now = r === at && !x2 && !end;
-      return `<button class="pn ${x2 ? (x2.ok ? 'w' : 'l') : now ? 'now' : ''}" data-k="pn${r}" style="left:${((x + a) / 18).toFixed(2)}%;top:${((y + b) / 18).toFixed(2)}%" data-a="atlas" aria-label="ภารกิจ ${r + 1} ${q.n}"><b>${x2 ? icon(x2.ok ? 'yes' : 'no') : r + 1}</b><span>${q.n}<small>${x2 ? (x2.ok ? 'สำเร็จ' : 'ล้มเหลว') : `ไป ${k} คน`}${p.o.road && !x2 ? Road.mini(sceneAt(r, len)) : ''}${deep && len === 10 && r in E.LAND ? Road.pic('egg0') : ''}</small></span></button>`;
+      return `<button class="mpn ${x2 ? (x2.ok ? 'w' : 'l') : now ? 'now' : ''}" data-k="pn${r}" style="left:${((x + a) / 18).toFixed(2)}%;top:${((y + b) / 18).toFixed(2)}%" data-a="atlas" aria-label="ภารกิจ ${r + 1} ${q.n}"><b>${x2 ? icon(x2.ok ? 'yes' : 'no') : r + 1}</b><span>${q.n}<small>${x2 ? (x2.ok ? 'สำเร็จ' : 'ล้มเหลว') : `ไป ${k} คน`}${p.o.road && !x2 ? Road.mini(sceneAt(r, len)) : ''}${deep && len === 10 && r in E.LAND ? Road.pic('egg0') : ''}</small></span></button>`;
     }).join('')}</div>`;
   }
   function wall(v) {
@@ -354,7 +354,7 @@ ${p.P.map((x, i) => {
     const team = p.ph === 'propose' ? v.d.filter(i => !p.ban.includes(i)) : ['vote', 'voted', 'result'].includes(p.ph) ? p.T : [];
     const now = end ? '' : `<section class="wnow" data-k="wn${at}"><img src="${Trek.src(Duel.img(q.k))}" alt=""><div><i>ภารกิจที่ ${at + 1} จาก ${len}</i><h2>${q.n}</h2><p>ไป ${E.sizes(n, len)[at]} คน${need > 1 ? ` ล้มเมื่อมีการ์ดล้มเหลว ${need} ใบ` : ` เจ้าถิ่นคือ${f[0]}`}</p></div>${p.o.road ? Road.drops(s) : ''}</section>`;
     return `${netBar()}<header class="bar wb"><b>ห้อง ${esc(v.code)}</b><p class="tally">${tally(p)}</p>${sndBtn()}<button id="h-map" data-a="atlas">แมพ</button><button id="h-log" data-a="log">บันทึก</button><button id="h-rules" data-a="rules">คู่มือ</button>${fullBtn()}<button id="h-out" data-a="ask">ออก</button></header>
-<main class="wall ${fin ? 'fin' : ''}">${fin ? '' : `<div class="wl">${p.ph === 'quest' ? stage(v) : worldMap(p, team, p.ph === 'voted' && p.ok ? 1 : 0, end ? 1 : 0)}${now}</div>`}<div class="wr"><div class="tw">${table(v)}</div>${panel(v)}</div></main>`;
+<main class="wall ${fin ? 'fin' : ''}">${fin ? '' : `<div class="wl">${p.ph === 'quest' ? stage(v) : worldMap(p, team, p.ph === 'voted' && p.ok ? 1 : 0, end ? 1 : 0)}${now}</div>`}<div class="wr"><div class="wtb">${table(v)}</div>${panel(v)}</div></main>`;
   }
   const canFull = () => document.fullscreenEnabled || document.webkitFullscreenEnabled, isFull = () => document.fullscreenElement || document.webkitFullscreenElement;
   const fullBtn = () => canFull() ? `<button id="h-full" data-a="full">${isFull() ? 'ย่อจอ' : 'เต็มจอ'}</button>` : '';
