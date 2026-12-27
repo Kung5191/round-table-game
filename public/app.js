@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.0.1';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.0.2';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -582,7 +582,9 @@ ${p.P.map((x, i) => {
   const hintNow = () => { const k = U.hint; if (!k || U.cut || U.film || U.st >= 0 || U.line.length || U.how) return; U.hint = null; guide(k, .35, ['voted', 'pass', 'deny', 'last'].includes(k) ? 99 : 2); };
   // เสียงเล่าประจำฉาก
   const introIds = (p, r) => { const a = r ? sceneAt(r - 1, LEN(p)) : -1, b = sceneAt(r, LEN(p)), x = p.res[r - 1]; return [...(r && x ? [`l${a}-${b}-${x.ok ? 1 : 0}`] : []), 'd' + b]; };
-  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(c.x.evo ? 'evo' : c.x.egg ? 'egg' : 'none', .7); else if (c.k === 'chest') guide('chest', .5); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
+  // ฉากต้องอยู่จนเสียงพูดจบ เปลี่ยนไฟล์เสียงให้ยาวขึ้นหรือสั้นลง เวลาฉากจะตามเอง
+  const nestLine = x => x.evo ? 'evo' : x.egg ? 'egg' : 'none', hold = (ms, k, wait) => Math.max(ms, wantVoice() ? (wait + Voice.len(k) + .4) * 1000 : 0);
+  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(nestLine(c.x), .7); else if (c.k === 'chest') guide('chest', .5); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
   function playCut(c, ms) { if (U.cut || U.ov === 'pow') U.line.push([c, ms]); else { U.cut = c; cutSound(c); cutVoice(c); clearTimeout(cutT); cutT = setTimeout(endCut, ms); } }
   function endCut() { clearTimeout(cutT); U.cut = null; Sound.stop(); Sound.hush(); const n = U.line.shift(); if (n) playCut(...n); render(); hintNow(); }
 
@@ -618,10 +620,10 @@ ${p.P.map((x, i) => {
     if (p.ph === 'propose' && was?.ph === 'power' && p.gate?.run) { if (p.gate.run.length && !Live.calm()) playCut({ k: 'race', r: p.R, g: p.gate, q: p.q }, 7600); else toast(p.gate.run.length ? `${names(p, p.must)} ชนะสิทธิ์เข้า` : 'ไม่มีใครกล้าแย่งเข้าไป'); }
     if (p.ph === 'gift') playCut({ k: 'chest', i: p.giver, q: p.q }, wantVoice() && (U.said?.chest || 0) < 2 ? 3400 + Voice.len('chest') * 500 : 3400);
     if (['power', 'propose'].includes(p.ph) && (was.R !== p.R || ['story', 'reveal'].includes(was.ph))) { if (!Live.calm()) playCut({ k: 'see', r: p.R, q: p.q }, 12000); playCut({ k: 'quest', r: p.R, s: sceneAt(p.R, LEN(p)), q: p.q }, Math.max(6400, wantVoice() ? (Voice.len(introIds(p, p.R)) + 1.1) * 1000 : 0)); }
-    if (p.ph === 'result') { const x = p.res[p.res.length - 1]; playCut({ k: 'result', r: p.R, s: sceneAt(p.R, LEN(p)), x, q: p.q }, 6400 + (Road.lead(x) + x.t.length * Sound.per(x.t.length)) * 1000); if ('egg' in x) playCut({ k: 'nest', x, q: p.q }, 6200); }
+    if (p.ph === 'result') { const x = p.res[p.res.length - 1]; playCut({ k: 'result', r: p.R, s: sceneAt(p.R, LEN(p)), x, q: p.q }, 6400 + (Road.lead(x) + x.t.length * Sound.per(x.t.length)) * 1000); if ('egg' in x) playCut({ k: 'nest', x, q: p.q }, hold(6200, nestLine(x), .7)); }
     if (['vote', 'voted'].includes(p.ph)) Trek.warm(p.T); if (p.gate?.run) Trek.warm(p.gate.run.slice(0, 6).map(x => x[0]));
     if (['vote', 'quest'].includes(p.ph)) Live.warmScene(questAt(p.R, LEN(p)).k); else if (p.ph === 'result' && p.R + 1 < LEN(p)) Live.warmScene(questAt(p.R + 1, LEN(p)).k); // เตรียมภาพไว้ก่อนฉากขึ้น
-    if (p.ph === 'stab') playCut({ k: 'stab', q: p.q }, 4500);
+    if (p.ph === 'stab') playCut({ k: 'stab', q: p.q }, hold(4500, 'stab', .6));
     if (p.ph === 'over') { U.till = 0; save('played', (load('played') || 0) + 1); }
     if (p.ph === 'over') playCut({ k: 'over', q: p.q, win: p.win }, 7000);
     hintNow();
