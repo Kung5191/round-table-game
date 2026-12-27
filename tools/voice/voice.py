@@ -25,5 +25,5 @@ def style(parts,k):
     if k=='C': # ซ้อนเสียงต่ำหนึ่งช่วงใต้เสียงหลัก (เลื่อนความถี่ลงโดยเวลาเท่าเดิม)
         f,t,Z=stft(v,SR,nperseg=2048,noverlap=1536); Y=np.zeros_like(Z); m=Z.shape[0]; idx=(np.arange(m)*.5).round().astype(int); np.add.at(Y,idx,Z); _,y=istft(Y,SR,nperseg=2048,noverlap=1536); y=np.pad(y[:len(v)],(0,max(0,len(v)-len(y)))); x=x+.4*norm(y)
     x=np.concatenate([x,np.zeros(int(sec*SR*.8))]); w=fftconvolve(x,ir(sec,3600,5))[:len(x)]; return norm(x*(1-wet*.5)+norm(w)*wet*1.6,.86).astype('float32')
-NAMES={'เมอร์ลิน':'mɤː˧.lin˧','มอร์กานา':'mɔː˧.kaː˧.naː˧','กวินิเวียร์':'kwiʔ˦˥.niʔ˦˥.wia̯˧','แอคโคลอน':'ʔɛːk̚˦˥.kʰoː˧.lɔːn˧','เพอร์ซิวัล':'pʰɤː˧.siʔ˦˥.wan˧','ทายตัว':'tʰaːj˧.tua̯˧','เอกเตอร์':'ʔeːk̚˦˥.tɤː˥˩','การ์กอยล์':'kaː˧.kɔːj˧','แลนสล็อต':'lɛːn˧.sa˨˩.lɔt̚˨˩','เบดิเวียร์':'beː˧.diʔ˨˩.wia̯˧'}
+NAMES={'ทายถูก':'tʰaːj˧.tʰuːk̚˨˩','ทายผิด':'tʰaːj˧.pʰit̚˨˩','เมอร์ลิน':'mɤː˧.lin˧','มอร์กานา':'mɔː˧.kaː˧.naː˧','กวินิเวียร์':'kwiʔ˦˥.niʔ˦˥.wia̯˧','แอคโคลอน':'ʔɛːk̚˦˥.kʰoː˧.lɔːn˧','เพอร์ซิวัล':'pʰɤː˧.siʔ˦˥.wan˧','ทายตัว':'tʰaːj˧.tua̯˧','เอกเตอร์':'ʔeːk̚˦˥.tɤː˥˩','การ์กอยล์':'kaː˧.kɔːj˧','แลนสล็อต':'lɛːn˧.sa˨˩.lɔt̚˨˩','เบดิเวียร์':'beː˧.diʔ˨˩.wia̯˧'}
 M.set_custom_dict({k:'/'+v+'/' for k,v in NAMES.items()})

@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '2.0.1';
+  const NAME = 'Oaths Before Dawn', VERSION = '2.1.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -74,11 +74,29 @@
   for (const t of ['pointerdown', 'touchend', 'keydown', 'click']) document.addEventListener(t, () => { Sound.on = wantSound(); if (Sound.on && !Sound.ready()) Sound.unlock(); }, { capture: true, passive: true });
   // เสียงเล่าเรื่อง: พูดเมื่อเครื่องนี้เป็นเครื่องที่เปิดเสียงอยู่ และเปิด "เสียงเล่า" ไว้
   const wantVoice = () => load('voice') !== false && wantSound();
-  function speak(l, wait = 0) { l = [].concat(l).filter(k => Voice.has(k)); if (!l.length || !wantVoice()) return 0; Sound.on = wantSound(); return Sound.say(l.map(Voice.url), wait) ? Voice.len(l) : 0; }
+  function speak(l, wait = 0) { l = [].concat(l).filter(k => Voice.has(k)); if (!l.length || !wantVoice()) return 0; howStop(); Sound.on = wantSound(); return Sound.say(l.map(Voice.url), wait) ? Voice.len(l) : 0; }
+  // ---------- เสียงสอนเล่น ----------
+  // โค้ชในเกม: ช่วงที่เจอครั้งแรกอธิบายแบบยาว เปิดเองใน 3 เกมแรกของเครื่องนี้ แล้วปิดเอง กดเปิดปิดได้ตลอด
+  const coach = () => { const c = load('coach'); return c === null ? (load('played') || 0) < 3 : c; };
+  function teach(k, wait) { Sound.on = wantSound(); if (!Sound.on || !Sound.say([Voice.url(k)], wait)) return 0; U.till = Date.now() + (wait + Voice.len(k)) * 1000; return Voice.len(k); }
+  // พูดทันทีที่ผู้เล่นกด: รอเครื่องเสียงตื่นได้เกือบ 2 วินาที (แตะครั้งแรกบนมือถือ)  live() = ยังอยู่ขั้นเดิมไหม
+  function talk(k, live, start, n = 0) { if (!live()) return; Sound.unlock(); if (!Sound.say([Voice.url(k)], .05, { start, force: true }) && n < 10) setTimeout(() => talk(k, live, start, n + 1), 180); }
+  // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
+  let howT;
+  const howIds = len => ['h1', 'h2', 'h3', 'h4', 'h5', ...(len > 5 ? ['h6'] : []), 'h7', 'h8-' + len, 'h9'];
+  function howStop() { clearTimeout(howT); if (!U.how) return; U.how = null; Sound.hush(); }
+  function howGo(l, i) {
+    clearTimeout(howT); if (i >= l.length) { howStop(); return render(); }
+    const me = U.how = { l, i }, next = s => { clearTimeout(howT); howT = setTimeout(() => U.how === me && howGo(l, i + 1), s * 1000); };
+    render(); next(Voice.len(l[i]) + 5); talk(l[i], () => U.how === me, s => U.how === me && next(s + .35));
+    if (l[i + 1]) Sound.clip(Voice.url(l[i + 1])).catch(() => {});
+    if (l.length > 1) setTimeout(() => document.querySelector('.rules .rdn')?.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }), 60);
+  }
   // คำอธิบายช่วงเดียวกันพูดแค่ 2 ครั้งแรกของเกม คนเล่นเป็นแล้วจะได้ไม่รำคาญ
-  const guide = (k, wait = 0, times = 2) => { const c = (U.said ||= {}); c[k] = (c[k] || 0) + 1; return c[k] > times ? 0 : speak(k, wait); };
+  const guide = (k, wait = 0, times = 2) => { const c = (U.said ||= {}); c[k] = (c[k] || 0) + 1; return c[k] === 1 && coach() && Voice.has('c-' + k) ? teach('c-' + k, wait) : c[k] > times ? 0 : speak(k, wait); };
   const voiceOpt = () => { const on = load('voice') !== false; return `<button class="opt" id="o-voc" data-a="voice" aria-pressed="${on}">${icon('spk', 'lg')}<span>เสียงเล่าเรื่อง<small>${on ? 'เปิดอยู่' : 'ปิดอยู่'}</small></span></button>`; };
-  const soundOpt = () => voiceOpt() + (() => { const on = wantSound(); return `<button class="opt" id="o-snd" data-a="sound" aria-pressed="${on}">${icon(on ? 'spk' : 'mute', 'lg')}<span>เสียงเครื่องนี้<small>${on ? 'เปิดอยู่' : 'ปิดอยู่'}</small></span></button>`; })();
+  const coachOpt = () => { const on = coach(); return `<button class="opt" id="o-coa" data-a="coach" aria-pressed="${on}">${icon('spk', 'lg')}<span>เสียงสอนเล่น<small>${on ? 'อธิบายทุกขั้นครั้งแรก' : 'ปิดอยู่'}</small></span></button>`; };
+  const soundOpt = () => coachOpt() + voiceOpt() + (() => { const on = wantSound(); return `<button class="opt" id="o-snd" data-a="sound" aria-pressed="${on}">${icon(on ? 'spk' : 'mute', 'lg')}<span>เสียงเครื่องนี้<small>${on ? 'เปิดอยู่' : 'ปิดอยู่'}</small></span></button>`; })();
 
   // ---------- โหมดซ้อม ----------
   let botT;
@@ -94,6 +112,7 @@
     botT = setTimeout(() => {
       if (U.cut) return soloBots(); // รอฉากคั่นจบก่อน
       if (holding()) return;
+      if (Date.now() < (U.till || 0) && ['propose', 'gift', 'stab'].includes(G.ph)) return soloBots(); // รอโค้ชอธิบายขั้นนี้จบก่อน บอทจึงค่อยเลือก
       const a = E.step(G, G.P.map((_, i) => i).slice(1));
       if (!a) return;
       E.apply(G, a.i, a.k, a.v);
@@ -226,14 +245,18 @@
   // ---------- หน้าแรก ----------
   const and = l => l.map(r => r + 1).join(' และ ');
   const sizeTable = (a, b, len) => `<div class="tw"><table class="${len > 5 ? 'ten' : ''}"><thead><tr><th>คน</th><th>ดี</th><th>ร้าย</th>${E.sizes(a, len).map((_, i) => `<th>${len > 5 ? '' : 'ภ.'}${i + 1}</th>`).join('')}</tr></thead><tbody>${Object.keys(E.SIZE).filter(n => +n >= a && +n <= b).map(n => `<tr><td><b>${n}</b></td><td>${n - E.EVIL[n]}</td><td>${E.EVIL[n]}</td>${E.sizes(+n, len).map((s, r) => `<td>${s}${E.hard(+n, len).includes(r) ? '*' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  const rules = (len = 10) => `<div class="rules"><ol><li><b>รับบทบาทลับ</b> ฝ่ายดีคือคนส่วนใหญ่ ฝ่ายร้ายซ่อนตัวอยู่และรู้จักกันเอง</li><li><b>เลือกทีมและโหวต</b> ผู้นำเลือกคนไปทำภารกิจ แล้วทุกคนโหวตพร้อมกัน ต้องได้เสียงเกินครึ่ง ถ้าไม่ผ่านให้คนถัดไปเป็นผู้นำ ถ้าไม่ผ่าน 5 ครั้งติด ฝ่ายร้ายชนะ</li><li><b>ทำภารกิจ</b> คนในทีมส่งการ์ดลับ ฝ่ายดีส่งได้แค่สำเร็จ ฝ่ายร้ายเลือกล้มเหลวได้ มีการ์ดล้มเหลวใบเดียวภารกิจก็ล้ม ตอนเปิดผล การ์ดสำเร็จ 1 ใบคือทีมโจมตีเจ้าถิ่น 1 ครั้ง การ์ดล้มเหลวคือเจ้าถิ่นสวนกลับ ลำดับคนโจมตีสุ่มเสมอ ไม่บอกใบ้ว่าใครใส่การ์ดอะไร</li><li><b>การ์ดกลางทาง</b> เมื่อดาบจมน้ำ ของวิเศษเก่าแก่ก็ตื่นขึ้นตามเส้นทาง ระหว่างทีมทำภารกิจ คนที่ไม่ได้ไปแอบวางการ์ดได้คนละ 1 ใบ เกมสับรวมกันแล้วสุ่มเปิด 1 ใบ (โต๊ะ 10 คนขึ้นไป 2 ใบ 20 คนขึ้นไป 3 ใบ) ไม่มีใครรู้ว่าใครวาง เริ่มเกมได้ ${E.HAND[0]} ใบ จั่วเพิ่มภารกิจละ 1 ใบ ถือได้ไม่เกิน ${E.HAND[1]} ใบ</li><li><b>ร้านค้ากลางคืน</b> พ่อค้าแดนภูตเปิดร้านก่อนภารกิจที่ ${len > 5 ? '2, 6, 8 และ 10' : '2 และ 4'} มีของ 3 ใบ จ่ายด้วยการ์ดในมือ 2–5 ใบตามความแรง ทุกคนยื่นราคาลับพร้อมกัน ใครจ่ายมากกว่าได้ไป คนแพ้ได้การ์ดคืน สมบัติมีค่าเท่า 2 ใบ</li>${len > 5 ? `<li><b>ดินแดนสัตว์เทพ</b> ก่อนภารกิจที่ 4 (ป่าหมอก) และ 7 (ถ้ำมังกร) ทุกคนยื่นการ์ดแย่งสิทธิ์เข้าได้ คนยื่นมากสุดได้ไปแน่นอน ในรังอาจมีไข่สัตว์เทพ ไข่จะฟักเองก่อนภารกิจถัดไป ถ้าพาลูกสัตว์เข้าดินแดนสัตว์เทพอีกครั้ง จะกลายเป็นร่างเทพที่สั่งผลภารกิจได้</li>` : ''}<li><b>หีบสมบัติ</b> ภารกิจสำเร็จเมื่อไร ทีมจะพบหีบของกษัตริย์องค์ก่อน คำสาบานโต๊ะกลมห้ามเก็บไว้เอง ผู้นำรอบนั้นจึงต้องมอบให้คนอื่น 1 คน (โต๊ะ 16 คนขึ้นไป 2 คน) สมบัติวางกลางทางได้เหมือนการ์ดอื่น แต่เปิดเสมอและผนึกไม่ได้</li><li><b>ตัดสิน</b> เล่นสูงสุด ${len} ภารกิจ รู้ผลเมื่อไรจบเลย ล้มครบ ${E.WIN[len][1]} ฝ่ายร้ายชนะ ถ้าสำเร็จครบ ${E.WIN[len][0]} มือสังหารได้ทายตัวเมอร์ลิน 1 ครั้ง ทายผิดฝ่ายดีชนะ ทายถูกฝ่ายร้ายพลิกกลับมาชนะ</li></ol><details class="rds"><summary>การ์ดกลางทาง ${len > 5 ? 11 : 10} แบบ สมบัติ 4 ชิ้น${len > 5 ? ' และสัตว์เทพ' : ''}</summary><div class="hand">${[...Road.KEYS.filter(k => len > 5 || k !== 'snare'), ...(len > 5 ? ['egg0', 'cub0', 'cub1', 'cub2', 'god0', 'god1', 'god2'] : [])].map(k => Road.row(k)).join('')}</div></details>
+  const rules = (len = 10) => {
+    const ids = howIds(len), now = U.how && U.how.l[U.how.i], b = k => `<button class="say1" data-a="how" data-v="${k}" aria-label="${now === k ? 'หยุดฟัง' : 'ฟังข้อนี้'}" aria-pressed="${now === k}">${icon(now === k ? 'no' : 'spk')}</button>`; let i = 0;
+    return rulesText(len).replace('<ol>', `<button class="btn alt hwb" data-a="how" data-v="all${len}">${icon(U.how?.l.length > 1 ? 'no' : 'spk')}${U.how?.l.length > 1 ? 'หยุดฟัง' : 'ฟังวิธีเล่นทั้งหมด'}</button><ol>`).replace(/<li><b>|<p class="note"><b>พลังตัวละคร/g, t => { const k = ids[t[1] === 'l' ? i++ : ids.length - 1]; return t[1] === 'l' ? `<li data-k="${k}" class="${now === k ? 'rdn' : ''}">${b(k)}<b>` : `<p class="note rdp ${now === k ? 'rdn' : ''}">${b(k)}<b>พลังตัวละคร`; });
+  };
+  const rulesText = len => `<div class="rules"><ol><li><b>รับบทบาทลับ</b> ฝ่ายดีคือคนส่วนใหญ่ ฝ่ายร้ายซ่อนตัวอยู่และรู้จักกันเอง</li><li><b>เลือกทีมและโหวต</b> ผู้นำเลือกคนไปทำภารกิจ แล้วทุกคนโหวตพร้อมกัน ต้องได้เสียงเกินครึ่ง ถ้าไม่ผ่านให้คนถัดไปเป็นผู้นำ ถ้าไม่ผ่าน 5 ครั้งติด ฝ่ายร้ายชนะ</li><li><b>ทำภารกิจ</b> คนในทีมส่งการ์ดลับ ฝ่ายดีส่งได้แค่สำเร็จ ฝ่ายร้ายเลือกล้มเหลวได้ มีการ์ดล้มเหลวใบเดียวภารกิจก็ล้ม ตอนเปิดผล การ์ดสำเร็จ 1 ใบคือทีมโจมตีเจ้าถิ่น 1 ครั้ง การ์ดล้มเหลวคือเจ้าถิ่นสวนกลับ ลำดับคนโจมตีสุ่มเสมอ ไม่บอกใบ้ว่าใครใส่การ์ดอะไร</li><li><b>การ์ดกลางทาง</b> เมื่อดาบจมน้ำ ของวิเศษเก่าแก่ก็ตื่นขึ้นตามเส้นทาง ระหว่างทีมทำภารกิจ คนที่ไม่ได้ไปแอบวางการ์ดได้คนละ 1 ใบ เกมสับรวมกันแล้วสุ่มเปิด 1 ใบ (โต๊ะ 10 คนขึ้นไป 2 ใบ 20 คนขึ้นไป 3 ใบ) ไม่มีใครรู้ว่าใครวาง เริ่มเกมได้ ${E.HAND[0]} ใบ จั่วเพิ่มภารกิจละ 1 ใบ ถือได้ไม่เกิน ${E.HAND[1]} ใบ</li><li><b>ร้านค้ากลางคืน</b> พ่อค้าแดนภูตเปิดร้านก่อนภารกิจที่ ${len > 5 ? '2, 6, 8 และ 10' : '2 และ 4'} มีของ 3 ใบ จ่ายด้วยการ์ดในมือ 2–5 ใบตามความแรง ทุกคนยื่นราคาลับพร้อมกัน ใครจ่ายมากกว่าได้ไป คนแพ้ได้การ์ดคืน สมบัติมีค่าเท่า 2 ใบ</li>${len > 5 ? `<li><b>ดินแดนสัตว์เทพ</b> ก่อนภารกิจที่ 4 (ป่าหมอก) และ 7 (ถ้ำมังกร) ทุกคนยื่นการ์ดแย่งสิทธิ์เข้าได้ คนยื่นมากสุดได้ไปแน่นอน ในรังอาจมีไข่สัตว์เทพ ไข่จะฟักเองก่อนภารกิจถัดไป ถ้าพาลูกสัตว์เข้าดินแดนสัตว์เทพอีกครั้ง จะกลายเป็นร่างเทพที่สั่งผลภารกิจได้</li>` : ''}<li><b>หีบสมบัติ</b> ภารกิจสำเร็จเมื่อไร ทีมจะพบหีบของกษัตริย์องค์ก่อน คำสาบานโต๊ะกลมห้ามเก็บไว้เอง ผู้นำรอบนั้นจึงต้องมอบให้คนอื่น 1 คน (โต๊ะ 16 คนขึ้นไป 2 คน) สมบัติวางกลางทางได้เหมือนการ์ดอื่น แต่เปิดเสมอและผนึกไม่ได้</li><li><b>ตัดสิน</b> เล่นสูงสุด ${len} ภารกิจ รู้ผลเมื่อไรจบเลย ล้มครบ ${E.WIN[len][1]} ฝ่ายร้ายชนะ ถ้าสำเร็จครบ ${E.WIN[len][0]} มือสังหารได้ทายตัวเมอร์ลิน 1 ครั้ง ทายผิดฝ่ายดีชนะ ทายถูกฝ่ายร้ายพลิกกลับมาชนะ</li></ol><details class="rds"><summary>การ์ดกลางทาง ${len > 5 ? 11 : 10} แบบ สมบัติ 4 ชิ้น${len > 5 ? ' และสัตว์เทพ' : ''}</summary><div class="hand">${[...Road.KEYS.filter(k => len > 5 || k !== 'snare'), ...(len > 5 ? ['egg0', 'cub0', 'cub1', 'cub2', 'god0', 'god1', 'god2'] : [])].map(k => Road.row(k)).join('')}</div></details>
 <div>${len > 5 ? '<p class="note">จำนวนคนที่ไปในภารกิจที่ 1–10</p>' : ''}${sizeTable(5, 15, len)}<p class="note" style="margin-top:8px">* ภารกิจที่ ${and(E.hard(7, len))} ของโต๊ะ 7 คนขึ้นไป ต้องมีการ์ดล้มเหลว 2 ใบจึงล้ม</p><details><summary>โต๊ะใหญ่ 16–${E.MAX} คน</summary>${sizeTable(16, E.MAX, len)}<p class="note" style="margin-top:8px">ทุกภารกิจต้องมีการ์ดล้มเหลว 2 ใบจึงล้ม * ภารกิจที่ ${and(E.hard(16, len))} ต้องมี 3 ใบ และอาจมีอัศวินโต๊ะกลมหลายคน</p></details><p class="note" style="margin-top:8px">${len > 5 ? 'เกม 10 รอบและโต๊ะ 11 คนขึ้นไปเป็นส่วนขยายของเกมนี้ อยากจบเร็ว เลือกเกมสั้น 5 รอบได้ตอนตั้งค่า' : 'โต๊ะ 11 คนขึ้นไปเป็นส่วนขยายของเกมนี้'}</p></div><p class="note"><b>พลังตัวละคร</b> พลังติดตัวทำงานเอง ส่วนพลังที่ใช้ได้ 1 ครั้ง เกมจะถามให้เองเมื่อถึงจังหวะ เลือกใช้หรือยังไม่ใช้ก็ได้ ถ้ายังไม่ใช้ เปิดจากปุ่ม “พลังของฉัน” ภายหลังได้</p><p class="note"><b>หลุดจากเกม</b> เกมต่อกลับให้เอง ที่นั่งและบทบาทอยู่ครบ ถ้าเปลี่ยนเครื่องให้ใส่รหัสห้องเดิมแล้วเลือกชื่อตัวเอง</p><p class="note"><b>กระจกแห่งทะเลสาบ</b> (โหมดคลาสสิก 7 คนขึ้นไป เลือกเปิดได้) หลังภารกิจที่ ${E.MIRROR[len].map(r => r + 1).join(', ').replace(/, (\d+)$/, ' และ $1')} ผู้ถือกระจกส่องดูฝ่ายของผู้เล่น 1 คน แล้วกระจกจะย้ายไปอยู่กับคนนั้น</p></div>`;
 
   // ห้องล่าสุดของเครื่องนี้ ถ้าออกจากหน้าไปโดยไม่ได้กดออก จะกลับเข้าได้ทันที
   const back = () => { const r = load('room'); return r && r.at && Date.now() - r.at < 3 * 3600e3 ? r : null; };
   const home = () => `<main><section class="hero">${live('arthur,merlin,mordred')}<div class="ttl"><h1><span>Oaths</span> <span>Before Dawn</span></h1><p>เกมจับคนทรยศสำหรับ 5–30 คน นั่งล้อมวง แล้วใช้มือถือคนละเครื่อง</p></div>
 <div class="go">${back() ? `<button class="btn" id="b-back2" data-a="back">กลับเข้าห้อง ${esc(back().code)}</button>` : ''}<button class="btn ${back() ? 'alt' : ''}" id="b-new" data-a="new">สร้างห้อง</button><button class="btn alt" id="b-join" data-a="join">เข้าห้องด้วยรหัส</button><button class="btn alt" id="b-solo" data-a="solo">ซ้อมกับบอท</button><button class="link" id="b-demo0" data-a="demo">ดูตัวอย่างการเล่น</button><button class="link" id="b-tale0" data-a="tale">เรื่องราว</button></div></section>
-<section class="band tour"><button id="b-demo" data-a="demo"><span class="mini-ph" aria-hidden="true">${figure('nimue')}<i></i><i></i><i></i></span><span><b>ดูตัวอย่างการเล่น</b>สาธิตทีละขั้นบนหน้าจอจริง ราว 1 นาที</span></button><button id="b-tale" data-a="tale"><span class="mini-st" aria-hidden="true">${['morgana', 'arthur', 'mordred'].map(r => figure(r)).join('')}</span><span><b>เรื่องราวก่อนคืนนี้</b>ดาบ บัลลังก์ และคนที่เคยทรยศกัน</span></button></section>
+<section class="band tour"><button id="b-demo" data-a="demo"><span class="mini-ph" aria-hidden="true">${figure('nimue')}<i></i><i></i><i></i></span><span><b>ดูตัวอย่างการเล่น</b>สาธิตทีละขั้น มีเสียงอธิบาย ราว 2 นาที</span></button><button id="b-tale" data-a="tale"><span class="mini-st" aria-hidden="true">${['morgana', 'arthur', 'mordred'].map(r => figure(r)).join('')}</span><span><b>เรื่องราวก่อนคืนนี้</b>ดาบ บัลลังก์ และคนที่เคยทรยศกัน</span></button></section>
 <section class="band"><h2>25 ตัวละคร สุ่มใหม่ทุกเกม</h2>${[['ฝ่ายดี', E.GOOD], ['ฝ่ายร้าย', E.BAD]].map(([t, l]) => `<h3 class="${l === E.GOOD ? 'good' : 'evil'}">${t}</h3><div class="cast">${l.map(r => `<article><button class="peek" id="c-${r}" data-a="show" data-v="${r}" aria-label="ดู ${ROLE[r].n} เคลื่อนไหว">${figure(r)}</button><h3>${ROLE[r].n}</h3><p><b class="pn">${ROLE[r].pw[0]}</b>${ROLE[r].pw[1]}</p></article>`).join('')}</div>`).join('')}</section>
 <section class="band dark"><h2>วิธีเล่น</h2><div class="seg rl" role="group" aria-label="จำนวนรอบ">${[10, 5].map(l => `<button id="rl${l}" data-a="rl" data-v="${l}" aria-pressed="${(U.rl || 10) === l}">${l > 5 ? 'เล่น 10 รอบ' : 'เกมสั้น 5 รอบ'}</button>`).join('')}</div>${rules(U.rl || 10)}<p class="ver">เวอร์ชัน ${VERSION}</p></section></main>`;
 
@@ -274,7 +297,7 @@ ${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยาก�
     return `${netBar()}<div class="page ${v.me < 0 ? 'tv' : ''}"><button class="link" id="b-leave" data-a="ask">‹ ออกจากห้อง</button>
 <div class="sheet invite"><div class="qr" data-k="${esc(roomUrl())}">${qr()}</div><div><span>รหัสห้อง</span><b>${esc(S.code)}</b><p>สแกนเพื่อเข้าห้อง${N.url ? ' (ทุกเครื่องต้องอยู่ใน Wi-Fi เดียวกัน)' : ''}</p><button class="link" id="b-share" data-a="share">ส่งลิงก์ให้เพื่อน</button><button class="link" id="b-tvh" data-a="tvhelp">ต่อจอกลาง</button></div></div>
 <div class="sheet"><h2>ผู้เล่น ${n} จาก ${E.MAX}</h2><p>เรียงตามที่นั่งจริงรอบวง ผู้นำจะวนตามลำดับนี้</p><ol class="folk ${n > 8 ? 'long' : ''}">${P.map((x, i) => `<li data-k="${esc(x.n)}">${shield(i)}<span>${esc(x.n)} <small>${[x.b ? 'บอท' : '', i === v.me && x.n !== 'คุณ' ? 'คุณ' : '', i === v.hostSeat ? 'หัวห้อง' : '', v.off.includes(i) ? 'หลุดการเชื่อมต่อ' : ''].filter(Boolean).join(' · ')}</small></span>${v.host ? `<button class="mini" id="mu${i}" data-a="move" data-v="${i}" aria-label="เลื่อน ${esc(x.n)} ขึ้น" ${i ? '' : 'disabled'}>↑</button><button class="mini" id="kk${i}" data-a="kick" data-v="${i}" aria-label="นำ ${esc(x.n)} ออก" ${i === v.me ? 'disabled' : ''}>✕</button>` : ''}</li>`).join('')}</ol>${v.host ? `<div class="row2"><button class="btn alt" id="b-bot" data-a="bot" data-v="1" ${n >= E.MAX ? 'disabled' : ''}>เพิ่มบอท</button><button class="btn alt" id="b-bot5" data-a="bot" data-v="5" ${n >= E.MAX ? 'disabled' : ''}>เพิ่มบอท 5 ตัว</button></div>` : ''}</div>
-${v.me >= 0 ? `<div class="sheet">${sexField()}</div>` : ''}<div class="sheet"><h2>ตัวละครในเกมนี้</h2>${few ? `<p>รออีก ${E.MIN - n} คนจึงเริ่มได้</p>` : options(n, v.lobby.o, v.host)}<div class="opts">${soundOpt()}</div><p style="font-size:14px">เสียงจะออกจากจอกลาง หรือเครื่องหัวห้องถ้าไม่มีจอกลาง</p>${v.host ? `<button class="btn wide" id="b-start" data-a="start" ${few ? 'disabled' : ''}>เริ่มเกม</button>` : '<p><b>รอหัวห้องเริ่มเกม</b></p>'}</div></div>`;
+${v.me >= 0 ? `<div class="sheet">${sexField()}</div>` : ''}<button class="btn alt wide lrn" id="b-lrn" data-a="rules">${icon('spk')}วิธีเล่น มีเสียงอธิบาย</button><div class="sheet"><h2>ตัวละครในเกมนี้</h2>${few ? `<p>รออีก ${E.MIN - n} คนจึงเริ่มได้</p>` : options(n, v.lobby.o, v.host)}<div class="opts">${soundOpt()}</div><p style="font-size:14px">เสียงจะออกจากจอกลาง หรือเครื่องหัวห้องถ้าไม่มีจอกลาง</p>${v.host ? `<button class="btn wide" id="b-start" data-a="start" ${few ? 'disabled' : ''}>เริ่มเกม</button>` : '<p><b>รอหัวห้องเริ่มเกม</b></p>'}</div></div>`;
   }
   const netBar = () => S.mode === 'net' && (!N.on || N.lost) ? `<div class="net" role="status"><i class="wheel" aria-hidden="true"></i><span><b>${N.on ? 'กำลังกู้ห้อง' : 'สัญญาณหลุด'}</b> ${N.on ? 'รอสักครู่ ที่นั่งและบทบาทยังอยู่' : `กำลังกลับเข้าห้อง ${esc(S.code)} ให้เอง ที่นั่งยังเป็นของคุณ`}</span><button id="b-retry" data-a="retry">ลองตอนนี้</button></div>` : '';
   // กลับเข้าเกมจากเครื่องใหม่
@@ -365,7 +388,7 @@ ${p.P.map((x, i) => {
     const P = v.lobby.P, n = P.length, few = n < E.MIN, F = [0, 1, 2, 3, 4], look = P.map((x, i) => (x.g === 'm' ? F[(i * 3 + 1) % 5] : x.g === 'f' ? 5 + F[(i * 3) % 5] : (i * 7 + 3) % 10));
     Trek.dress(look);
     return `${netBar()}<header class="bar wb"><b>Oaths Before Dawn</b><p class="tally"></p>${sndBtn()}${fullBtn()}<button id="h-out" data-a="ask">ออก</button></header><main class="wall hall"><div class="wl">${calmMap(P.map((x, i) => ({ i, n: x.n })))}</div><div class="wr"><div class="sheet invite wq"><div class="qr" data-k="${esc(roomUrl())}">${qr()}</div><div><span>สแกนเพื่อเข้าเล่น รหัสห้อง</span><b>${esc(S.code)}</b><p>หรือเปิด <strong>${esc((N.url || location.origin).replace(/^https?:\/\//, ''))}</strong> แล้วใส่รหัส${N.url ? ' (ทุกเครื่องต้องอยู่ใน Wi-Fi เดียวกัน)' : ''}</p></div></div>
-<div class="sheet"><h2>ผู้เล่น ${n} จาก ${E.MAX}</h2>${n ? `<ol class="wp">${P.map((x, i) => `<li data-k="${esc(x.n)}">${shield(i)}<span>${esc(x.n)}</span></li>`).join('')}</ol>` : '<p>รอคนแรกสแกนเข้ามา</p>'}${v.host ? `<div class="row2"><button class="btn alt" id="b-bot" data-a="bot" data-v="1" ${n >= E.MAX ? 'disabled' : ''}>เพิ่มบอท</button><button class="btn" id="b-start" data-a="start" ${few ? 'disabled' : ''}>${few ? `รออีก ${E.MIN - n} คน` : 'เริ่มเกม'}</button></div><p>${v.hostSeat >= 0 ? `<b>${esc(P[v.hostSeat].n)}</b> ตั้งค่าและเริ่มเกมจากมือถือได้เลย` : 'คนแรกที่เข้ามาจะตั้งค่าและเริ่มเกมจากมือถือได้'}</p>` : '<p><b>รอหัวห้องเริ่มเกม</b></p>'}</div>${v.host && !few ? (U.tvo ? `<div class="sheet"><h2>ตั้งค่าเกม</h2>${options(n, v.lobby.o, true)}</div>` : '<button class="link" id="b-tvo" data-a="tvopt">ตั้งค่าเกมบนจอนี้</button>') : ''}</div></main>`;
+<div class="sheet"><h2>ผู้เล่น ${n} จาก ${E.MAX}</h2>${n ? `<ol class="wp">${P.map((x, i) => `<li data-k="${esc(x.n)}">${shield(i)}<span>${esc(x.n)}</span></li>`).join('')}</ol>` : '<p>รอคนแรกสแกนเข้ามา</p>'}${v.host ? `<div class="row2"><button class="btn alt" id="b-bot" data-a="bot" data-v="1" ${n >= E.MAX ? 'disabled' : ''}>เพิ่มบอท</button><button class="btn" id="b-start" data-a="start" ${few ? 'disabled' : ''}>${few ? `รออีก ${E.MIN - n} คน` : 'เริ่มเกม'}</button></div><p>${v.hostSeat >= 0 ? `<b>${esc(P[v.hostSeat].n)}</b> ตั้งค่าและเริ่มเกมจากมือถือได้เลย` : 'คนแรกที่เข้ามาจะตั้งค่าและเริ่มเกมจากมือถือได้'}</p>` : '<p><b>รอหัวห้องเริ่มเกม</b></p>'}</div><button class="btn alt wide lrn" id="b-lrn" data-a="rules">${icon('spk')}เปิดเสียงสอนเล่นให้ทุกคนฟัง</button>${v.host && !few ? (U.tvo ? `<div class="sheet"><h2>ตั้งค่าเกม</h2>${options(n, v.lobby.o, true)}</div>` : '<button class="link" id="b-tvo" data-a="tvopt">ตั้งค่าเกมบนจอนี้</button>') : ''}</div></main>`;
   }
   // วิธีต่อจอกลาง เปิดจากห้องรอและหน้าแมพ
   let tvFor = '', tvSvg = '';
@@ -545,7 +568,7 @@ ${p.P.map((x, i) => {
   const fight = c => { if (S.mode === 'demo' || Live.calm()) return null; const x = c.x, n = x.t.length, w = x.h ? 0 : x.p + (x.rd?.g || 0), ev = Duel.events(n, n - Math.max(0, x.f) - w, w, x.h), who = Duel.cast(n, ev, c.q); return { ev, w: Duel.FOE[questAt(c.r, LEN(view().p)).k][6], who: x.t.map((i, j) => who[j] && [...who[j], Duel.MOVE[Trek.kitOf(i)]]) }; };
   const cutSound = c => c.k === 'go' || c.k === 'see' ? 0 : c.k === 'quest' ? sfx('quest', c.s) : c.k === 'result' ? sfx('cards', { ...c.x, r: c.s, lead: Road.lead(c.x), at: (c.x.rd?.c || []).map((_, i) => Road.at(i)), duel: fight(c) }) : c.k === 'race' ? sfx('race', { n: Math.min(6, c.g.run.length), r: c.r }) : c.k === 'nest' ? sfx('nest', c.x.evo ? 2 : c.x.egg ? 1 : 0) : c.k === 'chest' ? sfx('chest') : c.k === 'power' ? sfx(c.x.k === 'gift' ? 'chest' : 'power', c.x.k) : c.k === 'use' ? sfx('use', E.ACTIVE[c.r].k) : c.k === 'stab' ? sfx('blade') : sfx(c.win === 'good' ? 'win' : 'lose');
   // พูดคำอธิบายของช่วงนี้เมื่อไม่มีฉากเล่นอยู่
-  const hintNow = () => { const k = U.hint; if (!k || U.cut || U.film || U.st >= 0 || U.line.length) return; U.hint = null; guide(k, .35, ['voted', 'pass', 'deny', 'last'].includes(k) ? 99 : 2); };
+  const hintNow = () => { const k = U.hint; if (!k || U.cut || U.film || U.st >= 0 || U.line.length || U.how) return; U.hint = null; guide(k, .35, ['voted', 'pass', 'deny', 'last'].includes(k) ? 99 : 2); };
   // เสียงเล่าประจำฉาก
   const introIds = (p, r) => { const a = r ? sceneAt(r - 1, LEN(p)) : -1, b = sceneAt(r, LEN(p)), x = p.res[r - 1]; return [...(r && x ? [`l${a}-${b}-${x.ok ? 1 : 0}`] : []), 'd' + b]; };
   const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(c.x.evo ? 'evo' : c.x.egg ? 'egg' : 'none', .7); else if (c.k === 'chest') guide('chest', .5); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
@@ -564,7 +587,7 @@ ${p.P.map((x, i) => {
     if (['result', 'over', 'stab'].includes(p.ph)) { U.cut = null; U.line = []; }
     if (['story', 'reveal'].includes(p.ph)) { U.cut = null; U.line = []; U.news = 0; U.open = false; if (['role', 'pow', 'draw', 'shop', 'mine'].includes(U.ov)) U.ov = null; }
     U.arm = 0; clearTimeout(stT); if (U.st >= 0) { U.reel = null; Sound.hush(); } U.st = -1; if (p.q <= 1) U.said = {};
-    U.hint = { reveal: 'reveal', power: p.shop && !p.shop.sold ? 'shop' : p.gate && !p.gate.run ? 'land' : 'power', propose: p.V >= 4 ? 'last' : 'propose', vote: 'vote', voted: p.ok ? 'pass' : 'deny', quest: p.o.road && p.T.length < p.P.length ? 'quest' : 'questc' }[p.ph];
+    U.hint = { reveal: 'reveal', power: p.shop && !p.shop.sold ? 'shop' : p.gate && !p.gate.run ? 'land' : 'power', propose: p.V >= 4 ? 'last' : 'propose', vote: 'vote', voted: p.ok ? 'pass' : 'deny', quest: p.o.road && p.T.length < p.P.length ? 'quest' : 'questc', result: 'result', gift: 'gift', stab: 'aim' }[p.ph];
     if (p.q > 1 || p.res.length) U.film = null;
     const film = p.q === 1 && ['story', 'reveal'].includes(p.ph) && !p.D.includes(v.me) && filmStart(p);
     if (p.ph === 'story' && !p.D.includes(v.me) && !film) tale(0);
@@ -588,6 +611,7 @@ ${p.P.map((x, i) => {
     if (['vote', 'voted'].includes(p.ph)) Trek.warm(p.T); if (p.gate?.run) Trek.warm(p.gate.run.slice(0, 6).map(x => x[0]));
     if (['vote', 'quest'].includes(p.ph)) Live.warmScene(questAt(p.R, LEN(p)).k); else if (p.ph === 'result' && p.R + 1 < LEN(p)) Live.warmScene(questAt(p.R + 1, LEN(p)).k); // เตรียมภาพไว้ก่อนฉากขึ้น
     if (p.ph === 'stab') playCut({ k: 'stab', q: p.q }, 4500);
+    if (p.ph === 'over') { U.till = 0; save('played', (load('played') || 0) + 1); }
     if (p.ph === 'over') playCut({ k: 'over', q: p.q, win: p.win }, 7000);
     hintNow();
   }
@@ -623,7 +647,7 @@ ${p.P.map((x, i) => {
   function overlay(v) {
     if (U.film && v?.p) return filmView(v.p, U.film);
     if (U.st >= 0 && (!v?.p || v.p.ph === 'story')) return Story.view(U.st, v?.p, `<div class="st-ctl"><button id="st-x" data-a="stEnd">${v?.p ? 'ข้ามเรื่องราว' : 'ปิด'}</button></div>`, { film: U.reel?.spec, go: U.stGo });
-    if (U.ov === 'rules') return paper('คู่มือ', `${v?.p ? `<h2 style="font-size:26px">ตัวละครในเกมนี้</h2><div class="list">${[...new Set(v.p.cast)].map(r => `<div>${figure(r)}<span><b class="${ROLE[r].side}">${ROLE[r].n}${v.p.cast.filter(x => x === r).length > 1 ? ' ×' + v.p.cast.filter(x => x === r).length : ''}</b>${v.p.o.classic ? ROLE[r].d : ROLE[r].pw[1]}</span></div>`).join('')}</div><h2 style="font-size:26px">กติกา</h2>` : ''}${rules(v?.p ? LEN(v.p) : 10)}`);
+    if (U.ov === 'rules') return paper('คู่มือ', `${v?.p ? `<h2 style="font-size:26px">ตัวละครในเกมนี้</h2><div class="list">${[...new Set(v.p.cast)].map(r => `<div>${figure(r)}<span><b class="${ROLE[r].side}">${ROLE[r].n}${v.p.cast.filter(x => x === r).length > 1 ? ' ×' + v.p.cast.filter(x => x === r).length : ''}</b>${v.p.o.classic ? ROLE[r].d : ROLE[r].pw[1]}</span></div>`).join('')}</div><div class="opts">${soundOpt()}</div><h2 style="font-size:26px">กติกา</h2>` : ''}${rules(v?.p ? LEN(v.p) : v?.lobby?.o.len || 10)}`);
     if (U.ov === 'log' && v) return paper('บันทึก', log(v.p));
     if (U.ov === 'saga' && v?.p?.saga) return saga(v.p);
     if (U.ov === 'atlas' && v?.p) return atlas(v.p);
@@ -663,7 +687,7 @@ ${p.P.map((x, i) => {
     paint('app', `<div data-k="${S.scr}">${html}</div>`);
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
-    paint('ov', o); mount3(); mountTrek(); ambient(v);
+    paint('ov', o); mount3(); mountTrek(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
   }
@@ -678,7 +702,7 @@ ${p.P.map((x, i) => {
       let G, z = 1; const o = { ...E.recommend(7), story: false, road: false, len: 10 };
       do { let a = z++ * 7919; G = E.create(P, o, () => { a = a * 16807 % 2147483647; return (a - 1) / 2147483646; }, cast); } while (z < 4000 && !(G.roles[0] === 'nimue' && G.L === 0 && !E.isGood(G.roles[2]) && E.isGood(G.roles[1])));
       const N7 = P.map((_, j) => j), foe = N7.find(j => j !== 2 && !E.isGood(G.roles[j])), shot = x => ({ me: 0, host: true, off: [], sub: [], cov: [], asks: [], left: 0, d: [], code: 'DEMO', p: copy(E.pub(G)), pv: copy(E.priv(G, 0)), ...x }), all = (k, v) => N7.forEach(j => E.apply(G, j, k, typeof v === 'function' ? v(j) : v));
-      const out = [], add = (t, x, ms, v, a, b, tap, kind) => out.push({ t, x, ms, v, a, b, tap, kind });
+      const out = [], add = (t, x, ms, v, a, b, tap, kind) => out.push({ t, x, ms, v, a, b, tap, kind, id: 't' + out.length });
       add('สแกนเข้าห้อง', 'หัวห้องกดสร้างห้อง ทุกคนสแกน QR หรือใส่รหัส 4 ตัว ไม่ต้องสมัคร เล่นได้ 5–30 คน', 6500, { me: 0, host: true, off: [], hostSeat: 0, lobby: { P: P.map(x => ({ ...x, b: 0 })), o } }, {}, {}, '.invite .qr');
       add('ฟังเรื่องราวก่อนคืนนี้', 'ทุกเครื่องเล่าเรื่องพร้อมกัน เห็นว่าใครเคยรักหรือเคยแค้นกัน กดข้ามได้', 6500, shot(), {}, {}, '', 'story');
       add('เปิดบทบาทลับ', 'บังจอแล้วแตะการ์ด แต่ละคนเห็นเฉพาะบทบาทของตัวเอง', 4200, shot(), { ov: 'role', open: false }, {}, '#flip');
@@ -709,12 +733,14 @@ ${p.P.map((x, i) => {
     const set = f => { Object.assign(U, { sel: [], pick: null, tg: [], ov: null, open: false, res: false, cut: null, arm: 0, st: -1, q: f.v.p?.q ?? 0 }, f.a, late ? f.b : {}); };
     function go(k) {
       clearTimeout(tm); clearTimeout(cutT); i = Math.max(0, Math.min(F.length - 1, k)); late = false;
-      render(); step();
+      render(); step(); tell();
     }
+    // เสียงอธิบายขั้นนี้: เริ่มพูดจริงเมื่อไร นับเวลาเปลี่ยนขั้นใหม่จากตรงนั้น เสียงจึงไม่ถูกตัดแม้เน็ตช้า
+    function tell() { const f = F[i]; if (!wantSound()) return; talk(f.id, () => S.mode === 'demo' && F[i] === f && wantSound(), () => { if (S.mode === 'demo' && F[i] === f && run && !late) step(); }); if (F[i + 1]) Sound.clip(Voice.url(F[i + 1].id)).catch(() => {}); }
     function step() {
-      const f = F[i]; clearTimeout(tm);
+      const f = F[i], ms = Math.max(f.ms, wantSound() ? Voice.len(f.id) * 1000 + 700 : 0); clearTimeout(tm);
       if (!run) return;
-      tm = setTimeout(() => { if (!late && f.tap) { late = true; render(); tm = setTimeout(next, f.ms * .42); } else next(); }, f.ms * (f.tap ? .58 : 1));
+      tm = setTimeout(() => { if (!late && f.tap) { late = true; render(); tm = setTimeout(next, ms * .42); } else next(); }, ms * (f.tap ? .58 : 1));
     }
     const next = () => { if (i < F.length - 1) go(i + 1); else { run = false; render(); } };
     function page() {
@@ -725,7 +751,7 @@ ${p.P.map((x, i) => {
       const top2 = U.ov === 'role' ? roleCard(v) : U.ov === 'pow' ? powerCard(v) : U.cut ? cutscene(v) : '';
       return `<div class="demo"><div class="cap" aria-live="polite" data-k="c${i}"><small>ตัวอย่างการเล่น ${i + 1} จาก ${F.length}</small><h1>${f.t}</h1><p>${Story.nb(f.x)}</p></div>
 <div class="phone" style="width:${(390 * k).toFixed(1)}px;height:${(760 * k).toFixed(1)}px"><div class="scr" inert style="transform:scale(${k.toFixed(4)})" data-k="f${i}"><div class="in2">${base}</div>${top2}</div>${f.tap && !late ? '<i class="tapdot" id="tapd" hidden></i>' : ''}</div>
-<div class="ctl"><button class="btn alt" id="dm-p" data-a="dmPrev" ${i ? '' : 'disabled'}>ย้อน</button><button class="sq" id="dm-r" data-a="dmRun" aria-label="${run ? 'หยุดชั่วคราว' : 'เล่นต่อ'}">${run ? '❚❚' : '▶'}</button>${last ? '<button class="btn" id="dm-go" data-a="dmTry">ลองเล่นเอง</button>' : '<button class="btn" id="dm-n" data-a="dmNext">ถัดไป</button>'}<div class="dots" aria-hidden="true">${F.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><button class="link" id="dm-x" data-a="dmExit" style="grid-column:1/-1;padding:4px">ปิดตัวอย่าง</button></div></div>`;
+<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? 'ปิดเสียงอธิบาย' : 'เปิดเสียงอธิบาย'}">${icon(wantSound() ? 'spk' : 'mute')}</button><div class="ctl"><button class="btn alt" id="dm-p" data-a="dmPrev" ${i ? '' : 'disabled'}>ย้อน</button><button class="sq" id="dm-r" data-a="dmRun" aria-label="${run ? 'หยุดชั่วคราว' : 'เล่นต่อ'}">${run ? '❚❚' : '▶'}</button>${last ? '<button class="btn" id="dm-go" data-a="dmTry">ลองเล่นเอง</button>' : '<button class="btn" id="dm-n" data-a="dmNext">ถัดไป</button>'}<div class="dots" aria-hidden="true">${F.map((_, j) => `<i class="${j === i ? 'on' : ''}"></i>`).join('')}</div><button class="link" id="dm-x" data-a="dmExit" style="grid-column:1/-1;padding:4px">ปิดตัวอย่าง</button></div></div>`;
     }
     // วางจุดแตะให้ตรงปุ่มจริงในกรอบ
     function after() {
@@ -737,7 +763,7 @@ ${p.P.map((x, i) => {
     return {
       page, after, view: () => F[i].v,
       open() { if (!F.length) F = film(); S.mode = 'demo'; S.scr = 'demo'; S.code = 'DEMO'; run = !calm; go(0); },
-      act: { p: () => { run = false; go(i - 1); }, n: () => { go(i + 1); }, r: () => { run = !run; if (run && i === F.length - 1) return go(0); render(); step(); }, x: s => { clearTimeout(tm); S.mode = ''; S.code = ''; S.scr = s; resetUi(); render(); } },
+      act: { p: () => { run = false; go(i - 1); }, n: () => { go(i + 1); }, r: () => { run = !run; if (run && i === F.length - 1) return go(0); render(); step(); if (run) tell(); else Sound.hush(); }, s: () => { step(); setTimeout(tell, 500); }, x: s => { clearTimeout(tm); Sound.hush(); S.mode = ''; S.code = ''; S.scr = s; resetUi(); render(); } },
     };
   })();
 
@@ -761,7 +787,9 @@ ${p.P.map((x, i) => {
   function plug(code) { U.code = code; S.tv = true; S.scr = 'home'; U.busy = true; connect({ t: 'join', code, name: '', tv: true }); render(); }
   const A = {
     voice() { const on = load('voice') === false; save('voice', on); if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => speak('ok'), 150); } render(); },
-    sound() { const on = !wantSound(); if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); render(); },
+    sound() { const on = !wantSound(); if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
+    coach() { const on = !coach(); save('coach', on); U.till = 0; if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => Sound.on && Sound.say([Voice.url('ok')]), 150); } render(); },
+    how(v) { if (U.how && (v.startsWith('all') || U.how.l[U.how.i] === v)) { howStop(); return render(); } howStop(); howGo(v.startsWith('all') ? howIds(+v.slice(3)) : [v], 0); },
     home() { S.scr = 'home'; U.claim = null; render(); }, solo() { S.scr = 'solo'; render(); }, new() { online('create'); }, join() { online('join'); },
     nset(x) { A.n(+x - S.n); },
     n(x) { S.n = Math.min(E.MAX, Math.max(E.MIN, S.n + +x)); S.o = E.cleanOptions(S.n, S.auto ? { ...E.recommend(S.n), len: S.o.len } : { ...E.recommend(S.n), ...S.o }); render(); },

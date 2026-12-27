@@ -342,9 +342,10 @@ const Sound = (() => {
     },
     // เสียงเล่าเรื่อง: เล่นไฟล์ต่อกันตามลำดับ เสียงอื่นเบาลงระหว่างพูด  wait = หน่วงกี่วินาที
     clip(u) { if (!ctx) return Promise.reject(); if (!clips.has(u)) { if (clips.size > 24) clips.delete(clips.keys().next().value); clips.set(u, fetch(u).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((y, n) => ctx.decodeAudioData(b, y, n))).catch(e => { clips.delete(u); throw e; })); } return clips.get(u); },
-    say(list, wait = 0) {
-      api.hush(); if (!api.on || document.hidden || !ctx || !api.ready()) return false; const id = ++turn, t0 = ctx.currentTime + wait;
-      Promise.all(list.map(u => api.clip(u))).then(bufs => { if (id !== turn || !api.on || document.hidden) return; const g = ctx.createGain(); g.gain.value = 1.05; g.connect(ctx.destination); let t = Math.max(t0, ctx.currentTime + .04); const v = ch.vol.gain, s = t; const src = bufs.map(b => { const n = ctx.createBufferSource(); n.buffer = b; n.connect(g); n.start(t); t += b.duration + .22; return n; }); v.cancelScheduledValues(0); v.setTargetAtTime(.34, s, .12); v.setTargetAtTime(.8, t - .1, .35); talk = { g, src }; }).catch(() => {}); return true;
+    // opt.start(วินาทีที่เหลือจนพูดจบ) เรียกตอนเสียงเริ่มจริง  opt.force = ผู้เล่นกดฟังเอง แม้เครื่องนี้ปิดเสียงเกมไว้
+    say(list, wait = 0, opt = {}) {
+      api.hush(); if (!(api.on || opt.force) || document.hidden || !ctx || !api.ready()) return false; const id = ++turn, t0 = ctx.currentTime + wait;
+      Promise.all(list.map(u => api.clip(u))).then(bufs => { if (id !== turn || !(api.on || opt.force) || document.hidden) return; const g = ctx.createGain(); g.gain.value = 1.05; g.connect(ctx.destination); let t = Math.max(t0, ctx.currentTime + .04); const v = ch.vol.gain, s = t; const src = bufs.map(b => { const n = ctx.createBufferSource(); n.buffer = b; n.connect(g); n.start(t); t += b.duration + .22; return n; }); v.cancelScheduledValues(0); v.setTargetAtTime(.34, s, .12); v.setTargetAtTime(.8, t - .1, .35); talk = { g, src }; opt.start?.(t - ctx.currentTime); }).catch(() => {}); return true;
     },
     hush() { turn++; if (!talk) return; const { g, src } = talk, t = ctx.currentTime; talk = null; g.gain.setTargetAtTime(0, t, .05); src.forEach(n => { try { n.stop(t + .3); } catch {} }); const v = ch.vol.gain; v.cancelScheduledValues(0); v.setTargetAtTime(.8, t, .2); },
     stop() { if (!scene) return; const g = scene.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.0001, t + .35); const b = scene; setTimeout(() => b.disconnect(), 500); scene = null; },
