@@ -615,8 +615,8 @@ ${p.P.map((x, i) => {
     U.arm = 0; clearTimeout(stT); if (U.st >= 0) { U.reel = null; Sound.hush(); } U.st = -1; if (p.q <= 1) { U.said = {}; U.drewR = -1; }
     U.hint = { reveal: 'reveal', power: p.shop && !p.shop.sold ? 'shop' : p.gate && !p.gate.run ? 'land' : 'power', propose: p.V >= 4 ? 'last' : 'propose', vote: 'vote', voted: p.ok ? 'pass' : 'deny', quest: p.o.road && p.T.length < p.P.length ? 'quest' : 'questc', result: 'result', gift: 'gift', stab: 'aim' }[p.ph];
     if (p.q > 1 || p.res.length) U.film = null;
-    const film = p.q === 1 && ['story', 'reveal'].includes(p.ph) && !p.D.includes(v.me) && filmStart(p);
-    if (p.ph === 'story' && !p.D.includes(v.me) && !film) tale(0);
+    const film = p.q === 1 && p.ph === 'reveal' && !p.D.includes(v.me) && filmStart(p);
+    if (p.ph === 'story' && !p.D.includes(v.me)) tale(0);
     if (U.ov === 'shop' || U.ov === 'draw' && !(p.o.classic && p.ph === 'vote')) { U.ov = null; U.open = false; }
     if (p.ph === 'propose' && was?.ph === 'power' && p.shop?.sold) toast(p.shop.sold.some(x => x) ? `ร้านค้าขาย ${p.shop.c.filter((_, i) => p.shop.sold[i]).map(k => Road.INFO[k][0]).join(' และ ')} ไปแล้ว ดูผลที่ “การ์ดของฉัน”` : 'ร้านค้าปิดแล้ว ไม่มีใครซื้ออะไร');
     if (U.ov === 'pow' && !U.res) { U.ov = null; U.open = false; if (p.ph === 'propose' && was?.ph === 'power') toast('หมดเวลา รอบนี้ยังไม่ใช้พลัง'); }
@@ -670,7 +670,7 @@ ${p.P.map((x, i) => {
     if (wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
   function taleTo(i) { if (U.st < 0) return; if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
-  function taleEnd() { clearTimeout(stT); Sound.stop(); Sound.hush(); U.reel = null; U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
+  function taleEnd() { clearTimeout(stT); Sound.stop(); Sound.hush(); Story.stop(); U.reel = null; U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
 
   function overlay(v) {
     if (U.film && v?.p) return filmView(v.p, U.film);
@@ -730,7 +730,7 @@ ${p.P.map((x, i) => {
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
     if (S.scr === 'game') stock(v?.p);
-    paint('ov', o); mount3(); mountTrek(); mountTray(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
+    paint('ov', o); mount3(); mountTrek(); mountTray(); Story.mount(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
   }
@@ -926,8 +926,8 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
   // เสียงแรกของตัวอย่างและเรื่องราวมาก่อน แล้วค่อยโหลดภาพอินโทร
-  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 's0', 't1'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
-  idle(() => early().then(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake'])));
+  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 'i0', 't1'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
+  idle(() => { Story.warm(); early().then(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake'])); });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ G: S.mode === 'solo' ? S.G : null, S: { scr: ['solo', 'home'].includes(S.scr) ? S.scr : 'home', n: S.n, o: S.o } }));
   if (hot?.ready) hot.ready(boot); else boot(hot?.data);

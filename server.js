@@ -12,7 +12,7 @@ const E = require('./public/engine.js');
 const PORT = Number(process.env.PORT) || 3000;
 const BOT_MS = Number(process.env.BOT_MS) || 900;
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
 const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
 const GRACE_MS = Number(process.env.GRACE_MS) || 60000; // หลุดนานเท่านี้ บอทเล่นแทนชั่วคราว และส่งต่อสิทธิ์หัวห้อง
 const DEAD = { story: Number(process.env.STORY_MS) || 85000, power: Number(process.env.POWER_MS) || 40000, quest: Number(process.env.QUEST_MS) || 60000, gift: Number(process.env.GIFT_MS) || 45000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
