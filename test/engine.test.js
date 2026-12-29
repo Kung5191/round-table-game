@@ -39,6 +39,12 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
       }
       if (!E.waiting(G).length) { const rust = G.ph === 'result' && G.res.at(-1).rd?.nb; assert(E.apply(G, -1, 'next')); if (rust) assert.notEqual(G.ph, 'gift', 'สนิมต้องทำให้อดหีบสมบัติ'); continue; }
       const w = E.waiting(G), a = E.step(G, all), out = all.find(j => !w.includes(j));
+      // โต๊ะต้องไม่เห็นร่องรอยว่ามีใครใช้พลังอะไร จนกว่าเกมจบ
+      if (G.ph === 'propose' || G.ph === 'quest') {
+        const p = E.pub(G); assert(!/"(hd|wy|wn|x3|curse|c)":/.test(JSON.stringify({ H: p.H, res: p.res.map(({ rd, ...x }) => x) })) && !('curse' in p) && !p.saga, 'ข้อมูลพลังหลุด');
+        assert(p.news.every(x => ['hurt', 'heir', 'gust', 'gift'].includes(x.k)), 'ข่าวพลังหลุด'); assert(p.res.every((x, i) => x.p === 0 && x.ok === G.res[i].ok && (x.h || x.f <= G.res[i].f)));
+        if (G.ph === 'propose') all.forEach(j => { if (['ban', 'lead'].includes(E.ACTIVE[G.roles[j]]?.k)) assert(!E.apply(G, j, 'power', [(j + 1) % n]), 'ใช้ตอนเลือกทีมแล้วโต๊ะจับได้'); });
+      }
       if (a.k === 'bid' && G.gate) { const h = G.hand[a.i].slice(); assert(!E.apply(G, a.i, 'bid', { pay: [] })); assert(E.apply(G, a.i, 'bid', a.v)); assert(!E.apply(G, a.i, 'bid', a.v)); assert.deepEqual(G.hand[a.i], h); continue; }
       if (a.k === 'bid') {
         const h = G.hand[a.i].slice(), q = G.q; assert(!E.apply(G, a.i, 'bid', { g: a.v.g, pay: [0, 0] })); assert(!E.apply(G, a.i, 'bid', { g: 9, pay: a.v.pay })); assert(!E.apply(G, a.i, 'bid', { g: a.v.g, pay: [] }));
@@ -68,6 +74,7 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
     if (G.why === 'quests') assert.equal(bad, L);
     if (['merlin', 'missed', 'guarded'].includes(G.why)) { assert.equal(ok, W); assert(bad < L); assert.equal(G.win === 'evil', G.roles[G.hit] === 'merlin' && G.guard !== G.hit); }
     if (G.win === 'evil') evil++;
+    if (G.saga) { assert(E.pub(G).saga); assert.equal((G.saga.w || []).length, Object.keys(G.used).length, 'เฉลยท้ายเกมต้องบอกการใช้พลังครบ'); }
     why[G.why] = (why[G.why] || 0) + 1;
   }
   row.push({ n, mode, evilWin: Math.round(evil / N * 100) + '%', ...why });

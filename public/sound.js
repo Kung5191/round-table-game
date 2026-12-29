@@ -121,8 +121,6 @@ const Sound = (() => {
       const b = beat(a.y.length);
       a.y.forEach((y, i) => { k.osc('sine', y ? 700 : 300, .12 + i * b, .07, .26, { to: y ? 960 : 210 }); k.hiss('bandpass', y ? 2600 : 900, .12 + i * b, .025, .14); });
       const t = .3 + a.y.length * b;
-      if (a.x3) { k.drum(t - .06, .8, 74); k.bell(523.3, t - .04, .16, .8); }
-      if (a.c) k.hiss('bandpass', 900, t - .2, .5, .2, { to: 300, q: 3, wet: .5 });
       if (a.ok) { k.horn(293.7, t, .13, .2); [392, 493.9, 587.3].forEach(f => k.horn(f, t + .16, .4, .14)); } else { k.horn(293.7, t, .15, .2); [220, 261.6].forEach(f => k.horn(f, t + .18, .42, .17)); }
     },
     // ฉากเปิดภารกิจ r = ลำดับฉากใน Art.QUEST (0–9)
@@ -190,10 +188,10 @@ const Sound = (() => {
     draw(k, gold) { if (gold > 1) return S.nest(k, gold - 1); for (let i = 0; i < 3; i++) k.hiss('bandpass', 1200 + i * 500, i * .09, .12, .24, { to: 3600, a: .02 }); k.bell(659, .3, .16, .8); k.bell(988, .4, .12, .8); if (gold) { k.sparkle(.45, 8, .09, 1175); k.pad([392, 494, 587], .35, 1.1, .07, .2); } },
     coin(k) { k.jingle(0, 9, .06, 2800); k.bell(1318, .12, .14, .7); k.bell(1760, .24, .12, .8); k.drum(.3, .25, 90); },
     chest(k) { [.42, .56, .68].forEach(t => { k.drum(t, .4, 88); k.clang(t, .07); }); k.osc('sawtooth', 150, .85, .35, .1, { to: 320, a: .1 }); k.hiss('bandpass', 700, .85, .8, .34, { to: 4200, a: .12, wet: .4 }); k.sparkle(1.05, 8, .1, 1046); k.pad([261.6, 329.6, 392, 523.3], 1, 1.8, .08, .15); k.horn(392, 1.05, .18, .16); k.horn(523.3, 1.26, .7, .18); k.jingle(1.3, 14, .035, 3000); },
-    // พลังที่ทุกคนเห็นผล
+    // เหตุการณ์จากการ์ดกลางทางที่ทุกคนเห็น
     power(k, kind) {
       k.hiss('bandpass', 280, 0, .7, .42, { to: 2900, q: 1.1, a: .12, wet: .5 });
-      if (kind === 'ban') k.clang(.62, .2); else if (kind === 'curse') { [146.8, 155.6, 220].forEach(f => k.osc('sawtooth', f, .55, 1.3, .1, { to: f * .84, a: .08, wet: .5 })); k.bell(233, .6, .2, 1.6); } else { k.horn(293.7, .55, .16, .2); k.horn(440, .75, .55, .2); }
+      k.horn(293.7, .55, .16, .2); k.horn(440, .75, .55, .2);
       k.sparkle(.7, 5, .06);
     },
     // มือสังหารชักดาบ แล้วเสียงหัวใจเต้น

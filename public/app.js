@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.3.1';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.4.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -374,7 +374,7 @@ ${p.P.map((x, i) => {
       const pick = mine && !p.ban.includes(i) || canGift && i !== me || canLook && i !== me && !p.past.includes(i) || canStab && !p.ev.includes(i);
       const side = p.roles ? (E.isGood(p.roles[i]) ? 'isg' : 'ise') : p.ev ? (p.ev.includes(i) ? 'ise' : '') : '';
       const on = sel.includes(i) && !['over', 'stab'].includes(p.ph) || (canLook || canStab) && U.pick === i;
-      return `<button class="seat ${i === me ? 'me' : ''} ${v.off.includes(i) && !v.sub.includes(i) ? 'off' : ''} ${pick ? 'pick' : ''} ${p.ban.includes(i) ? 'ban' : ''} ${on ? 'on' : ''} ${on ? '' : side}" id="s${i}" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%" data-a="seat" data-v="${i}" ${pick ? `aria-pressed="${on}"` : ''} aria-label="${esc(x.n)}${i === p.L ? ' ผู้นำ' : ''}${on ? ' อยู่ในทีม' : ''}"><span class="sv ${face ? 'hv' : ''}">${face ? `<span class="hd fz${i} ${mood(i)}" style="--j:${(i * .37 % 1).toFixed(2)}"></span>` : ''}${shield(i)}${i === p.L && !['stab', 'over', 'reveal', 'story'].includes(p.ph) ? icon('crown', 'i-crown') : ''}${on && !canLook && !canStab ? icon('sword', 'i-sword') : ''}${i === p.lady && p.ph !== 'over' ? icon('mirror', 'i-mirror') : ''}${showVote ? `<svg class="ic i-vote" data-k="v${p.q}" style="animation-delay:${(i * Sound.beat(n)).toFixed(2)}s"><use href="#${h.y.includes(i) ? 'yes' : 'no'}"/></svg>` : p.D.includes(i) && p.ph !== 'propose' ? '<i class="dn"></i>' : ''}</span><span class="nm">${esc(x.n)}</span></button>`;
+      return `<button class="seat ${i === me ? 'me' : ''} ${v.off.includes(i) && !v.sub.includes(i) ? 'off' : ''} ${pick ? 'pick' : ''} ${p.ban.includes(i) ? 'ban' : ''} ${on ? 'on' : ''} ${on ? '' : side}" id="s${i}" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%" data-a="seat" data-v="${i}" ${pick ? `aria-pressed="${on}"` : ''} aria-label="${esc(x.n)}${i === p.L ? ' ผู้นำ' : ''}${on ? ' อยู่ในทีม' : ''}"><span class="sv ${face ? 'hv' : ''}">${face ? `<span class="hd fz${i} ${mood(i)}" style="--j:${(i * .37 % 1).toFixed(2)}"></span>` : ''}${shield(i)}${i === p.L && !['stab', 'over', 'reveal', 'story'].includes(p.ph) ? icon('crown', 'i-crown') : ''}${on && !canLook && !canStab ? icon('sword', 'i-sword') : ''}${i === p.lady && p.ph !== 'over' ? icon('mirror', 'i-mirror') : ''}${showVote ? `<svg class="ic i-vote" data-k="v${p.q}" style="animation-delay:${(i * Sound.beat(n)).toFixed(2)}s"><use href="#${h.y.includes(i) ? 'yes' : 'no'}"/></svg>` : p.D.includes(i) && !['propose', 'power'].includes(p.ph) ? '<i class="dn"></i>' : ''}</span><span class="nm">${esc(x.n)}</span></button>`;
     }).join('')}<div id="says"></div></div>`;
   }
 
@@ -425,16 +425,16 @@ ${p.P.map((x, i) => {
   const names = (p, a) => a.map(i => esc(p.P[i].n)).join(', ');
 
   const questText = (p, x, r) => {
-    const a = [x.h ? 'ม่านหมอกบังไว้ ไม่มีใครเห็นว่ามีการ์ดล้มเหลวกี่ใบ' : x.f ? `มีการ์ดล้มเหลว ${x.f} ใบ จาก ${x.t.length} ใบ` : x.p || x.rd?.g ? 'การ์ดล้มเหลวถูกลบไปหมดแล้ว' : 'การ์ดสำเร็จทั้งหมด'];
-    if (x.p) a.push('แสงศักดิ์สิทธิ์ล้างการ์ดล้มเหลวไป 1 ใบ');
-    if (!x.ok && !x.fl && !x.h) { if (!x.f && x.rd?.d > 0) a.push('แต่หลุมพรางทำให้ภารกิจล้ม'); else if (x.f + (x.rd?.d || 0) < E.failsNeeded(p.P.length, r, LEN(p))) a.push('มีการ์ดใบหนึ่งแรงเป็นสองเท่า'); }
+    const a = [x.h ? 'หมอกบังไว้ ไม่มีใครเห็นว่ามีการ์ดล้มเหลวกี่ใบ' : x.f ? `มีการ์ดล้มเหลว ${x.f} ใบ จาก ${x.t.length} ใบ` : x.rd?.g ? 'การ์ดล้มเหลวถูกลบไปหมดแล้ว' : 'การ์ดสำเร็จทั้งหมด'];
+    if (!x.ok && !x.fl && !x.h) { if (!x.f && x.rd?.d > 0) a.push('แต่หลุมพรางทำให้ภารกิจล้ม'); else if (x.f + (x.rd?.d || 0) < E.failsNeeded(p.P.length, r, LEN(p))) a.push('มีพลังลับทำให้ภารกิจล้ม'); }
     return a.join(' ');
   };
-  const voteText = (p, h) => [h.x3 ? `มีตราหลวง ${h.x3} ดวง เสียงที่ประทับตรานับเป็น 3` : '', h.c >= 0 ? `เสียงของ ${esc(p.P[h.c].n)} ไม่นับ` : ''].filter(Boolean).join(' ');
+  // โต๊ะเห็นว่าใครโหวตอะไร ถ้าพลังพลิกผล บอกแค่ว่ามี ไม่บอกว่าของใคร
+  const voteText = h => (h.tw ? 'มีพลังลับพลิกผลโหวตครั้งนี้' : ''), votes = (p, h) => `${h.y.length} ต่อ ${p.P.length - h.y.length}`;
   const from = (p, i) => 'จากมือของ' + (p.P[i].n === 'คุณ' ? 'คุณ' : ' ' + esc(p.P[i].n));
-  const newsText = (p, x) => { const n = esc(p.P[x.a].n); return { ban: [`${n} ถูกกันออกจากทีม`, 'ไปภารกิจรอบนี้ไม่ได้'], lead: [`${n} เป็นผู้นำคนใหม่`, 'มีใครบางคนสับเปลี่ยนที่นั่ง'], hurt: [`${n} ยังติดตาข่าย`, 'ต้องพักภารกิจนี้'], heir: [`${n} สวมมงกุฎทองคำ`, 'ได้เป็นผู้นำภารกิจนี้'], gift: [`${n} ได้รับสมบัติ`, x.b >= 0 ? `${from(p, x.b)} มีแค่เจ้าตัวที่รู้ว่าเป็นอะไร` : ''], gust: [`${n} เป็นผู้นำคนใหม่`, 'ลมกลางทางพัดตราผู้นำมาถึงมือ'], curse: [`${n} ถูกสาปเสียง`, 'โหวตครั้งถัดไปของคนนี้จะไม่นับ'] }[x.k]; };
+  const newsText = (p, x) => { const n = esc(p.P[x.a].n); return { hurt: [`${n} ยังติดตาข่าย`, 'ต้องพักภารกิจนี้'], heir: [`${n} สวมมงกุฎทองคำ`, 'ได้เป็นผู้นำภารกิจนี้'], gift: [`${n} ได้รับสมบัติ`, x.b >= 0 ? `${from(p, x.b)} มีแค่เจ้าตัวที่รู้ว่าเป็นอะไร` : ''], gust: [`${n} เป็นผู้นำคนใหม่`, 'ลมกลางทางพัดตราผู้นำมาถึงมือ'] }[x.k]; };
   // พลังที่ใช้คู่กับการโหวตหรือการ์ดภารกิจ: ถามตรงนี้เลย ใช้หรือยังไม่ใช้
-  const ARM = { x3: 'นับเสียงครั้งนี้เป็น 3 เสียง', purge: 'ลบการ์ดล้มเหลวออก 1 ใบ', hide: 'ซ่อนจำนวนการ์ดล้มเหลว' };
+  const ARM = { x3: 'นับเสียงครั้งนี้เป็น 3 เสียง', purge: 'ลบการ์ดล้มเหลวออก 1 ใบ', hide: 'ให้โต๊ะเห็นการ์ดล้มเหลวน้อยที่สุด' };
   function armBox(v) {
     const a = v.pv?.pw === '' && E.ACTIVE[v.pv.role];
     if (!a || a.pick) return '';
@@ -451,21 +451,21 @@ ${p.P.map((x, i) => {
     const { p, me, pv } = v, n = p.P.length, size = E.sizes(n, LEN(p))[p.R], L = esc(p.P[p.L].n), done = p.D.includes(me);
     const need = ['story', 'reveal', 'power', 'vote'].includes(p.ph) ? p.P.map((_, i) => i) : p.ph === 'quest' ? (pv?.hand || p.o.road ? [...p.T, ...p.P.map((_, i) => i).filter(i => !p.T.includes(i))] : p.T) : p.ph === 'propose' ? [p.L] : p.ph === 'gift' ? [p.giver] : p.ph === 'stab' ? [p.as] : ['lady', 'ladysee'].includes(p.ph) ? [p.lady] : [];
     const left = need.filter(i => !p.D.includes(i)), fn = E.failsNeeded(n, p.R, LEN(p)), heavy = fn > 1 ? ` ภารกิจนี้ต้องมีการ์ดล้มเหลว ${fn} ใบจึงล้ม` : '';
-    const waitList = left.length ? `<p>รออีก ${left.length} คน</p><div class="wait">${left.slice(0, 8).map(i => chip(p, i)).join('')}${left.length > 8 ? `<span class="chip more">และอีก ${left.length - 8} คน</span>` : ''}</div>` : '';
+    const waitList = left.length ? p.ph === 'power' ? `<p>รออีก ${left.length} คน</p>` : `<p>รออีก ${left.length} คน</p><div class="wait">${left.slice(0, 8).map(i => chip(p, i)).join('')}${left.length > 8 ? `<span class="chip more">และอีก ${left.length - 8} คน</span>` : ''}</div>` : '';
     const lostNow = left.filter(i => v.off.includes(i) && !v.sub.includes(i)), cov = Object.fromEntries(v.cov || []);
     const gone = lostNow.map(i => `<div class="lost" data-k="lost${i}">${shield(i)}<p><b>${esc(p.P[i].n)} หลุดอยู่</b> ${i in cov && !['stab', 'lady', 'ladysee'].includes(p.ph) ? `บอทจะเล่นแทนใน ${secs(cov[i])} วินาที จนกว่าจะกลับมา` : 'เปิดลิงก์ห้องเดิมเพื่อกลับเข้ามา'}</p>${v.host ? `<button class="btn alt" id="sub${i}" data-a="sub" data-v="${i}">ให้บอทแทนเลย</button>` : ''}</div>`).join('');
     const limit = v.left > 0 && left.length ? `<p class="dim">ไปต่อเองใน ${secs(v.left)} วินาที</p>` : '';
     const next = t => me >= 0 || v.host ? `<button class="btn wide" id="b-next" data-a="next" ${Date.now() < U.until ? 'disabled' : ''}>${t}</button>` : '';
     let h = '';
     if (p.ph === 'story') h = `<h2>${me >= 0 && !done ? 'ฟังเรื่องราวก่อนคืนนี้' : 'รอทุกคนดูเรื่องราวจบ'}</h2>${waitList}${limit}${v.host ? '<button class="btn alt wide" id="b-skall" data-a="skipAll">ข้ามให้ทั้งห้อง</button>' : ''}`;
-    else if (p.ph === 'power') h = me >= 0 && !done ? `<h2>จังหวะพลัง</h2><p>ทุกคนเปิดการ์ดพร้อมกัน เลือกเงียบ ๆ แล้วผลจะเผยทีเดียว</p><button class="btn wide" id="b-pow" data-a="pow">เปิดการ์ดพลังของฉัน</button>${limit}` : `<h2>จังหวะพลัง</h2><p>รอทุกคนเลือกว่าจะใช้พลังหรือไม่</p>${waitList}${limit}`;
+    else if (p.ph === 'power') h = me >= 0 && !done ? `<h2>จังหวะพลัง</h2><p>ทุกคนเปิดการ์ดพร้อมกัน เลือกเงียบ ๆ โต๊ะจะไม่รู้ว่าใครใช้พลังอะไร</p><button class="btn wide" id="b-pow" data-a="pow">เปิดการ์ดพลังของฉัน</button>${limit}` : `<h2>จังหวะพลัง</h2><p>รอทุกคนเลือกว่าจะใช้พลังหรือไม่</p>${waitList}${limit}`;
     else if (p.ph === 'reveal') h = me >= 0 && !done ? `<h2>บทบาทลับของคุณมาถึงแล้ว</h2><p>บังจอให้ดีก่อนเปิด ทุกคนเห็นเฉพาะบทบาทของตัวเอง</p><button class="btn wide" id="b-role" data-a="role">เปิดการ์ดบทบาท</button>` : `<h2>ทุกคนกำลังอ่านบทบาท</h2>${waitList}`;
     else if (p.ph === 'propose') h = p.L === me ? `<h2>คุณเป็นผู้นำ เลือก ${size} คน</h2><p>แตะโล่บนโต๊ะเพื่อเลือก เลือกตัวเองได้${heavy}</p><button class="btn wide" id="b-team" data-a="team" ${U.sel.length === size ? '' : 'disabled'}>${U.sel.length === size ? 'เสนอทีมนี้' : `เลือกแล้ว ${U.sel.length} จาก ${size}`}</button>` : `<h2>${L} กำลังเลือกทีม ${size} คน</h2><p>ถกกันได้เต็มที่ว่าใครควรไป${heavy}</p>`;
     if (p.ph === 'propose' && p.must?.length) h += `<p><b>ชนะสิทธิ์เข้า ต้องไปด้วย: ${names(p, p.must)}</b></p>`;
     if (p.ph === 'propose' && p.ban.length) h += `<p><b>ไปภารกิจนี้ไม่ได้: ${names(p, p.ban)}</b></p>`;
     if (p.ph === 'propose' && holding()) h += `<div class="row2"><button class="btn" id="b-pw" data-a="pow">ใช้พลังของฉัน</button><button class="btn alt" id="b-pass" data-a="pass">ยังไม่ใช้</button></div>`;
     if (p.ph === 'vote') h = `<h2>ให้ทีมนี้ไปไหม</h2><div class="wait">${p.T.map(i => chip(p, i)).join('')}</div>` + (me >= 0 && !done ? `${armBox(v)}<div class="row2"><button class="big" id="v1" data-a="pick" data-v="1" aria-pressed="${U.pick === 1}">${icon('yes')}เห็นด้วย</button><button class="big" id="v0" data-a="pick" data-v="0" aria-pressed="${U.pick === 0}">${icon('no')}ไม่เห็นด้วย</button></div><button class="btn wide" id="b-vote" data-a="vote" ${U.pick === null ? 'disabled' : ''}>ส่งผลโหวต</button>` : waitList);
-    else if (p.ph === 'voted') { const x = p.H[p.H.length - 1]; h = `<h2>${p.ok ? 'ทีมผ่าน' : 'ทีมไม่ผ่าน'} ${x.wy} ต่อ ${x.wn}</h2>${voteText(p, x) ? `<p><b>${voteText(p, x)}</b></p>` : ''}<p>${p.ok ? names(p, p.T) + ' ออกเดินทางได้' : p.V >= 4 ? 'ข้อเสนอถูกปัดตกครบ 5 ครั้ง' : 'สิทธิ์ผู้นำจะไปที่คนถัดไป'}</p>${next(p.ok ? 'เริ่มภารกิจ' : 'ไปต่อ')}`; }
+    else if (p.ph === 'voted') { const x = p.H[p.H.length - 1]; h = `<h2>${p.ok ? 'ทีมผ่าน' : 'ทีมไม่ผ่าน'} ${votes(p, x)}</h2>${voteText(x) ? `<p><b>${voteText(x)}</b></p>` : ''}<p>${p.ok ? names(p, p.T) + ' ออกเดินทางได้' : p.V >= 4 ? 'ข้อเสนอถูกปัดตกครบ 5 ครั้ง' : 'สิทธิ์ผู้นำจะไปที่คนถัดไป'}</p>${next(p.ok ? 'เริ่มภารกิจ' : 'ไปต่อ')}`; }
     else if (p.ph === 'quest') h = p.T.includes(me) && !done ? `<h2>เลือกการ์ดของคุณ</h2><p>ไม่มีใครรู้ว่าคุณส่งการ์ดใบไหน${heavy}</p>${armBox(v)}<div class="cards"><button class="cd" id="q1" data-a="pick" data-v="1" aria-pressed="${U.pick === 1}">${Art.card(true)}สำเร็จ</button><button class="cd" id="q0" data-a="pick" data-v="0" aria-pressed="${U.pick === 0}">${Art.card(false)}ล้มเหลว</button></div><button class="btn wide" id="b-card" data-a="card" ${U.pick === null ? 'disabled' : ''}>ส่งการ์ด</button>` : me >= 0 && !done && pv?.hand ? handBox(v, limit) : `<h2>ทีมกำลังทำภารกิจ</h2>${me >= 0 && done && pv?.laid ? '<p>คุณวางการ์ดไว้กลางทางแล้ว รอดูว่าจะถูกสุ่มเปิดไหม</p>' : ''}${waitList}${limit}`;
     else if (p.ph === 'result') { const x = p.res[p.res.length - 1]; h = `<h2>ภารกิจ${x.ok ? 'สำเร็จ' : 'ล้มเหลว'}</h2><p><b>${questText(p, x, p.R)}</b> ${questAt(p.R, LEN(p))[x.ok ? 'ok' : 'bad']}</p>${x.rd ? `<p>${Road.text(p, x, esc)}</p>` : ''}<p class="tally">${tally(p)}</p>${next('ไปต่อ')}`; }
     else if (p.ph === 'gift') { const m = E.giftCount(n), g = esc(p.P[p.giver].n); h = p.giver === me ? `<h2>มอบสมบัติให้ใคร</h2><p>แตะโล่บนโต๊ะเลือก ${m} คน มอบให้ตัวเองไม่ได้ คนได้จะรู้คนเดียวว่าเป็นอะไร</p><button class="btn wide" id="b-gift" data-a="gift" ${U.sel.length === m ? '' : 'disabled'}>${U.sel.length === m ? `มอบให้ ${names(p, U.sel)}` : `เลือกแล้ว ${U.sel.length} จาก ${m}`}</button>${limit}` : `<h2>${g} กำลังเลือกคนรับสมบัติ</h2><p>คำสาบานโต๊ะกลมห้ามเก็บไว้เอง ผู้นำต้องมอบให้คนอื่น ${m} คน</p>${limit}`; }
@@ -484,7 +484,7 @@ ${p.P.map((x, i) => {
     return `<section class="log"><h2>บันทึกการโหวต</h2>${p.news.length ? `<p><b>เหตุการณ์ที่ทุกคนเห็น</b> ${p.news.map(x => `ภารกิจ ${x.r + 1}: ${newsText(p, x)[0]}`).join(', ')}</p>` : ''}${items.length ? items.map(({ h, i }) => {
       const passed = h.ok, res = passed && p.res[h.r];
       const claim = p.claims.find(c => c.r === h.r && passed);
-      return `<article data-k="${i}"><p><b>ภารกิจ ${h.r + 1}</b> ${esc(p.P[h.l].n)} เสนอ ${names(p, h.t)}</p><p>${passed ? 'ผ่าน' : 'ไม่ผ่าน'} ${h.wy} ต่อ ${h.wn}${voteText(p, h) ? ` (${voteText(p, h)})` : ''}${res ? ` <b>${res.ok ? 'ภารกิจสำเร็จ' : 'ภารกิจล้มเหลว'}</b> ${questText(p, res, h.r)}${res.rd ? ' ' + Road.text(p, res, esc) : ''}` : ''}</p><div class="wait">${p.P.map((_, j) => chip(p, j, h.y.includes(j) ? 'yes' : 'no')).join('')}</div>${claim ? `<p>${esc(p.P[claim.by].n)} ส่องกระจกดู ${esc(p.P[claim.who].n)} ${claim.say ? 'แล้วบอกว่าเป็นฝ่าย' + (claim.say === 'good' ? 'ดี' : 'ร้าย') : 'แล้วไม่บอกอะไร'}</p>` : ''}</article>`;
+      return `<article data-k="${i}"><p><b>ภารกิจ ${h.r + 1}</b> ${esc(p.P[h.l].n)} เสนอ ${names(p, h.t)}</p><p>${passed ? 'ผ่าน' : 'ไม่ผ่าน'} ${votes(p, h)}${voteText(h) ? ` (${voteText(h)})` : ''}${res ? ` <b>${res.ok ? 'ภารกิจสำเร็จ' : 'ภารกิจล้มเหลว'}</b> ${questText(p, res, h.r)}${res.rd ? ' ' + Road.text(p, res, esc) : ''}` : ''}</p><div class="wait">${p.P.map((_, j) => chip(p, j, h.y.includes(j) ? 'yes' : 'no')).join('')}</div>${claim ? `<p>${esc(p.P[claim.by].n)} ส่องกระจกดู ${esc(p.P[claim.who].n)} ${claim.say ? 'แล้วบอกว่าเป็นฝ่าย' + (claim.say === 'good' ? 'ดี' : 'ร้าย') : 'แล้วไม่บอกอะไร'}</p>` : ''}</article>`;
     }).join('') : '<p>ยังไม่มีการโหวต</p>'}</section>`;
   }
 
@@ -498,7 +498,7 @@ ${p.P.map((x, i) => {
   function noteText(p, x, r) {
     const [a, b] = x.t.map(i => esc(p.P[i].n));
     if (x.x) return `${a} ต้านพลังของคุณได้`;
-    return { look: `${a} อยู่${x.good ? 'ฝ่ายดี' : 'ฝ่ายร้าย'}`, cmp: `${a} กับ ${b} อยู่${x.same ? 'ฝ่ายเดียวกัน' : 'คนละฝ่าย'}`, card: `${a} ส่งการ์ด${x.good ? 'สำเร็จ' : 'ล้มเหลว'}` }[x.k] || r.on + (a ? ` (${a})` : '');
+    return { look: `${a} อยู่${x.good ? 'ฝ่ายดี' : 'ฝ่ายร้าย'}`, cmp: `${a} กับ ${b} อยู่${x.same ? 'ฝ่ายเดียวกัน' : 'คนละฝ่าย'}`, card: `${a} ส่งการ์ด${x.good ? 'สำเร็จ' : 'ล้มเหลว'}`, purge: x.good === undefined ? '' : x.good ? 'ลบการ์ดล้มเหลวได้ 1 ใบ มีคุณคนเดียวที่รู้' : 'ไม่มีการ์ดล้มเหลวให้ลบ' }[x.k] || r.on + (a ? ` (${a})` : '');
   }
   const picks = (v, a) => a.pick ? `<small>${a.pick > 1 ? `เลือก ${a.pick} คน` : 'เลือกเป้าหมาย 1 คน'}</small><div class="wait">${v.pv.tg.map(i => `<button class="chip" id="tg${i}" data-a="tg" data-v="${i}" aria-pressed="${U.tg.includes(i)}">${shield(i)}${esc(v.p.P[i].n)}</button>`).join('')}</div>` : '';
   // การ์ดจังหวะพลัง: ขึ้นมาถามเองทุกต้นภารกิจ เล่นเป็นวงทุกคนได้การ์ดหน้าตาเดียวกัน จึงดูไม่ออกว่าใครมีพลังให้กด
@@ -556,6 +556,7 @@ ${p.P.map((x, i) => {
     const row = (m, r) => {
       const x = p.res[r], q = questAt(r, LEN(p)), L = [];
       G.s.filter(s => s[0] === r).forEach(s => L.push(`${Road.pic(s[2])}<span>${nm(s[1])} ประมูลได้ ${Road.I(s[2])[0]} ด้วยการ์ด ${s[3]} ใบ</span>`));
+      (G.w || []).filter(w => w[0] === r).forEach(([, i, t]) => L.push(`${head(i)}<span>${nm(i)} ใช้ <b>${ROLE[p.roles[i]].pw[0]}</b>${t.length ? ` กับ ${t.map(j => (j === i ? 'ตัวเอง' : nm(j))).join(' และ ')}` : ''}</span>`));
       L.push(m.b.length ? `${m.b.slice(0, 4).map(head).join('')}<span>${m.b.map(nm).join(', ')} ใส่การ์ดล้มเหลว</span>` : '<span><i class="x">ไม่มีใครใส่การ์ดล้มเหลว</i></span>');
       m.c.forEach(([i, c, o]) => L.push(`${Road.pic(c)}<span>${nm(i)} วาง ${Road.I(c)[0]}${st[o] ? ` <i class="x">${st[o]}</i>` : ''}</span>`));
       (m.sn || []).forEach(([a, b, c]) => L.push(`${Road.pic(c)}<span>${nm(b)} จับ ${Road.I(c)[0]} ไปจาก ${nm(a)}</span>`));
@@ -604,6 +605,7 @@ ${p.P.map((x, i) => {
   // ตรวจว่าเกมเปลี่ยนขั้น เพื่อเล่นฉากคั่นและล้างการเลือกเดิม
   function track(v) {
     const p = v.p, first = U.q === -1;
+    // เซิร์ฟเวอร์ไม่ส่งข่าวการใช้พลังมาให้ ฉากพวกนี้จึงมีแต่เรื่องจากการ์ดกลางทาง
     if (!first) for (const x of p.news.slice(U.news).filter((x, i, l) => x.k !== 'gift' || l.findIndex(y => y.k === 'gift') === i)) playCut(x.k === 'gift' ? { k: 'power', x, l: p.news.slice(U.news).filter(y => y.k === 'gift').map(y => y.a), q: p.news.indexOf(x) } :{ k: 'power', x, q: p.news.indexOf(x) }, 3400);
     U.news = p.news.length;
     if (U.q === p.q) { if (p.D.length > U.dn && p.ph !== 'propose') sfx('tick'); if (v.d.length !== U.dl && v.me !== p.L) sfx('pick'); U.dn = p.D.length; U.dl = v.d.length; return; }
@@ -627,7 +629,7 @@ ${p.P.map((x, i) => {
     if (p.ph === 'propose' && p.V === 4) sfx('toll');
     if (p.ph === 'propose' && p.V < 4) sfx('council');
     if (p.ph === 'vote') sfx('knock');
-    if (p.ph === 'voted') { const h = p.H[p.H.length - 1]; sfx('votes', { y: p.P.map((_, i) => h.y.includes(i)), ok: p.ok, x3: h.x3, c: h.c >= 0 }); }
+    if (p.ph === 'voted') { const h = p.H[p.H.length - 1]; sfx('votes', { y: p.P.map((_, i) => h.y.includes(i)), ok: p.ok }); }
     if (p.ph === 'quest') { if (Live.calm()) sfx('march'); else playCut({ k: 'go', r: p.R, q: p.q }, 20000); }
     if (p.ph === 'ladysee') sfx('mirror');
     if (p.ph === 'propose' && was?.ph === 'power' && p.gate?.run) { if (p.gate.run.length && !Live.calm()) playCut({ k: 'race', r: p.R, g: p.gate, q: p.q }, 7600); else toast(p.gate.run.length ? `${names(p, p.must)} ชนะสิทธิ์เข้า` : 'ไม่มีใครกล้าแย่งเข้าไป'); }
@@ -888,7 +890,7 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
       const v = view(), p = v.p, i = +x;
       if (p.ph === 'propose' && p.L === v.me) {
         const size = E.sizes(p.P.length, LEN(p))[p.R];
-        if (p.ban.includes(i)) return toast(v.p.P[i].n + ' ถูกกันออกจากภารกิจนี้');
+        if (p.ban.includes(i)) return toast(v.p.P[i].n + ' ไปภารกิจนี้ไม่ได้');
         if ((p.must || []).includes(i)) return toast(p.P[i].n + ' ชนะสิทธิ์เข้าแล้ว ต้องพาไปด้วย');
         if (U.sel.includes(i)) U.sel = U.sel.filter(j => j !== i); else if (U.sel.length < size) U.sel = [...U.sel, i]; else return toast(`ทีมนี้ใช้ ${size} คน แตะคนเดิมเพื่อเอาออกก่อน`);
         sfx('pick'); if (S.mode === 'net') tell({ t: 'draft', v: U.sel });

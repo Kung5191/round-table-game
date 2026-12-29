@@ -187,7 +187,7 @@
       lady: o.lady ? (L + n - 1) % n : -1, past: [], claims: [], look: -1, seen: {},
       used: {}, notes: {}, ban: [], curse: -1, x3: [], purge: false, hide: false, guard: -1, news: [], cards: null,
       ok: false, win: null, why: '', hit: -1, asked: null, pend: [],
-      hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: -1, gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [] },
+      hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: -1, gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [], w: [] },
     };
     for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, rnd));
     G.know = roles.map((r, i) => start(G, i, rnd));
@@ -263,7 +263,7 @@
     if (G.ph === 'vote' && seat in G.act) return 'later';
     if (G.ph === 'quest' && (!G.T.includes(seat) || seat in G.act)) return 'later';
     if (a.k === 'card' && !targets(G, seat).length) return 'later';
-    if (a.k === 'ban' && !targets(G, seat).length) return 'later';
+    if (a.k === 'ban' || a.k === 'lead') return 'later'; // ใช้ได้เฉพาะจังหวะพลัง ถ้าใช้ตอนเลือกทีม โต๊ะเห็นผลทันทีแล้วจับได้ว่าใครเพิ่งกด
     return '';
   }
   function targets(G, seat) {
@@ -282,7 +282,7 @@
     const a = ACTIVE[G.roles[seat]], ok = targets(G, seat), t = Array.isArray(v) ? v : [];
     if (t.length !== a.pick || new Set(t).size !== t.length || !t.every(j => ok.includes(j))) return false;
     const note = x => (G.notes[seat] = G.notes[seat] || []).push({ k: a.k, t, ...x });
-    G.used[seat] = 1;
+    G.used[seat] = 1; if (G.saga) (G.saga.w ||= []).push([G.R, seat, t]); // โต๊ะไม่เห็นว่าใครใช้พลัง เฉลยทีเดียวหลังจบเกม
     if (!isGood(G.roles[seat]) && t.some(j => G.roles[j] === 'knight')) { note({ x: 1 }); return true; } // อัศวินโต๊ะกลมต้านพลังฝ่ายร้าย
     const news = j => G.news.push({ r: G.R, v: G.V, k: a.k, a: j });
     // ผลที่ทุกคนเห็นจะเผยพร้อมกันเมื่อทุกคนตอบครบ ไม่ให้จับได้ว่าใครเพิ่งกด
@@ -344,6 +344,7 @@
     const bad = G.T.filter(i => !G.act[i]).sort((a, b) => (G.roles[a] === 'oberon') - (G.roles[b] === 'oberon'));
     const wiped = G.purge && bad.length > 0;
     if (wiped) bad.pop(); // กาลาฮัดล้างใบที่แรงที่สุด
+    if (G.purge) { const i = G.roles.indexOf('galahad'), x = (G.notes[i] || []).find(x => x.k === 'purge'); if (x) x.good = wiped; } // เจ้าตัวรู้คนเดียวว่าลบได้จริงไหม
     const guard = num('shield') + 2 * num('grail'), saved = Math.min(guard, bad.length), stop = Math.min(guard - saved, num('pit')); bad.length -= saved; // โล่กันการ์ดล้มเหลวก่อน ที่เหลือกันหลุมพราง
     const base = sum(bad.map(i => (G.roles[i] === 'oberon' && !G.o.classic ? 2 : 1))), twice = bad.length && num('blade') ? 1 : 0, s = base * (1 + twice) + num('pit') - stop, deep = s - base;
     const met = s < needOf(G), ok = god ? will[0] === 1 : met; // ร่างเทพสั่งผลได้เหนือการ์ดทุกใบ ถ้ามีสองตัวสั่งสวนกันถือว่าหักล้างกัน
@@ -361,7 +362,7 @@
       if (egg) { const pot = G.T.flatMap(i => Array(G.must.includes(i) ? 3 : 1).fill(i)), i = pot[Math.floor(Math.random() * pot.length)]; gain(G, i, 'egg' + (Math.random() < 1 / 3 ? 1 : LAND[G.R])); tale.eg = i; } else G.T.forEach(i => draw(G, i, Math.random));
     }
     G.cards = Object.fromEntries(G.T.map(i => [i, G.act[i]]));
-    G.res.push({ f: bad.length, s, ok, t: G.T, ...(ok !== met ? { fl: 1 } : {}), ...(egg === undefined ? {} : { egg, evo }), p: wiped ? 1 : 0, h: G.hide || num('fog') ? 1 : 0, ...(G.hand ? { rd: { n: laid.length, c, off, x: dead ? 1 : 0, m: flip ? 1 : 0, g: saved, d: deep, ...(stop ? { pg: stop } : {}), ...(num('rust') ? { nb: 1 } : {}), hurt: G.hurt, heir: G.heir, ...(will.length ? { will: god ? will[0] : -1 } : {}), ...(num('lamp') ? { by: show.map(x => Number(x[0])) } : {}) } } : {}) });
+    G.res.push({ f: bad.length, s, ok, t: G.T, ...(ok !== met ? { fl: 1 } : {}), ...(egg === undefined ? {} : { egg, evo }), p: wiped ? 1 : 0, h: num('fog') ? 1 : 0, ...(G.hide ? { hd: needOf(G) } : {}), ...(G.hand ? { rd: { n: laid.length, c, off, x: dead ? 1 : 0, m: flip ? 1 : 0, g: saved, d: deep, ...(stop ? { pg: stop } : {}), ...(num('rust') ? { nb: 1 } : {}), hurt: G.hurt, heir: G.heir, ...(will.length ? { will: god ? will[0] : -1 } : {}), ...(num('lamp') ? { by: show.map(x => Number(x[0])) } : {}) } } : {}) });
     G.saga?.m.push(tale); G.purge = G.hide = false;
     go(G, 'result');
   }
@@ -491,14 +492,21 @@
 
   // ผลภารกิจที่ทุกคนเห็น (คลอดัสปิดบังจำนวนได้)
   // หมอกปิดจำนวน: ห้ามบอกทางอ้อมว่าโล่ลบไปกี่ใบหรือหลุมพรางนับเพิ่มเท่าไร
-  const pubRes = x => (x.h ? { f: -1, s: -1, ok: x.ok, t: x.t, p: 0, h: 1, ...('egg' in x ? { egg: x.egg, evo: x.evo } : {}), ...(x.rd ? { rd: { ...x.rd, g: -1, d: -1, pg: 0 } } : {}) } : x);
+  // สิ่งที่โต๊ะเห็นจากผลภารกิจ: พลังไม่ถูกประกาศ ใบที่กาลาฮัดลบ (p) เห็นเป็นการ์ดสำเร็จ
+  // คลอดัส (hd = จำนวนที่ทำให้ล้ม) ให้เห็นการ์ดล้มเหลวเท่าที่พอให้ภารกิจล้ม ภารกิจสำเร็จก็ไม่เห็นเลย   h = การ์ดหมอก ซึ่งทุกคนเห็นว่าเปิด
+  const veil = ({ hd, ...x }) => ({ ...x, p: 0, ...(hd ? { f: x.ok ? 0 : Math.min(x.f, hd), s: x.ok ? 0 : Math.min(x.s, hd) } : {}) });
+  const pubRes = x => (x.h ? { f: -1, s: -1, ok: x.ok, t: x.t, p: 0, h: 1, ...('egg' in x ? { egg: x.egg, evo: x.evo } : {}), ...(x.rd ? { rd: { ...x.rd, g: -1, d: -1, pg: 0 } } : {}) } : veil(x));
+  // ผลโหวตที่โต๊ะเห็น: ใครโหวตอะไร และผ่านหรือไม่  tw = ผลไม่ตรงกับจำนวนเสียง (มีตราหลวงหรือคำสาปอยู่) โดยไม่บอกว่าของใคร
+  const pubVote = (n, h) => ({ r: h.r, l: h.l, t: h.t, y: h.y, ok: h.ok, tw: h.y.length > n - h.y.length !== h.ok ? 1 : 0 });
+  // เหตุการณ์ที่โต๊ะเห็น: มีแต่เรื่องจากการ์ดกลางทาง พลังไม่ขึ้นประกาศ (คนที่ไปไม่ได้ดูจาก ban ผู้นำดูจาก L)
+  const POWERS = ['ban', 'curse', 'lead'], pubNews = G => G.news.filter(x => !POWERS.includes(x.k));
   // ข้อมูลที่ทุกคนเห็นได้
   function pub(G) {
     const end = G.ph === 'stab' || G.ph === 'over';
     return {
       q: G.q, ph: G.ph, P: G.P, o: G.o, ne: G.ne, L: G.L, R: G.R, V: G.V, T: G.T,
-      D: Object.keys(G.act).map(Number), res: G.res.map(pubRes), H: G.H, ok: G.ok,
-      lady: G.lady, past: G.past, claims: G.claims, look: G.look, shop: G.shop || null, gate: G.gate ? { m: G.gate.m, run: G.gate.run, p: G.gate.p } : null, must: G.must || [], ban: G.ban, curse: G.curse, news: G.news,
+      D: Object.keys(G.act).map(Number), res: G.res.map(pubRes), H: G.H.map(h => pubVote(G.P.length, h)), ok: G.ok,
+      lady: G.lady, past: G.past, claims: G.claims, look: G.look, shop: G.shop || null, gate: G.gate ? { m: G.gate.m, run: G.gate.run, p: G.gate.p } : null, must: G.must || [], ban: G.ban, news: pubNews(G),
       cast: G.roles.slice().sort((a, b) => ALL.indexOf(a) - ALL.indexOf(b)),
       ev: end ? evilSeats(G) : null, as: end ? G.roles.indexOf('assassin') : -1, giver: G.ph === 'gift' ? G.giver : -1,
       roles: G.ph === 'over' ? G.roles : null, ...(G.ph === 'over' && G.saga ? { saga: G.saga } : {}), win: G.win, why: G.why, hit: G.hit,
