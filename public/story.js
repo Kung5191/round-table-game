@@ -990,7 +990,9 @@ const Story = (() => {
   function drawFrame(now) {
     const cv = RT.cv;
     if (!cv || !cv.isConnected) { stop(); return; }
-    const dt = min(.05, (now - (RT.prev || now)) / 1000); RT.prev = now;
+    RT.raf = requestAnimationFrame(drawFrame); // จองเฟรมถัดไปก่อนวาด เฟรมเดียวพลาดจะได้ไม่ค้างทั้งเรื่อง
+    const dt = cl((now - (RT.prev || now)) / 1000, 0, .05); // เครื่องช้า เวลาเฟรมแรกอาจย้อนหลังได้ ห้ามติดลบ
+    RT.prev = now;
     RT.t += dt;
 
     const cue = SCENES[RT.idx] || SCENES[0];
@@ -1089,8 +1091,6 @@ const Story = (() => {
 
     const bar = cv.parentElement?.querySelector('.st3d-prog i');
     if (bar) bar.style.width = `${(u * 100).toFixed(1)}%`;
-
-    RT.raf = requestAnimationFrame(drawFrame);
   }
 
   function mount() {
