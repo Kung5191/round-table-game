@@ -304,8 +304,7 @@ const Sound = (() => {
     [(k, t) => { k.hiss('bandpass', 500, t, .7, .3, { to: 4800, a: .4, wet: .6 }); k.sparkle(t + .6, 8, .13, 1046); k.pad([261.6, 392, 659.3], t + .4, 2, .08, .3); }, (k, t) => { k.osc('sine', 330, t, 1.4, .24, { to: 70, wet: .4 }); k.splash(t + .5, .5); k.pad([110, 116.5], t + .4, 1.8, .1, .5); }],
   ];
   // พลังของตัวเอง ใช้เฉพาะโหมดซ้อมคนเดียว
-  S.use = (k, kind) => { k.hiss('bandpass', 400, 0, .4, .3, { to: 2600, a: .1, wet: .5 }); ({ look: () => S.mirror(k), cmp: () => k.jingle(.4, 6, .14, 2400), card: () => { for (let i = 0; i < 5; i++) k.hiss('highpass', 3000, .4 + i * .08, .06, .24); }, guard: () => { k.drum(.45, .7, 58); k.clang(.45, .16); }, x3: () => { k.drum(.45, .8, 70); k.bell(523.3, .5, .2); }, purge: () => { k.pad([523.3, 659.3, 784], .3, 1.6, .06, .2); k.sparkle(.5, 7, .1); }, hide: () => k.wind(.2, 1.6, .34, 320) }[kind] || (() => k.sparkle(.4, 5, .1)))(); };
-  const SCENE = ['film', 'trek', 'see', 'story', 'char', 'use', 'amb', 'quest', 'cards', 'power', 'chest', 'race', 'nest', 'land', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
+  const SCENE = ['film', 'trek', 'see', 'story', 'char', 'amb', 'quest', 'cards', 'power', 'chest', 'race', 'nest', 'land', 'blade', 'win', 'lose']; // หยุดได้เมื่อผู้เล่นกดข้ามฉาก
 
   function chain(c) {
     const out = c.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 5; out.attack.value = .004; out.release.value = .2;
