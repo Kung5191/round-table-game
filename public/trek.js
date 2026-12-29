@@ -24,8 +24,21 @@ const Trek = (() => {
     const k = kitOf(i), im = await pic(`map/k-${k}.webp`), h = KIT[k].h, w = im.naturalWidth, a = cv2(w, h), t = cv2(w, h), x = a.getContext('2d'), y = t.getContext('2d');
     y.drawImage(im, 0, h, w, h, 0, 0, w, h); y.globalCompositeOperation = 'multiply'; y.fillStyle = Art.dye(i); y.fillRect(0, 0, w, h); y.globalCompositeOperation = 'destination-in'; y.drawImage(im, 0, h, w, h, 0, 0, w, h);
     x.drawImage(im, 0, 0, w, h, 0, 0, w, h); x.drawImage(t, 0, 0); if (lv) soil(x, KIT[k], lv, i);
-    const sh = await pic(Art.crest(i)).catch(() => null), o = { k, im: a, sh, K: KIT[k], ls: LS[k], prop: PROP[k] }; // ชุดเดิมที่สะอาดกว่าของที่นั่งนี้ไม่ใช้แล้ว ทิ้งเพื่อประหยัดหน่วยความจำของมือถือ
-    for (const q of worn.keys()) if (q !== id && q.startsWith(i + ':')) worn.delete(q); if (worn.size > 34) worn.delete(worn.keys().next().value); if (look.length > 12) pics.delete(`map/k-${k}.webp`); worn.set(id, o); return o;
+    const o = { k, im: a, K: KIT[k], ls: LS[k], prop: PROP[k] }; // ชุดเดิมที่สะอาดกว่าของที่นั่งนี้ไม่ใช้แล้ว ทิ้งเพื่อประหยัดหน่วยความจำของมือถือ
+    for (const q of worn.keys()) if (q !== id && q.startsWith(i + ':')) worn.delete(q); if (worn.size > 34) worn.delete(worn.keys().next().value); worn.set(id, o); return o;
+  }
+  // หุ่นผิวเดียว (Rig) ของชุด D: สร้างทีละตัวแล้วพักให้หน้าจอหายใจ เก็บราว 14 ตัว ตัวที่ไม่ได้ใช้นานสุดถูกทิ้งก่อน แต่ไม่ทิ้งตัวที่อยู่ในฉากนี้
+  // ระหว่างที่ยังไม่เสร็จ หรือเครื่องใช้ WebGL2 ไม่ได้ ฉากจะวาดด้วย knight แทน
+  const rigs = new Set(); let line = Promise.resolve();
+  const canRig = () => typeof Rig !== 'undefined' && typeof Moves !== 'undefined' && Rig.ok;
+  function suit(D, n = 1) {
+    if (D.rb) return D.rb; if (!canRig() || D.bad > 1) return Promise.resolve(null); if (Rig.fresh(D.R)) return Promise.resolve(D.R);
+    const res = n > 12 ? .5 : n > 7 ? .66 : .85, make = async () => {
+      const R = await Rig.build(D, Duel.COL[Duel.MOVE[D.k]], res); if (!R) return null; D.R = R; D.use = performance.now(); rigs.add(D);
+      if (rigs.size > 14) for (const o of [...rigs].sort((a, b) => a.use - b.use)) { if (rigs.size <= 14) break; if (o === D || live?.kit.includes(o)) continue; Rig.free(o.R); o.R = null; rigs.delete(o); }
+      await new Promise(y => setTimeout(y)); return R;
+    };
+    return D.rb = line = line.then(make).catch(() => { D.bad = (D.bad || 0) + 1; return null; }).finally(() => { D.rb = null; });
   }
 
   // เปื้อนโคลนและฝุ่น ชายผ้าขาด รอยข่วน พลาสเตอร์: ทาทับชิ้นส่วนที่มีสีอยู่แล้วเท่านั้น (source-atop)
@@ -102,8 +115,8 @@ const Trek = (() => {
     MOOD[k](Q);
   }
   function headOn(x, D, k = 'h0', t = 0) { const q = D.K.p[MOOD[k] ? 'h0' : k]; x.drawImage(D.im, q[0], q[1], q[2], q[3], -q[4], -q[5], q[2], q[3]); if (MOOD[k]) { x.save(); mood(x, D, k, t); x.restore(); } }
-  // ---------- หุ่นจิบิ ----------
-  // ท่า: hip/knee = [ขาใกล้, ขาไกล] arm/elb = [แขนใกล้, แขนโล่] หน่วยเรเดียน บวก = ไปข้างหน้า  up = ยกแขนเหนือหัว  lift = ลอยจากพื้น
+  // ---------- หุ่นจิบิสำรอง: แยกชิ้นหมุนรอบข้อ ใช้เมื่อเครื่องวาดแบบผิวเดียว (Rig) ไม่ได้ ----------
+  // ท่า: hip/knee = [ขาใกล้, ขาไกล] arm/elb = [แขนใกล้, แขนไกล] หน่วยเรเดียน บวก = ไปข้างหน้า  up = ยกแขนเหนือหัว  lift = ลอยจากพื้น
   function knight(x, D, P, X, Y, s, dir = 1) {
     const { K, im, ls } = D, p = K.p, L = p.leg, T = (L[7] - L[5]) * ls, S = (L[3] - L[7] - 5) * ls;
     const foot = j => { const a = P.hip[j], b = P.knee[j] - a; return max(T * cos(a) + S * cos(b) + max(0, sin(-b)) * 0 + 34 * ls * max(0, sin(b)), T * cos(a) * .9); };
@@ -114,7 +127,7 @@ const Trek = (() => {
     const cut = (q, sy, sh, dx, dy, k) => x.drawImage(im, q[0], q[1] + sy, q[2], sh, dx, dy, q[2] * k, sh * k);
     const limb = (q, px, py, a, b, k, low) => { x.save(); x.translate(px, py); x.rotate(-a); if (!low) cut(q, 0, q[9], -q[4] * k, -q[5] * k, k); x.translate((q[6] - q[4]) * k, (q[7] - q[5]) * k); x.rotate(b); cut(q, q[8], q[3] - q[8], -q[6] * k, (q[8] - q[7]) * k, k); x.restore(); };
     // ถือของ: แขนข้างใกล้แกว่งน้อยลง ของจึงไม่เหวี่ยงมั่ว
-    // free = แขนขยับอิสระแค่ไหน  gear = ขนาดของที่ถือและโล่ (0 = เก็บไว้ก่อน) สองค่านี้ไล่ได้ ท่าจึงเปลี่ยนนุ่ม ๆ
+    // free = แขนขยับอิสระแค่ไหน  gear = ขนาดของที่ถือ (0 = เก็บไว้ก่อน) สองค่านี้ไล่ได้ ท่าจึงเปลี่ยนนุ่ม ๆ
     const G = D.prop, T0 = P.cape?.t || 0, gr = P.gear ?? 1, fr = P.up ? P.free ?? 1 : max(P.free || 0, P.head?.k === 'h2' ? 1 : .16), armA = G ? mix(G.arm + (G.front ? .13 * sin(T0 * 10) : 0), P.arm[0], fr) : P.arm[0], elbA = G ? mix(G.elb, P.elb[0], P.up ? fr : max(.3, P.free || 0)) : P.elb[0];
     const by = hy - 14, lean = P.lean || 0, br = P.br || 0;
     // ตัวเอนรอบสะโพก ทุกอย่างเหนือเอวหมุนตาม
@@ -134,10 +147,9 @@ const Trek = (() => {
     if (!P.up) armF();
     limb(p.leg2, 17, hy, P.hip[1], P.knee[1], ls); limb(p.leg, -15, hy, P.hip[0], P.knee[0], ls);
     torso(() => { const q = p.body, sk = P.skirt || 0, cutY = q[5] + 12; cut(q, 0, cutY, -q[4] * BS, -q[5] * BS, BS); x.save(); x.transform(1, 0, sk, 1, 0, 0); cut(q, cutY - 1, q[3] - cutY + 1, -q[4] * BS, (cutY - 1 - q[5]) * BS, BS); x.restore(); });
-    const shield = () => { if (!D.sh || P.noShield || gr < .04) return; torso(() => { const a = P.arm[1], e = P.elb[1], u = (p.arm[7] - p.arm[5]) * AS, f = (p.arm[3] - p.arm[7]) * AS * .62, ex = sf[0] * BS * .82 + sin(a) * u, ey = -sf[1] * BS + cos(a) * u, hx = ex + sin(a + e) * f, hy2 = ey + cos(a + e) * f; x.save(); x.translate(hx, hy2); x.rotate(P.shr || 0); x.scale(dir * gr, gr); x.drawImage(D.sh, -50, -58, 100, 121); x.restore(); }); };
-    if (!P.up) { if (G?.front) gear(); armN(); shield(); } else if (G?.front) gear();
+    if (!P.up) { if (G?.front) gear(); armN(); } else if (G?.front) gear();
     torso(() => { const H = P.head || {}; x.translate(6 + (H.x || 0), nk + 16 + (H.y || 0)); x.rotate(H.r || 0); headOn(x, D, H.k, P.mt ?? T0); });
-    if (P.up) { armF(); if (G && !G.front) gear(); sword(); armN(); shield(); } else if (G && !G.front) { gear(); armN(1); }
+    if (P.up) { armF(); if (G && !G.front) gear(); sword(); armN(); } else if (G && !G.front) { gear(); armN(1); }
     x.restore(); return hy;
   }
   // blink: กะพริบตาเป็นช่วง ๆ ไม่พร้อมกัน
@@ -154,7 +166,7 @@ const Trek = (() => {
     fall: (t, j, u) => { const a = cl(u / .42), h = sin(PI * a), d = sm((u - .3) / .25), w = sin(t * 3 + j) * d; return { lift: 120 * h, rot: -(.95 * h + .16 * d) + .04 * w, wide: 1 + .5 * d, hip: [mix(.2, 1.42, a), mix(-.2, 1.22, a)], knee: [mix(.5, .1, d), mix(.3, .2, d)], arm: [mix(2.4 * h, -.75, d), mix(1.6 * h + .3, .05, d)], elb: [.2, .5], lean: -.05 * d, shr: .3 * d, prop: -1.05 * d, head: { k: 'h2', r: mix(-.35 * h, .11 * w, d), y: 6 * d, x: 7 * w * d }, cape: { t, flow: mix(-.3, .02, d), wave: .5, a: mix(.5 * h, .14, d) } }; },
   };
   // ผสมสองท่าเข้าหากัน (w = 0–1) ใช้ให้ท่าว่างสลับกันอย่างนุ่มนวล
-  const blend = (a, b, w) => { if (typeof a === 'number' || typeof b === 'number') return mix(a ?? 0, b ?? 0, w); if (Array.isArray(a)) return a.map((v, i) => blend(v, b[i], w)); if (a && typeof a === 'object') { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b || {})])) o[k] = k === 'k' ? (w > .5 ? (b || a)[k] : a[k]) : k === 'sx' || k === 'sy' || k === 'wave' || k === 'gear' ? mix(a[k] ?? 1, b?.[k] ?? 1, w) : typeof (a[k] ?? b?.[k]) === 'boolean' ? (w > .5 ? b?.[k] : a[k]) : blend(a[k] ?? (typeof b[k] === 'object' ? b[k] : 0), b?.[k] ?? (typeof a[k] === 'object' ? a[k] : 0), w); return o; } return w > .5 ? b : a; };
+  const blend = (a, b, w) => { if (typeof a === 'number' || typeof b === 'number') return mix(a ?? 0, b ?? 0, w); if (Array.isArray(a)) return a.map((v, i) => blend(v, b[i], w)); if (a && typeof a === 'object') { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b || {})])) o[k] = k === 'kind' ? [a.kind[0], [...b.kind[0].slice(0, 2), w]] : k === 'k' ? (w > .5 ? (b || a)[k] : a[k]) : k === 'sx' || k === 'sy' || k === 'wave' || k === 'gear' ? mix(a[k] ?? 1, b?.[k] ?? 1, w) : typeof (a[k] ?? b?.[k]) === 'boolean' ? (w > .5 ? b?.[k] : a[k]) : blend(a[k] ?? (typeof b[k] === 'object' ? b[k] : 0), b?.[k] ?? (typeof a[k] === 'object' ? a[k] : 0), w); return o; } return w > .5 ? b : a; };
   const BIT = [
     (t, j) => { const P = POSE.idle(t, j); P.head.r = .13 * sin(t * 1.7); P.head.x = 9 * sin(t * 1.7); P.lean = .035 * sin(t * 1.7); return P; }, // มองซ้ายขวา
     (t, j) => { const P = POSE.idle(t, j), w = sin(t * 9); P.arm[0] = -2.35 - .2 * w; P.elb[0] = -.35 + .25 * w; P.head.k = 'h1'; P.head.r = -.06; P.lift = 4 * abs(sin(t * 4.5)); return P; }, // โบกมือ
@@ -202,13 +214,37 @@ const Trek = (() => {
     weep: (t, j) => { const w = sin(t * 13); return act(t, j, { arm: [.85 + .03 * w, .3], elb: [2.0, 2.0 - .04 * w], lean: .1, head: { k: 'cry', r: .07 + .02 * w, y: 6 } }); },
     bashful: (t, j) => { const w = sin(t * 4); return act(t, j, { arm: [.5, -.45], elb: [1.4 + .1 * w, -1.4 + .1 * w], lean: .05 * w, hip: [.05, -.35], knee: [.1, .4], head: { k: 'shy', r: .1 * w } }); },
   });
+  // ทุกท่าพกชื่อกับค่าที่ใช้สร้างไปด้วย (kind) ให้ Moves จัดแขนและอาวุธได้ถูกท่า แม้ฉากจะแก้ความสูงหรือสีหน้าทีหลัง
+  const mark = (k, f) => (...a) => { const P = f(...a); P.kind = [[k, a, 1]]; return P; };
+  for (const k in POSE) POSE[k] = mark(k, POSE[k]); BIT.forEach((f, n) => { BIT[n] = mark('bit' + n, f); });
+  // ---------- วาดทีม ----------
+  // L = [{i ลำดับในทีม, m ผู้เล่น, P ท่า, X, Y, sc ขนาด, dir, n ครั้งที่โจมตี}]  px = จุดจริงต่อหน่วยของผืนผ้าใบ
+  // เติม q.show(x) = วาดตัวนั้น  และ q.A = ตำแหน่งปลายอาวุธกับมือ (null เมื่อใช้หุ่นสำรอง)
+  function stage(me, L, t, px = 1) {
+    const st = me.act ||= new Map(), on = canRig(), G = [];
+    for (const q of L) {
+      const D = q.a || me.kit[q.i]; q.A = null; if (!on || !Rig.fresh(D.R)) { if (on) suit(D, L.length); q.show = x => knight(x, D, q.P, q.X, q.Y, q.sc, q.dir); continue; }
+      D.use = performance.now(); const id = q.m?.i ?? q.i, old = st.get(id), a = old && old.R === D.R && t >= old.t - .001 ? old : { R: D.R, S: Rig.make(), t }; st.set(id, a); const dt = min(.1, t - a.t); a.t = t;
+      const P = Moves.fit(D.R, q.P, q.n || 0); Rig.settle(a.S, P, P.id, dt, P.dur); Rig.sim(a.S, P, dt); q.S = a.S; q.dt = dt; q.R = D.R; G.push([q, { R: D.R, S: a.S, P, s: q.sc }]);
+    }
+    if (!G.length) return; let T; try { T = Rig.troupe(G.map(g => g[1]), px); } catch { for (const [q] of G) q.show = x => knight(x, q.a || me.kit[q.i], q.P, q.X, q.Y, q.sc, q.dir); return; }
+    G.forEach(([q, g], i) => { q.A = T[i]?.A || null; q.show = x => { if (!q.P.bare) Rig.shadow(x, g.P, q.X, q.Y, q.sc); T[i]?.show(x, q.X, q.Y, q.dir); }; });
+  }
+  // แสงลากตามคมอาวุธตอนเหวี่ยง
+  function trail(x, q, on, c) {
+    const S = q.S, A = q.A, LIFE = .17; if (!A) return; for (const p of S.trail) p.t += q.dt; const T = S.trail = S.trail.filter(p => p.t < LIFE);
+    if (on) { const n = { hx: q.X + q.dir * q.sc * A.hand[0], hy: q.Y + q.sc * A.hand[1], a: Math.atan2(A.tip[1] - A.hand[1], q.dir * (A.tip[0] - A.hand[0])), L: q.sc * hypot(A.tip[0] - A.hand[0], A.tip[1] - A.hand[1]), t: 0 }, o = T[T.length - 1]; if (o && q.dt > 0) { let d = n.a - o.a; d -= 2 * PI * Math.round(d / (2 * PI)); const N = Math.ceil(abs(d) / .09); for (let i = 1; i < N; i++) { const f = i / N; T.push({ hx: mix(o.hx, n.hx, f), hy: mix(o.hy, n.hy, f), a: o.a + d * f, L: mix(o.L, n.L, f), t: q.dt * (1 - f) }); } } if (q.dt > 0) T.push(n); }
+    if (T.length < 3) return; x.save(); x.globalCompositeOperation = 'lighter'; const at = (p, f) => [p.hx + cos(p.a) * p.L * f, p.hy + sin(p.a) * p.L * f];
+    for (const [f0, al, col] of [[.30, .34, c], [.66, .5, c], [.86, .75, '255,255,255']]) for (let i = 1; i < T.length; i++) { const p = T[i - 1], r = T[i], u = p.t / LIFE, v = r.t / LIFE; x.fillStyle = `rgba(${col},${al * (1 - v) ** 1.3})`; x.beginPath(); x.moveTo(...at(p, mix(f0, 1, u ** .8))); x.lineTo(...at(p, 1)); x.lineTo(...at(r, 1)); x.lineTo(...at(r, mix(f0, 1, v ** .8))); x.fill(); }
+    x.restore();
+  }
   // ---------- สติกเกอร์บนโต๊ะ ----------
   // จิบิของที่นั่ง i ทำท่า k บนผืนผ้าใบเล็ก มีขอบขาวแบบสติกเกอร์  sec = ขยับนานกี่วินาที (0 = ภาพนิ่ง)
   const MARK = { think: ['?', '#ffd75e'], hear: ['…?', '#8fd8ff'], idea: ['!', '#ffd75e'], deny: ['!!', '#ff8a7a'], laugh: ['ฮ่า', '#ffd75e'] };
   async function sticker(c, i, k, sec = 0) {
-    let D; try { D = await wear(i); } catch { return; } const x = c.getContext('2d'), W = c.width, o = cv2(W, W), y = o.getContext('2d'), z = W / 430, m = MARK[k]; x.imageSmoothingQuality = y.imageSmoothingQuality = 'high';
+    let D; try { D = await wear(i); await suit(D); } catch { return; } const me = {}, x = c.getContext('2d'), W = c.width, o = cv2(W, W), y = o.getContext('2d'), z = W / 458, m = MARK[k]; x.imageSmoothingQuality = y.imageSmoothingQuality = 'high';
     const draw = t => {
-      y.clearRect(0, 0, W, W); y.save(); knight(y, D, { ...POSE[k](t, i), bare: true, mt: t }, W * .5, W * 1.2, z); y.restore();
+      y.clearRect(0, 0, W, W); y.save(); const q = { i, a: D, P: { ...POSE[k](t, i), bare: true, mt: t }, X: W * .5, Y: W * 1.2, sc: z, dir: 1 }; stage(me, [q], t); q.show(y); y.restore();
       if (m) { y.save(); y.translate(W * .84, W * .2); y.rotate(.16 + .1 * sin(t * 6)); y.font = `800 ${W * (m[0].length > 2 ? .15 : .22)}px Mali, sans-serif`; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineJoin = 'round'; y.strokeStyle = '#24140f'; y.lineWidth = W * .035; y.strokeText(m[0], 0, 0); y.fillStyle = m[1]; y.fillText(m[0], 0, 0); y.restore(); }
       x.clearRect(0, 0, W, W); x.globalCompositeOperation = 'source-over'; const b = W * .018; for (let a = 0; a < 10; a++) x.drawImage(o, cos(a * PI / 5) * b, sin(a * PI / 5) * b); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, W, W); x.globalCompositeOperation = 'source-over'; x.drawImage(o, 0, 0);
     };
@@ -293,7 +329,7 @@ const Trek = (() => {
     // ----- ดวงตาในป่า -----
     if (go) { const L = R.find(s); for (const [i, e] of EYES.entries()) { const q = hypot(e[0] - L[0], e[1] - L[1]), a = sm((330 - q) / 120) * sm((q - 78) / 60) * (t > G.GO + .3 ? 1 : 0); if (a < .03) continue; const bl = (t + i * .7) % 2.3 < .12 ? .1 : 1, lk = cl((L[0] - e[0]) / 200, -1, 1) * 2; for (const o of [-7, 7]) { glow(x, '255,40,40', e[0] + o, e[1], 15, .75 * a); x.globalAlpha = a; x.fillStyle = '#ff5a48'; x.beginPath(); x.ellipse(e[0] + o + lk, e[1], 3.8, 3.1 * bl, o < 0 ? .35 : -.35, 0, 7); x.fill(); x.fillStyle = '#fff2c8'; x.beginPath(); x.arc(e[0] + o + lk, e[1], 1.2 * bl, 0, 7); x.fill(); } x.globalAlpha = 1; } }
     // ----- ขบวนจิบิ -----
-    if (go && n) party(me, x, t, s, cs, G, R, n); else if (wall && n) muster(me, x, t, n);
+    if (go && n) party(me, x, t, s, cs, G, R, n, me.q * k); else if (wall && n) muster(me, x, t, n, me.q * k);
     haze(1, 7, .28);
     // ----- ค้างคาว -----
     if (go) for (let i = 0; i < 6; i++) { const u = (t - G.GO - G.walk * .22 - i * .13) / 2.3; if (u < 0 || u > 1) continue; const X = X0 + vw * (1.1 - 1.3 * u), Y = Y0 + vh * (.16 + .05 * i % .2 + .1 * sin(u * 5 + i)), fl = sin(t * 19 + i * 2), z = vw * .021 * (1 + i % 3 * .3); x.fillStyle = '#070b16'; x.beginPath(); x.moveTo(X, Y); x.quadraticCurveTo(X - z, Y - z * fl, X - z * 2, Y + z * .3 * fl); x.quadraticCurveTo(X - z, Y + z * .2, X, Y + z * .55); x.quadraticCurveTo(X + z, Y + z * .2, X + z * 2, Y + z * .3 * fl); x.quadraticCurveTo(X + z, Y - z * fl, X, Y); x.fill(); }
@@ -312,14 +348,14 @@ const Trek = (() => {
   }
   function pin(x, X, Y, a) { if (a <= 0) return; x.save(); x.globalAlpha = a; x.translate(X, Y); x.beginPath(); x.moveTo(0, 34); x.bezierCurveTo(-10, 12, -30, 6, -30, -16); x.arc(0, -16, 30, PI, 0); x.bezierCurveTo(30, 6, 10, 12, 0, 34); x.fillStyle = '#ffb27d'; x.fill(); x.lineWidth = 5; x.strokeStyle = '#3a1c0c'; x.stroke(); x.fillStyle = '#fff6e4'; x.beginPath(); x.arc(0, -16, 17, 0, 7); x.fill(); x.fillStyle = '#c23428'; x.beginPath(); x.moveTo(0, -31); x.lineTo(5, -20); x.lineTo(5, -10); x.lineTo(-5, -10); x.lineTo(-5, -20); x.fill(); x.fillRect(-10, -11, 20, 4.5); x.fillRect(-2.5, -7, 5, 7); x.restore(); }
   // จอกลาง: คนที่ถูกเลือกกระโดดลงมายืนรอที่ลานกลางแมพ ยังไม่ออกเดินทาง
-  function muster(me, x, t, n) {
+  function muster(me, x, t, n, px) {
     const cs = n > 9 ? .3 : n > 6 ? .34 : n > 3 ? .4 : .46, rows = n > 20 ? 3 : n > 5 ? 2 : 1, L = [];
     me.d.team.forEach((m, i) => { const a = me.kit[i]; if (!a) return; me.born ||= {}; const b = me.born[m.i] ??= t, u = cl((t - b) / .5), c = Math.ceil(n / rows), row = floor(i / c), col = i % c - (min(c, n - row * c) - 1) / 2, gap = min(150, 760 / c) * (cs / .4 + .2), X = HUB[0] + col * gap + (row % 2 && min(c, n - row * c) === c ? gap * .5 : 0), Y = HUB[1] + 70 + (row - (rows - 1) / 2) * 96;
-      const go = me.d.set, P = go ? POSE.cheer(t, i) : fresh(t, i); if (go) P.lift *= .5; if (u < 1) { const k = back(u); P.lift = (1 - k) * 700; P.sy = 1 - .18 * sin(PI * cl((u - .55) / .45)); P.sx = 2 - P.sy; } L.push({ X, Y, P, m, a, dir: X < HUB[0] ? 1 : -1 }); });
+      const go = me.d.set, P = go ? POSE.cheer(t, i) : fresh(t, i); if (go) P.lift *= .5; if (u < 1) { const k = back(u); P.lift = (1 - k) * 700; P.sy = 1 - .18 * sin(PI * cl((u - .55) / .45)); P.sx = 2 - P.sy; } L.push({ X, Y, P, m, a, i, sc: cs, dir: X < HUB[0] ? 1 : -1 }); });
     L.sort((a, b) => a.Y - b.Y); x.globalCompositeOperation = 'lighter'; glow(x, '255,190,110', HUB[0], HUB[1], 330, .42 + .05 * sin(t * 6)); x.globalCompositeOperation = 'source-over';
-    for (const q of L) knight(x, q.a, q.P, q.X, q.Y, cs, q.dir); if (n <= 10) for (const q of L) tag(x, q.m.n, q.X, q.Y + 26, n > 6 ? 1.5 : 1.9, me);
+    stage(me, L, t, px); for (const q of L) q.show(x); if (n <= 10) for (const q of L) tag(x, q.m.n, q.X, q.Y + 26, n > 6 ? 1.5 : 1.9, me);
   }
-  function party(me, x, t, s, cs, G, R, n) {
+  function party(me, x, t, s, cs, G, R, n, px) {
     const two = n > 4, gap = 470 * cs * (two ? .62 : .5), L = [];
     me.d.team.forEach((m, i) => {
       const row = two ? floor(i / 2) : i, side = i % 2 ? 1 : -1, si = s - row * gap, ph = (i / n) * 2 * PI - PI / 2, rx = 74 + n * 5, hx = HUB[0] + rx * cos(ph), hy = HUB[1] + 14 + (30 + n * 2.4) * sin(ph);
@@ -335,9 +371,10 @@ const Trek = (() => {
       L.push({ X, Y, dir, sc, P, i, m, walk: P.hip && s > 0 && si > 0 && left > 1 && !jz });
     });
     L.sort((a, b) => a.Y - b.Y); let k = 0; const fr = () => { x.save(); const M = me.img.world.naturalWidth / W, p = FRONT[k][1], xs = p.map(a => a[0]), ys = p.map(a => a[1]), a = min(...xs), b = min(...ys), c = max(...xs) - a, d = max(...ys) - b; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(...q) : x.moveTo(...q)); x.closePath(); x.clip(); x.drawImage(me.img.world, a * M, b * M, c * M, d * M, a, b, c, d); x.restore(); k++; };
+    stage(me, L, t, px);
     // แสงตะเกียงรอบขบวน
     if (L.length) { x.globalCompositeOperation = 'lighter'; const q = L[floor(L.length / 2)]; glow(x, '255,190,110', q.X, q.Y - 40, 190, .30 + .04 * sin(t * 9)); x.globalCompositeOperation = 'source-over'; }
-    for (const q of L) { while (k < FRONT.length && FRONT[k][0] < q.Y) fr(); if (q.walk) dust(x, q, t, G.f); knight(x, me.kit[q.i], q.P, q.X, q.Y, q.sc, q.dir); }
+    for (const q of L) { while (k < FRONT.length && FRONT[k][0] < q.Y) fr(); if (q.walk) dust(x, q, t, G.f); q.show(x); }
     while (k < FRONT.length) fr();
     if (n <= 11 && t < G.end + .2) for (const q of L) if (q.Y > 0) tag(x, q.m.n, q.X, q.Y + 15 * q.sc / .2, q.sc / .22 * (n > 5 ? .8 : 1), me);
   }
@@ -356,17 +393,18 @@ const Trek = (() => {
     d.team.forEach((m, i) => { const row = two ? floor(i / per) : 0, c = i % per, cnt = two && row ? n - per : per, X = w / 2 + (c - (cnt - 1) / 2) * sp + (two && n - per === per ? sp * (row ? .25 : -.25) : 0), Y = gy - (two && !row ? 86 * z * 1.5 : 0) + (i % 2 && !two ? 10 * z * 2 : 0), mid = (n - 1) / 2, dir = d.face || 1, T0 = (d.enter ?? 1) ? .05 + i * .12 : -9, a = cl((t - T0) / (act ? .8 : 1.25)); let P;
       const from = -sp * 1.2 - w * .1; let XX = mix(from, X, 1 - (1 - a) ** 1.6);
       if (a < 1) P = POSE.walk(t, i, 2.5, .72); else if (!act) P = fresh(t, i);
-      else if (B0?.act[i]) { const q = B0.act[i], dr = X < B0.x - 4 ? 1 : X > B0.x + 4 ? -1 : 1; q.dir = dr; P = q.near ? POSE.slash(t, i, q.u, Duel.COL[q.m]) : q.m === 'bow' ? POSE.shoot(t, i, q.u) : q.m === 'note' ? POSE.strum(t, i, q.u) : POSE.chant(t, i, q.u); if (q.near) { const k = q.u < Duel.HIT ? out(q.u / (Duel.HIT * .82)) : 1 - sm((q.u - .47) / .33), TX = q.B.x - dr * B0.H * (q.m === 'ham' ? .3 : .34), TY = q.m === 'ham' ? B0.y + 6 : q.B.y + TALL * z * .46; XX = mix(X, TX, k); P.lift = max(0, (Y - mix(Y, TY, k)) / z + 110 * sin(PI * k)); if (q.m === 'ham' && q.u > .2 && q.u < .5) P.lift += 150 * (1 - sm((q.u - .2) / .14)); } }
+      else if (B0?.act[i]) { const q = B0.act[i], dr = X < B0.x - 4 ? 1 : X > B0.x + 4 ? -1 : 1; q.dir = dr; P = q.near || q.poke ? POSE.slash(t, i, q.u, Duel.COL[q.m]) : q.m === 'bow' ? POSE.shoot(t, i, q.u) : q.m === 'note' ? POSE.strum(t, i, q.u) : POSE.chant(t, i, q.u); if (q.near) { const k = q.u < Duel.HIT ? out(q.u / (Duel.HIT * .82)) : 1 - sm((q.u - .47) / .33), TX = cl(q.B.x - dr * (B0.H * (q.m === 'ham' ? .3 : .34) + (q.poke ? 110 * z : 0)), 96 * z, w - 96 * z), TY = q.m === 'ham' ? B0.y + 6 : q.B.y + TALL * z * .46; XX = mix(X, TX, k); P.hop = true; P.lift = max(0, (Y - mix(Y, TY, k)) / z + (q.poke ? 26 : 110) * sin(PI * k)); if (q.m === 'ham' && q.u > .2 && q.u < .5) P.lift += 150 * (1 - sm((q.u - .2) / .14)); } }
       else if (B0?.blow >= 0 && r < 0) P = POSE.flinch(t, i, B0.blow);
       else if (r < 0) { P = POSE.tense(t, i, .4 + jolt * 2 + cl(1 + r) * 1.4); for (const f of d.fx || []) { const u = t - f.t; if (f.off || u < 0) continue; if ((f.k === 'pit' || f.k === 'blade') && u > .15 && u < .75) { P = POSE.fall(t, i, .2); P.lift = 90 * sin(PI * (u - .15) / .6); P.rot = 0; } if (f.k === 'net' && f.who === i && u > .45) P = POSE.fall(t, i, 1); if (/^god/.test(f.k) && u > .3 && r < 0) { P = POSE.awe(t, i); P.head.k = f.ok ? 'h1' : 'h2'; P.lean = -.1; } if (['bread', 'shield', 'grail', 'crown', 'key'].includes(f.k) && u > .5 && u < 1.3) { P = POSE.cheer(t, i); P.lift *= .35; } } P.lift = 26 * jolt * abs(sin(PI * jolt)); if (jolt > .5) P.head.k = 'h0'; }
       else if (d.ok) { const u = r - i % 3 * .06 - (B0 ? .3 : 0); P = u < 0 ? POSE.tense(t, i) : u < 1.15 ? POSE.cheer(r, i) : blend(POSE.cheer(r, i), POSE[GLAD[(i * 2 + n) % 5]](r, i), sm((u - 1.15) / .3)); }
       else { const u = r - .02 - abs(i - mid) * .05; P = u < 0 ? POSE.tense(t, i, 3) : u < 1.7 ? POSE.fall(t, i, u) : blend(POSE.fall(t, i, u), POSE[GLUM[(i * 5 + n) % 6]](t, i, u), sm((u - 1.7) / .4)); XX += (i < mid ? -1 : i > mid ? 1 : -.4) * out(u / .5) * sp * .10; }
-      L.push({ X: XX, Y, P, i, m, dir: B0?.act[i]?.dir || dir, row, hop: B0?.act[i]?.near }); });
-    L.sort((a, b) => a.Y - b.Y);
-    for (const q of L) { if (q.P.cape.flow > .6 && r < 0) dust(x, { X: q.X, Y: q.Y, dir: q.dir, sc: z, i: q.i }, t, 2.5); knight(x, me.kit[q.i], q.P, q.X, q.Y, z * (two && !q.row ? .94 : 1), q.dir); }
+      L.push({ X: XX, Y, P, i, m, dir: B0?.act[i]?.dir || dir, row, sc: z * (two && !row ? .94 : 1), n: B0?.act[i]?.n || 0 }); });
+    L.sort((a, b) => a.Y - b.Y); stage(me, L, t, me.q);
+    for (const q of L) { if (q.P.cape.flow > .6 && r < 0) dust(x, { X: q.X, Y: q.Y, dir: q.dir, sc: z, i: q.i }, t, 2.5); q.show(x); }
     if (act && d.fx && me.img.road) for (const f of d.fx) effect(me, x, t - f.t, f, L, { w, h, gy, z, sp, n, per, duel: B0 });
     if (B0) F.S = min(B0.H * .72, TALL * z * 1.5);
-    if (B0) { const g = { cx: w / 2, gy, H: TALL * z, wide: min(w * .98, sp * per + 60 * z), foe: { x: B0.x, y: B0.y - B0.H * .55 } }; for (const [T, hold] of B0.hits) Duel.rage(x, F, g, t - T, hold, t); for (const q of L) { const a = B0.act[q.i]; if (!a) continue; const D = a.dir, yy = q.Y - (q.P.lift || 0) * z; Duel.strike(x, F, a.m, { x: q.X + D * 78 * z, y: yy - TALL * z * (a.m === 'bow' || a.m === 'note' ? .42 : .98), gx: q.X, gy: q.Y, dir: D }, a.B, z, a.v, q.i, t); }
+    if (B0) { const g = { cx: w / 2, gy, H: TALL * z, wide: min(w * .98, sp * per + 60 * z), foe: { x: B0.x, y: B0.y - B0.H * .55 } }; for (const [T, hold] of B0.hits) Duel.rage(x, F, g, t - T, hold, t); for (const q of L) { const a = B0.act[q.i]; if (!a) { q.S?.trail.splice(0); continue; } const D = a.dir, yy = q.Y - (q.P.lift || 0) * z, A = q.A, h = A && (a.near || a.poke || a.m === 'note' ? A.tip : A.far); trail(x, q, a.near && !a.poke && a.v > -.1 && a.v < .14, Duel.COL[a.m]); // พลังออกจากปลายอาวุธหรือฝ่ามือจริง
+        Duel.strike(x, F, a.m, { x: h ? q.X + D * h[0] * q.sc : q.X + D * 78 * z, y: h ? q.Y + h[1] * q.sc : yy - TALL * z * (a.m === 'bow' || a.m === 'note' ? .42 : .98), gx: q.X, gy: q.Y, dir: D, a: A ? Math.atan2(A.tip[1] - A.hand[1], D * (A.tip[0] - A.hand[0])) : D > 0 ? 0 : PI, twice: a.twice }, a.B, z, a.v, q.i, t); }
       if (B0.god && r > -.35 && r < .5) { const G = B0.god, u = cl((r + .35) / .35), al = 1 - sm((r - .1) / .4), T1 = d.ok ? g.foe : { x: w / 2, y: gy - TALL * z * .4 }; x.globalCompositeOperation = 'lighter'; for (let k = 0; k < 18; k++) { const v = k / 17 * u; glow(x, k % 3 ? '255,150,40' : '255,244,190', mix(G[0], T1.x, v), mix(G[1], T1.y, v) + 8 * sin(t * 30 + k), B0.H * (.1 + .2 * v), al * .9); } x.globalCompositeOperation = 'source-over'; }
       Duel.bar(x, me, F, B0.x0, B0.top, min(w * .64, 300), Duel.hp(d, t), t, sm((t - .2) / .5) * (1 - sm((r - 1.1) / .5) * (d.ok ? 1 : 0)), d.foe.hid && r < 0); }
     if (act && r > 0 && !d.ok) { for (const q of L) for (let i = 0; i < 3; i++) { const g = t * 3.4 + i * 2.09 + q.i, X = q.X + 80 * z * cos(g), Y = q.Y - (TALL * .82) * z * sm((r - .3) / .3) + 18 * z * sin(g); if (r > .45) star(x, X, Y, 15 * z * 1.2, '#ffd86a', t * 3); } boom(x, w / 2, gy - 120 * z, r, min(w, h) * .9); }
@@ -379,7 +417,7 @@ const Trek = (() => {
     const { d } = me, { w, h, gy, z, two, r, end } = g, ev = d.foe.ev, at = d.foe.at, n = d.team.length, im = me.img.foe, asp = im.naturalWidth / im.naturalHeight, TH = TALL * z * (two ? 1.22 : 1), top = w > h ? 18 : max(18, h * .035), god = (d.fx || []).find(f => /^god/.test(f.k) && t > f.t), sh = god ? sm((t - god.t) / .9) : 0;
     const y = gy - TH * (w > h ? .5 : .66), H = min(y - top - 34, w * (god ? mix(.86, .56, sh) : .86) / asp), X = mix(w / 2, w * .7, sh), W = H * asp; me.cast ||= Duel.cast(n, ev, d.foe.q || 0);
     const act = [], hits = []; let hurt = 0, lunge = 0, blow = -1, bang = 0; const see = T => { if (t >= T) { hurt = max(hurt, cl(1 - (t - T) / .3)); } };
-    d.team.forEach((m, i) => { const mv = Duel.MOVE[me.kit[i].k] || 'fire', near = Duel.NEAR.includes(mv), B = { x: X + (((i * .618) % 1) - .5) * W * .34, y: y - H * (.4 + .24 * ((i * .37) % 1)), gy: y + 6 }, go = T => { see(T); const u = t - (T - Duel.HIT); if (u >= 0 && u < Duel.LONG) act[i] = { u, v: t - T, m: mv, near, B, dir: 1 }; }; if (me.cast[i]) go(at[me.cast[i][0]] + me.cast[i][1]); if (d.ok) go(end + i % 4 * .05); });
+    d.team.forEach((m, i) => { const k = me.kit[i].k, mv0 = Duel.MOVE[k] || 'fire', near = Duel.NEAR.includes(mv0), B = { x: X + (((i * .618) % 1) - .5) * W * .34, y: y - H * (.4 + .24 * ((i * .37) % 1)), gy: y + 6 }, go = (T, n) => { see(T); const u = t - (T - Duel.HIT); if (u < 0 || u >= Duel.LONG) return; const w = canRig() ? Moves.style({ k }, mv0, n) : '', poke = w === 'stab' || w === 'jab'; act[i] = { u, v: t - T, m: mv0 === 'spear' && !poke ? 'gale' : mv0, near, poke, twice: w === 'jab' && mv0 === 'spear' ? .18 : 0, n, B, dir: 1 }; }; if (me.cast[i]) go(at[me.cast[i][0]] + me.cast[i][1], (d.foe.q || 0) % 3); if (d.ok) go(end + i % 4 * .05, (d.foe.q || 0) % 3 + 1); });
     const foe = (T, hold) => { const u = t - (T - .3); if (u > 0 && u < .62) lunge = max(lunge, sin(PI * u / .62)); if (t > T - .35 && t < T + .7) hits.push([T, hold]); if (t >= T) { bang = max(bang, cl(1 - (t - T) / .35) * (hold ? .4 : 1)); if (!hold && t - T < .55) blow = t - T; } };
     ev.forEach((e, i) => { if (e === 'f' || e === 'w') foe(at[i], e === 'w'); }); if (!d.ok) foe(end, false);
     const en = sm(t / .55), dive = F.F[6] === 'dive' ? .95 : F.F[6] === 'slam' ? .5 : .28, rage = (d.fx || []).some(f => !f.off && (f.k === 'pit' || f.k === 'blade') && t > f.t + .3);
@@ -398,9 +436,9 @@ const Trek = (() => {
       if (i < d.m) { const u = (t - RUN - i * .22) / .55; if (u > 0) { const v = cl(u); X = mix(X, px, v); P = POSE.leap(t, i, v); P.lift = 170 * sin(PI * v * .8) + 60 * v; sc = z * mix(1, .3, v); al = 1 - sm((v - .72) / .28); } }
       else { const u = t - RUN - .45 - i * .07; if (u > 0) { P = POSE.fall(t, i, u); X -= out(u / .5) * w * .05; } }
       if (t > .7 && (i >= d.m || t < RUN)) X = cl(X, w * .13, w * .9);
-      if (al > 0) L.push({ X, Y, P, sc, al, i, m, run: t < RUN });
+      if (al > 0) L.push({ X, Y, P, sc, al, i, m, dir: 1, run: t < RUN });
     });
-    L.sort((a, b) => a.Y - b.Y); for (const q of L) { if (q.run) dust(x, { X: q.X, Y: q.Y, dir: 1, sc: q.sc, i: q.i }, t, 3.4); x.globalAlpha = q.al; knight(x, me.kit[q.i], q.P, q.X, q.Y, q.sc, 1); x.globalAlpha = 1; }
+    L.sort((a, b) => a.Y - b.Y); stage(me, L, t, me.q); for (const q of L) { if (q.run) dust(x, { X: q.X, Y: q.Y, dir: 1, sc: q.sc, i: q.i }, t, 3.4); x.globalAlpha = q.al; q.show(x); x.globalAlpha = 1; }
     for (let i = 0; i < d.m; i++) { const u = (t - RUN - i * .22 - .5) / .5; if (u > 0 && u < 1) { x.globalCompositeOperation = 'lighter'; glow(x, '255,255,230', px, py, w * .5 * out(u), 1 - u); x.globalCompositeOperation = 'source-over'; } }
     for (const q of L) if (q.al > .6 && t > .8) { tag(x, `${q.m.n} ${q.m.v} ใบ`, q.X, q.Y - TALL * .98 * q.sc - (q.P.lift || 0) * q.sc - (q.i % 2) * 21, cl(z * 3.3, .8, 1.2), me); if (!q.run && t > RUN + 1) for (let k = 0; k < 3; k++) star(x, q.X + 70 * z * cos(t * 3.4 + k * 2.1), q.Y - TALL * .82 * z + 16 * z * sin(t * 3.4 + k * 2.1), 15 * z, '#ffd86a', t * 3); }
     x.restore();
@@ -409,8 +447,8 @@ const Trek = (() => {
   function drawMeet(me, x, t) {
     const { w, h, d } = me, land = w > h, team = land ? d.team.slice(0, 4) : d.team, n = team.length, z = land ? min(h * .5, w * .8 / 4.4) / TALL : min(h * (h < 640 ? .22 : .27), w * .95 / Math.max(2.1, n) * 1.5) / TALL, L = []; x.setTransform(me.q, 0, 0, me.q, 0, 0); x.clearRect(0, 0, w, h);
     team.forEach((m, i) => { let X, Y, dir; if (land) { const left = i % 2 === 0, k = floor(i / 2); X = left ? w * (.13 + .1 * k) : w * (.87 - .1 * k); Y = h * (.86 + .03 * (k % 2)); dir = left ? 1 : -1; } else { X = n < 2 ? w * .5 : w * (.5 + (i - (n - 1) / 2) * min(.3, .86 / n)); Y = h * (.935 + (n > 3 ? .018 * (i % 2) : 0)); dir = X > w * .52 ? -1 : 1; }
-      const T0 = .15 + i * .1, a = cl((t - T0) / .8); let P = a < 1 ? POSE.walk(t, i, 2.8, .7) : POSE[m.a || { show: 'give', joy: 'joy', awe: 'awe', wow: 'joy', sad: 'sad' }[d.act]](t, i); if (d.act === 'joy' && !m.a && t < 1.25) P = POSE.awe(t, i); if ((d.act === 'awe' || d.act === 'wow') && t < 1.7) P = a < 1 ? P : POSE.awe(t, i); L.push({ X: X - dir * (1 - a) * w * .4, Y, dir, P, i, m }); });
-    L.sort((a, b) => a.Y - b.Y); for (const q of L) knight(x, me.kit[q.i], q.P, q.X, q.Y, z, q.dir); for (const q of L) tag(x, q.m.n, q.X, q.Y + 24 * z + 6, cl(z * 3.4, .74, 1.2), me);
+      const T0 = .15 + i * .1, a = cl((t - T0) / .8); let P = a < 1 ? POSE.walk(t, i, 2.8, .7) : POSE[m.a || { show: 'give', joy: 'joy', awe: 'awe', wow: 'joy', sad: 'sad' }[d.act]](t, i); if (d.act === 'joy' && !m.a && t < 1.25) P = POSE.awe(t, i); if ((d.act === 'awe' || d.act === 'wow') && t < 1.7) P = a < 1 ? P : POSE.awe(t, i); L.push({ X: X - dir * (1 - a) * w * .4, Y, dir, P, i, m, sc: z }); });
+    L.sort((a, b) => a.Y - b.Y); stage(me, L, t, me.q); for (const q of L) q.show(x); for (const q of L) tag(x, q.m.n, q.X, q.Y + 24 * z + 6, cl(z * 3.4, .74, 1.2), me);
     if (d.act === 'wow' && t > 1.7) confetti(x, w, h, t - 1.7);
   }
   const beastAt = (me, x, i, X, Y, s, a = 1, rot = 0) => { if (a <= 0 || s <= 1 || !me.img.beast) return; const c = me.img.beast.naturalWidth / 4; x.save(); x.globalAlpha = min(1, a); x.translate(X, Y); x.rotate(rot); x.drawImage(me.img.beast, i % 4 * c, floor(i / 4) * c, c, c, -s / 2, -s / 2, s, s); x.restore(); };
@@ -462,8 +500,10 @@ const Trek = (() => {
   function confetti(x, w, h, r) { const C = ['#ffd86a', '#ff8f78', '#7fd0ff', '#fff6e4', '#b2f2c9', '#e7a8ff']; for (let i = 0; i < 64; i++) { const v = (i * .618) % 1, s = i % 2 ? 1 : -1, u = r - (i % 7) * .035; if (u < 0) continue; const X = w / 2 + s * w * (.52 - .9 * v * (1 - Math.exp(-u * 1.7))), Y = h * (.78 - (1.05 + .5 * ((i * .37) % 1)) * (1 - Math.exp(-u * 2.1)) + .30 * u * u * .55), a = cl(3.4 - u); if (a <= 0 || Y > h) continue; x.save(); x.globalAlpha = a; x.translate(X + 9 * sin(u * 5 + i), Y); x.rotate(u * 4 + i); x.scale(1, cos(u * 9 + i)); x.fillStyle = C[i % 6]; x.fillRect(-5, -3.4, 10, 6.8); x.restore(); } x.globalAlpha = 1; }
 
   // ---------- ติดตั้งลงหน้าเว็บ ----------
+  // รอหุ่นของทั้งทีมไม่เกิน ms ถ้ายังไม่ครบก็เริ่มฉากเลย ตัวที่เสร็จทีหลังจะเปลี่ยนให้เอง
+  const soon = (K, ms = 1200) => Promise.race([Promise.all(K.map(D => suit(D, K.length))), new Promise(y => setTimeout(y, ms))]);
   let live = null;
-  const stop = () => { if (!live) return; cancelAnimationFrame(live.raf); live.ro?.disconnect(); live.el.tk = null; live = null; };
+  const stop = () => { if (!live) return; cancelAnimationFrame(live.raf); live.ro?.disconnect(); live.el.tk = null; live = null; if (canRig()) Rig.rest(); };
   // d.mode: 'go' เดินทาง  'see' เผยจุดหมาย  'in' อยู่ในฉาก
   function mount(el, d) {
     stop(); const c = cv2(1, 1), me = live = el.tk = { el, d, cv: c, img: {}, kit: [], w: 1, h: 1, q: min(devicePixelRatio || 1, 2), t0: 0, raf: 0 }; c.className = 'tkc'; c.setAttribute('aria-hidden', 'true'); el.append(c); const x = c.getContext('2d');
@@ -472,14 +512,14 @@ const Trek = (() => {
     const paint = { in: drawScene, race: drawRace, meet: drawMeet }[d.mode] || drawMap, flat = !['go', 'see', 'map'].includes(d.mode);
     me.at = t => { me.last = t; paint(me, x, t); };
     // เปลี่ยนรายชื่อโดยไม่เริ่มฉากใหม่ (จอกลางตอนผู้นำกำลังเลือกทีม)
-    me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
+    me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(async k => { await soon(k); return k; }).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
-    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => wear(m.i).then(k => { me.kit[i] = k; }))]).then(() => {
+    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => wear(m.i).then(k => { me.kit[i] = k; }))]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
       if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); let slow = 0, cnt = 0, prev = 0;
       const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at((now - me.t0) / 1000); const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
     return me;
   }
-  const warm = team => { pic('map/world.webp').catch(() => {}); (team || []).forEach(i => wear(i).catch(() => {})); };
-  return { mount, stop, warm, kitOf, dress, dirt, sticker, faces, pic, src, ORDER, SUIT, plan, route, wear, knight, headOn, MOOD, POSE, SPOT, get now() { return live; } };
+  const warm = team => { pic('map/world.webp').catch(() => {}); (team || []).forEach((i, _, T) => wear(i).then(D => suit(D, T.length)).catch(() => {})); };
+  return { mount, stop, warm, suit, stage, kitOf, dress, dirt, sticker, faces, pic, src, ORDER, SUIT, plan, route, wear, knight, headOn, MOOD, POSE, SPOT, get now() { return live; } };
 })();

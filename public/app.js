@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.1.2';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.2.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -295,7 +295,7 @@
     const b = (k, pic, t, sub, lock) => `<button class="opt" id="o-${k}" data-a="opt" data-v="${k}" aria-pressed="${!!o[k]}" ${!edit || lock ? 'disabled' : ''}>${pic}<span>${t}<small>${sub}</small></span></button>`;
     return `<h3 class="lvh">ตัวละครและเรื่องราว</h3><p>ฝ่ายดี ${n - max - 1} คน ฝ่ายร้าย ${max + 1} คน ${o.classic ? 'มีเมอร์ลินและมือสังหารเสมอ เลือกตัวละครพิเศษเพิ่มได้' : 'มีเมอร์ลินและมือสังหารเสมอ ที่เหลือสุ่มโดยคุมแต้มพลังของสองฝ่ายให้สูสี'}</p><div class="opts">
 ${o.classic ? b('percival', figure('percival'), 'เพอร์ซิวัล', 'ฝ่ายดี') + ['morgana', 'mordred', 'oberon'].map(k => b(k, figure(k), ROLE[k].n, 'ฝ่ายร้าย', !o[k] && used >= max)).join('') + (n >= 7 ? b('lady', icon('mirror'), 'กระจกแห่งทะเลสาบ', 'ส่องดูฝ่าย') : '') : ''}
-${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'อินโทรเต็มกับเรื่องราว ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
+${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'เล่าสั้น ๆ ราว 1 นาทีก่อนเริ่ม ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
   }
   const top = t => `<div class="page"><button class="link" id="b-home" data-a="home">‹ หน้าแรก</button><h1>${t}</h1>`;
   // เลือกเพศของจิบิก่อนเริ่มเกม แล้วระบบสุ่มอาชีพให้จากเพศนั้น (ไม่เกี่ยวกับบทบาทลับ)
@@ -643,12 +643,13 @@ ${p.P.map((x, i) => {
   }
 
   // ---------- หนังเปิดเกม ----------
-  // [ความยาววินาที, คำบรรยาย] เกมแรกเล่นครบทุกฉาก เกมต่อ ๆ ไป (ปิดเรื่องราวแล้ว) เล่นแบบสั้น
+  // [ความยาววินาที, คำบรรยาย]
   const SHOT = {
     light: [4.3, 'คืนนี้ แสงดวงสุดท้ายยังอยู่'], bridge: [3.3, 'คนของเราออกเดินทาง'], letter: [3.2, 'แต่มีใครบางคนรู้แผน'], forest: [3.2, 'ทางที่เคยจำได้ เปลี่ยนไป'],
     tunnel: [3.1, 'ประตูปิดลงข้างหลัง'], bell: [3.3, 'เสียงเตือนดังไปทั้งเมือง'], dragon: [3.4, 'สิ่งที่หลับอยู่ ลืมตา'], gate: [3.3, 'และมีคนเปิดประตูจากข้างใน'], throne: [3.2, 'บัลลังก์ยังว่าง'], faces: [4, ''], lake: [6.4, ''],
   };
-  const reel = p => { const l = ['light', 'gate', 'lake']; l.splice(-1, 0, 'faces'); let t = 0; return l.map(k => { const s = t; t += SHOT[k][0]; return [k, s, SHOT[k][0], SHOT[k][0] / Live.BEAT[k]]; }); };
+  const reel = p => { const l = p.ph === 'story' ? ['light', 'lake'] : ['light', 'gate', 'faces', 'lake']; // มีเรื่องราวต่อ: เปิดด้วยชื่อเกมพอ จำนวนคนทรยศเรื่องราวเล่าเอง
+    let t = 0; return l.map(k => { const s = t; t += SHOT[k][0]; return [k, s, SHOT[k][0], SHOT[k][0] / Live.BEAT[k]]; }); };
   let filmT;
   const filmSpec = l => 'f:' + l.map(x => x[0] + '-' + x[2]).join(',');
   function filmStart(p) { if (!Live.can || Live.calm()) return false; U.film = reel(p); clearTimeout(filmT); filmT = setTimeout(filmEnd, 15000); return true; }
@@ -664,11 +665,11 @@ ${p.P.map((x, i) => {
   // เรื่องทั้งหมดเป็นหนังเส้นเดียว (Story.reel) แต่ละฉากเริ่มเมื่อภาพพร้อม แล้วเสียงเล่า ตัวหนังสือ และเวลาจึงเดินพร้อมกัน
   function tale(i) { const g = view()?.p; if (U.st < 0 || !U.st) U.reel = Live.can && !Live.calm() && S.mode !== 'demo' ? Story.reel(g) : null; U.st = i; U.stGo = !U.reel; clearTimeout(stT); Sound.hush?.(); if (!U.reel || Live.now?.film && Live.now.spec === U.reel.spec && Live.now.up) taleGo(); }
   function taleGo() {
-    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; sfx('story', i); speak(vid(i), .1); if (wantVoice() && i + 1 < Story.N) Sound.load(Voice.url(vid(Story.hop(i + 1, 1, view()?.p)))).catch(() => {}); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
+    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; sfx('story', i); speak(vid(i), .1); if (wantVoice() && i + 1 < Story.N) Sound.load(Voice.url(vid(i + 1))).catch(() => {}); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
     const k = U.stK = (U.stK || 0) + 1, on = () => { if (U.st !== i || U.stK !== k) return; if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go(); };
     if (wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
-  function taleTo(i) { if (U.st < 0) return; i = Story.hop(i, i < U.st ? -1 : 1, view()?.p); if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
+  function taleTo(i) { if (U.st < 0) return; if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
   function taleEnd() { clearTimeout(stT); Sound.stop(); Sound.hush(); U.reel = null; U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
 
   function overlay(v) {
@@ -746,7 +747,7 @@ ${p.P.map((x, i) => {
       const N7 = P.map((_, j) => j), foe = N7.find(j => j !== 2 && !E.isGood(G.roles[j])), shot = x => ({ me: 0, host: true, off: [], sub: [], cov: [], asks: [], left: 0, d: [], code: 'DEMO', p: copy(E.pub(G)), pv: copy(E.priv(G, 0)), ...x }), all = (k, v) => N7.forEach(j => E.apply(G, j, k, typeof v === 'function' ? v(j) : v));
       const out = [], add = (t, x, ms, v, a, b, tap, kind) => out.push({ t, x, ms, v, a, b, tap, kind, id: 't' + out.length });
       add('สแกนเข้าห้อง', 'หัวห้องกดสร้างห้อง ทุกคนสแกน QR หรือใส่รหัส 4 ตัว ไม่ต้องสมัคร เล่นได้ 5–30 คน', 6500, { me: 0, host: true, off: [], hostSeat: 0, lobby: { P: P.map(x => ({ ...x, b: 0 })), o } }, {}, {}, '.invite .qr');
-      add('ฟังเรื่องราวก่อนคืนนี้', 'ทุกเครื่องเล่าเรื่องพร้อมกัน เห็นว่าใครเคยรักหรือเคยแค้นกัน กดข้ามได้', 6500, shot(), {}, {}, '', 'story');
+      add('ฟังเรื่องราวก่อนคืนนี้', 'ทุกเครื่องเล่าเรื่องพร้อมกัน ราว 1 นาที กดข้ามได้', 6500, shot(), {}, {}, '', 'story'); out[out.length - 1].id = 't1b';
       add('เปิดบทบาทลับ', 'บังจอแล้วแตะการ์ด แต่ละคนเห็นเฉพาะบทบาทของตัวเอง', 4200, shot(), { ov: 'role', open: false }, {}, '#flip');
       add('คุณได้นิมูเอ ฝ่ายดี', 'อ่านพลัง วิธีเล่น และสายสัมพันธ์ของตัวละคร แล้วปิดการ์ดเก็บเป็นความลับ', 7000, shot(), { ov: 'role', open: true }, {}, '');
       all('ready', 1);
@@ -797,7 +798,7 @@ ${p.P.map((x, i) => {
       const f = F[i]; set(f);
       const wide = innerWidth >= 820, mute = !wantSound() || dead, k = Math.min(wide ? .95 : (innerWidth - 60) / 390, (innerHeight - (wide ? 60 : mute ? 368 : 304)) / 760), v = f.v, last = i === F.length - 1;
       const lost = U.lost; U.lost = false;
-      const base = v.lobby ? lobby(v) : f.kind === 'story' ? Story.view(2, v.p) : (lost ? `<div class="net"><i class="wheel"></i><span><b>สัญญาณหลุด</b> กำลังกลับเข้าห้องให้เอง ที่นั่งยังเป็นของคุณ</span><button>ลองตอนนี้</button></div>` : '') + game(v);
+      const base = v.lobby ? lobby(v) : f.kind === 'story' ? Story.view(1, v.p) : (lost ? `<div class="net"><i class="wheel"></i><span><b>สัญญาณหลุด</b> กำลังกลับเข้าห้องให้เอง ที่นั่งยังเป็นของคุณ</span><button>ลองตอนนี้</button></div>` : '') + game(v);
       const top2 = U.ov === 'role' ? roleCard(v) : U.ov === 'pow' ? powerCard(v) : U.cut ? cutscene(v) : '';
       return `<div class="demo"><div class="cap" aria-live="polite" data-k="c${i}"><small>ตัวอย่างการเล่น ${i + 1} จาก ${F.length}${wait ? ' กำลังโหลดเสียง' : ''}</small><h1>${f.t}</h1><p>${Story.nb(f.x)}</p></div>
 <div class="phone" style="width:${(390 * k).toFixed(1)}px;height:${(760 * k).toFixed(1)}px"><div class="scr" inert style="transform:scale(${k.toFixed(4)})" data-k="f${i}"><div class="in2">${base}</div>${top2}</div>${f.tap && !late ? '<i class="tapdot" id="tapd" hidden></i>' : ''}</div>
