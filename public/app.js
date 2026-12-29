@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.2.0';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.3.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -926,7 +926,7 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
   // เสียงแรกของตัวอย่างและเรื่องราวมาก่อน แล้วค่อยโหลดภาพอินโทร
-  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 'i0', 't1'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
+  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 'i0', 't1b'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
   idle(() => { Story.warm(); early().then(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake'])); });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ G: S.mode === 'solo' ? S.G : null, S: { scr: ['solo', 'home'].includes(S.scr) ? S.scr : 'home', n: S.n, o: S.o } }));

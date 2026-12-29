@@ -228,6 +228,9 @@ const Story = (() => {
     if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
   }
 
+  // แสงวงรีบนพื้น: บีบแนวตั้งแทนการตัดขอบ จะได้ไม่เห็นเป็นแถบสี่เหลี่ยม
+  const pool = (ctx, x, y, r, k, fill) => { ctx.save(); ctx.translate(x, y); ctx.scale(1, k); ctx.translate(-x, -y); ctx.fillStyle = fill; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore(); };
+
   function drawBackdrop(ctx, cam, w, h, t, wts, zap, dark) {
     const hY = cl(cam.horizonY, h * .08, h * .68);
     const drawH = min(h, hY + h * .34);
@@ -281,13 +284,17 @@ const Story = (() => {
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, drawH);
     }
     ctx.restore();
-    if (dark > .02) { ctx.fillStyle = `rgba(24,4,10,${.44 * dark})`; ctx.fillRect(0, 0, w, drawH); }
   }
 
   function drawDetailFloor3D(ctx, cam, w, h, t, wts, dark) {
     const startY = max(0, Math.floor(cam.horizonY + 4));
-    const step = h > 540 ? 4 : 3;
-    const halfSpan = 3.6;
+    const step = 2; // แถบบาง เส้นบนพื้นจึงไม่เป็นฟันเลื่อย
+    const halfSpan = 3.6, far = max(1, hypot(cam.pos[0], cam.pos[2]) / 3.2); // จอแนวตั้งกล้องถอยไกล พื้นต้องทึบไกลตามไปด้วย
+    // พื้นรองนอกขอบลาย: กันมุมจอโหว่และรอยต่อตรงขอบล่างของฉากหลัง
+    for (const [k, c] of [['throne', '30,24,42'], ['gate', '46,26,22'], ['lake', '16,52,40']]) {
+      if (wts[k] <= .02) continue; const g = ctx.createLinearGradient(0, startY, 0, startY + h * .3);
+      g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(1, `rgba(${c},${wts[k]})`); ctx.fillStyle = g; ctx.fillRect(0, startY, w, h - startY);
+    }
 
     const active = ['throne', 'gate', 'lake'].filter(k => wts[k] > .02 && IMG['fl_' + k]);
     for (const k of active) {
@@ -301,7 +308,7 @@ const Story = (() => {
         const gL = cam.groundAt(0, y), gR = cam.groundAt(w, y), gB = cam.groundAt(0, y2);
         if (!gL || !gR || !gB) continue;
         const dist = gL[2];
-        const fade = dist < 8.6 ? 1 - sm((dist - 4.0) / 4.6) : 0;
+        const fade = dist < 8.6 * far ? 1 - sm((dist / far - 4.0) / 4.6) : 0;
         const al = baseAlpha * fade;
         if (al <= .02) continue;
 
@@ -342,7 +349,7 @@ const Story = (() => {
         const sy = hY + h * (.14 + (i % 2) * .12);
         const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 92);
         sg.addColorStop(0, `rgba(60,26,22,${.24 * wts.gate})`); sg.addColorStop(1, 'rgba(40,18,16,0)');
-        ctx.fillStyle = sg; ctx.fillRect(sx - 92, sy - 42, 184, 84);
+        pool(ctx, sx, sy, 92, .46, sg);
       }
       ctx.restore();
     }
@@ -353,7 +360,7 @@ const Story = (() => {
         poly3D(ctx, cam, pts, null, `rgba(175,245,255,${(1 - p) * .62 * wts.lake})`, 1.9);
       }
     }
-    if (dark > .02) { ctx.fillStyle = `rgba(22,4,10,${.32 * dark})`; ctx.fillRect(0, startY, w, h - startY); }
+    if (dark > .02) { ctx.fillStyle = `rgba(22,4,10,${.4 * dark})`; ctx.fillRect(0, 0, w, h); } // ย้อมทั้งจอทีเดียว จะได้ไม่เห็นเส้นขอบตรงขอบฟ้า
   }
 
   function drawThronePillar3D(ctx, cam, wx, wz, t, side = -1) {
@@ -436,7 +443,7 @@ const Story = (() => {
       g.addColorStop(0, `rgba(255,238,170,${.74 + .2 * sin(t * 4)})`);
       g.addColorStop(.45, `rgba(255,198,96,${.32 + .1 * sin(t * 4)})`);
       g.addColorStop(1, 'rgba(255,180,80,0)');
-      ctx.fillStyle = g; ctx.fillRect(p.x - r, p.y - r * .55, r * 2, r * 1.1);
+      pool(ctx, p.x, p.y, r, .6, g);
       ctx.restore();
     }
   }
@@ -451,7 +458,7 @@ const Story = (() => {
     gg.addColorStop(0, `rgba(${col},${.34 + .09 * sin(t * 8 + wx)})`);
     gg.addColorStop(.52, `rgba(${col},${.12 + .04 * sin(t * 9 + wz)})`);
     gg.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = gg; ctx.fillRect(base.x - gr, base.y - gr * .45, gr * 2, gr * .9);
+    pool(ctx, base.x, base.y, gr, .5, gg);
     ctx.restore();
 
     ctx.fillStyle = 'rgba(0,0,0,.55)';
@@ -505,7 +512,7 @@ const Story = (() => {
     const flh = (35 + 10 * sin(t * 15 + wz * 3)) * sc;
     const fg = ctx.createRadialGradient(top.x, top.y - flh * .36, 2, top.x, top.y - flh * .36, flh * 1.65);
     fg.addColorStop(0, `rgba(${col},.65)`); fg.addColorStop(.45, `rgba(${col},.2)`); fg.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = fg; ctx.fillRect(top.x - flh * 1.7, top.y - flh * 2, flh * 3.4, flh * 2.6);
+    ctx.fillStyle = fg; ctx.fillRect(top.x - flh * 1.7, top.y - flh * 2.06, flh * 3.4, flh * 3.4);
 
     for (const tg of [
       { ox: -7.5 * sc, h: flh * .72, w: 8.5 * sc, ph: 1.4 },
@@ -611,7 +618,7 @@ const Story = (() => {
     ctx.save(); ctx.translate(b.x, b.y);
     const eg = ctx.createRadialGradient(0, 2 * sc, 6 * sc, 0, 2 * sc, 56 * sc);
     eg.addColorStop(0, 'rgba(18,34,26,.55)'); eg.addColorStop(1, 'rgba(18,34,26,0)');
-    ctx.fillStyle = eg; ctx.fillRect(-58 * sc, -18 * sc, 116 * sc, 42 * sc);
+    pool(ctx, 0, 2 * sc, 58 * sc, .4, eg);
     for (const sl of [{ dx: -14 * side, dy: 2, rx: 24, ry: 8.5 }, { dx: 16 * side, dy: 3, rx: 20, ry: 7.5 }, { dx: 0, dy: -1, rx: 32, ry: 10 }]) {
       ctx.fillStyle = '#243536';
       ctx.beginPath(); ctx.ellipse(sl.dx * sc, (sl.dy + 3.5) * sc, sl.rx * sc, sl.ry * sc, 0, 0, 7); ctx.fill();
@@ -652,7 +659,7 @@ const Story = (() => {
     const g = ctx.createRadialGradient(0, 0, 1, 0, 0, 26 * sc);
     g.addColorStop(0, `rgba(255,232,148,${.52 + .18 * sin(t * 4 + wx)})`);
     g.addColorStop(.5, 'rgba(120,235,255,.2)'); g.addColorStop(1, 'rgba(80,200,255,0)');
-    ctx.fillStyle = g; ctx.fillRect(-26 * sc, -14 * sc, 52 * sc, 28 * sc);
+    pool(ctx, 0, 0, 26 * sc, .55, g);
     ctx.restore();
     ctx.fillStyle = '#1e5b4a'; ctx.beginPath(); ctx.ellipse(0, 2 * sc, 15 * sc, 5.5 * sc, 0, 0, 7); ctx.fill();
     for (const [ang, col] of [[-.5, '#d6f4ff'], [.5, '#d6f4ff'], [-.22, '#f5fcff'], [.22, '#f5fcff'], [0, '#fff7d6']]) {
@@ -670,7 +677,7 @@ const Story = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const rg = ctx.createRadialGradient(0, 6 * sc, 1, 0, 8 * sc, 38 * sc);
     rg.addColorStop(0, `rgba(110,238,255,${.45 + .15 * sin(t * 3.5 + wx)})`); rg.addColorStop(1, 'rgba(60,180,230,0)');
-    ctx.fillStyle = rg; ctx.fillRect(-40 * sc, -10 * sc, 80 * sc, 36 * sc);
+    pool(ctx, 0, 8 * sc, 40 * sc, .5, rg);
     ctx.restore();
     const rockG = ctx.createLinearGradient(0, -14 * sc, 0, 12 * sc);
     rockG.addColorStop(0, '#36696c'); rockG.addColorStop(.55, '#1b3a40'); rockG.addColorStop(1, '#0c1f26');
@@ -784,7 +791,7 @@ const Story = (() => {
         const mg = ctx.createRadialGradient(sh.x, sh.y, 2, sh.x, sh.y, H * .58);
         mg.addColorStop(0, `rgba(140,12,24,${.65 * dark})`);
         mg.addColorStop(.6, `rgba(28,4,12,${.42 * dark})`); mg.addColorStop(1, 'rgba(20,4,10,0)');
-        ctx.fillStyle = mg; ctx.fillRect(sh.x - H * .6, sh.y - H * .32, H * 1.2, H * .54);
+        pool(ctx, sh.x, sh.y, H * .6, .5, mg);
       }
       ctx.fillStyle = 'rgba(0,0,0,.55)';
       ctx.beginPath(); ctx.ellipse(sh.x, sh.y, H * .32 * k, H * .1 * k, 0, 0, 7); ctx.fill();
