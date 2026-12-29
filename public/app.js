@@ -76,7 +76,7 @@
   for (const t of ['pointerdown', 'touchend', 'keydown', 'click']) document.addEventListener(t, () => { if (t === 'pointerdown' || t === 'keydown') awake = Sound.ready(); Sound.on = wantSound(); if (Sound.on) Sound.unlock(t !== 'pointerdown'); }, { capture: true, passive: true });
   // จอกลางบอกเซิร์ฟเวอร์ว่าเสียงดังอยู่หรือไม่ ถ้ายังไม่ดัง เครื่องหัวห้องจะเล่นเสียงแทน
   function ear() { if (S.mode !== 'net' || !N.st || N.st.me >= 0 || !N.on) return; const e = wantSound() && Sound.ready(); if (e !== N.ear) { N.ear = e; tell({ t: 'ear', v: e ? 1 : 0 }); } }
-  Sound.changed = () => { ear(); if (S.scr === 'demo') Demo.act.wake(); else render(); };
+  Sound.changed = () => { ear(); if (S.scr === 'demo') Demo.act.wake(); else { if (U.st >= 0 && !U.stSpoke) taleWake(); render(); } };
   // เสียงเล่าเรื่อง: พูดเมื่อเครื่องนี้เป็นเครื่องที่เปิดเสียงอยู่ และเปิด "เสียงเล่า" ไว้
   const wantVoice = () => load('voice') !== false && wantSound();
   function speak(l, wait = 0) { l = [].concat(l).filter(k => Voice.has(k)); if (!l.length || !wantVoice()) return 0; howStop(); Sound.on = wantSound(); return Sound.say(l.map(Voice.url), wait) ? Voice.len(l) : 0; }
@@ -669,14 +669,35 @@ ${p.P.map((x, i) => {
 
   // ---------- เรื่องราวเปิดเกม ----------
   // เรื่องทั้งหมดเป็นหนังเส้นเดียว (Story.reel) แต่ละฉากเริ่มเมื่อภาพพร้อม แล้วเสียงเล่า ตัวหนังสือ และเวลาจึงเดินพร้อมกัน
-  function tale(i) { const g = view()?.p; if (U.st < 0 || !U.st) U.reel = Live.can && !Live.calm() && S.mode !== 'demo' ? Story.reel(g) : null; U.st = i; U.stGo = !U.reel; clearTimeout(stT); Sound.hush?.(); if (!U.reel || Live.now?.film && Live.now.spec === U.reel.spec && Live.now.up) taleGo(); }
+  let stWakeT;
+  function taleWake(n = 0) {
+    clearTimeout(stWakeT);
+    const i = U.st; if (i < 0 || U.stSpoke || !wantSound()) return;
+    const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : '');
+    if (Sound.ready()) {
+      U.stSpoke = true;
+      sfx('story', i);
+      if (wantVoice()) {
+        got(vid(i), 8).then(() => {
+          if (U.st !== i) return;
+          speak(vid(i), .08);
+          if (i + 1 < Story.N) Sound.load(Voice.url(vid(i + 1))).catch(() => {});
+          clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms);
+        });
+      }
+      return;
+    }
+    Sound.unlock(false);
+    if (n < 14) stWakeT = setTimeout(() => taleWake(n + 1), 120);
+  }
+  function tale(i) { const g = view()?.p; if (U.st < 0 || !U.st) U.reel = Live.can && !Live.calm() && S.mode !== 'demo' ? Story.reel(g) : null; U.st = i; U.stGo = !U.reel; U.stSpoke = false; clearTimeout(stT); clearTimeout(stWakeT); Sound.hush?.(); if (!U.reel || Live.now?.film && Live.now.spec === U.reel.spec && Live.now.up) taleGo(); }
   function taleGo() {
-    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; sfx('story', i); speak(vid(i), .1); if (wantVoice() && i + 1 < Story.N) Sound.load(Voice.url(vid(i + 1))).catch(() => {}); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
+    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; taleWake(); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
     const k = U.stK = (U.stK || 0) + 1, on = () => { if (U.st !== i || U.stK !== k) return; if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go(); };
     if (wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
   function taleTo(i) { if (U.st < 0) return; if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
-  function taleEnd() { clearTimeout(stT); Sound.stop(); Sound.hush(); Story.stop(); U.reel = null; U.st = -1; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
+  function taleEnd() { clearTimeout(stT); clearTimeout(stWakeT); Sound.stop(); Sound.hush(); Story.stop(); U.reel = null; U.st = -1; U.stSpoke = false; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
 
   function overlay(v) {
     if (U.film && v?.p) return filmView(v.p, U.film);
