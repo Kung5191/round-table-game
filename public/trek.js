@@ -287,9 +287,10 @@ const Trek = (() => {
   const deep = y => .84 + .34 * y / W;
 
   // เวลาของการเดินทาง ใช้ร่วมกันทั้งภาพ เสียง และตัวจับเวลา
-  function plan(k) {
-    const R = route(k), GO = 1.7, walk = cl(R.len / 205, 3.8, 6.6), v = R.len / walk, f = cl(v / 92, 1.5, 2.5), flash = GO + walk * .46, end = GO + walk;
-    return { R, GO, walk, v, f, flash, end, iris: end + 1.35, total: end + 2.1, jumps: R.jump.map(([a, b]) => [GO + a / v, GO + b / v]) };
+  // quick = ฉบับสั้น ใช้ตั้งแต่ภารกิจที่ 2: ออกวิ่งเร็วขึ้น ถึงแล้วเข้าฉากเลย
+  function plan(k, quick) {
+    const R = route(k), GO = quick ? .95 : 1.7, walk = quick ? cl(R.len / 460, 1.9, 2.8) : cl(R.len / 205, 3.8, 6.6), v = R.len / walk, f = cl(v / 92, 1.5, quick ? 3.4 : 2.5), flash = GO + walk * .46, end = GO + walk;
+    return { R, GO, walk, v, f, flash, end, iris: end + (quick ? .6 : 1.35), total: end + (quick ? 1.3 : 2.1), jumps: R.jump.map(([a, b]) => [GO + a / v, GO + b / v]) };
   }
 
   const glowPic = (() => { const m = {}; return c => { if (m[c]) return m[c]; const g = cv2(128, 128), x = g.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.35, `rgba(${c},.42)`); r.addColorStop(1, `rgba(${c},0)`); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return m[c] = g; }; })();
@@ -507,7 +508,7 @@ const Trek = (() => {
   // d.mode: 'go' เดินทาง  'see' เผยจุดหมาย  'in' อยู่ในฉาก
   function mount(el, d) {
     stop(); const c = cv2(1, 1), me = live = el.tk = { el, d, cv: c, img: {}, kit: [], w: 1, h: 1, q: min(devicePixelRatio || 1, 2), t0: 0, raf: 0 }; c.className = 'tkc'; c.setAttribute('aria-hidden', 'true'); el.append(c); const x = c.getContext('2d');
-    if (d.mode === 'go' || d.mode === 'see' || d.mode === 'map') me.R = route(d.r); if (d.mode === 'go') { me.plan = plan(d.r); me.R = me.plan.R; }
+    if (d.mode === 'go' || d.mode === 'see' || d.mode === 'map') me.R = route(d.r); if (d.mode === 'go') { me.plan = plan(d.r, d.quick); me.R = me.plan.R; }
     const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; c.width = Math.round(me.w * me.q); c.height = Math.round(me.h * me.q); if (me.on) me.at(me.last || 0); };
     const paint = { in: drawScene, race: drawRace, meet: drawMeet }[d.mode] || drawMap, flat = !['go', 'see', 'map'].includes(d.mode);
     me.at = t => { me.last = t; paint(me, x, t); };

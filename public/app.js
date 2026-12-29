@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.4.1';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.5.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,7 +94,7 @@
     const k = p && S.mode + S.code + p.R + p.o.road; if (!p || S.mode === 'demo' || k === stocked || !wantVoice()) return; stocked = k;
     const q = p.o.road ? 'quest' : 'questc', n = LEN(p), a = sceneAt(p.R, n), b = p.R + 1 < n ? sceneAt(p.R + 1, n) : -1;
     const l = p.R ? [] : ['d' + a, 'c-reveal', 'c-power', 'c-propose', 'c-vote', 'pass', 'deny', 'c-' + q, 'ok', 'bad', 'c-result', ...(p.o.road ? ['chest', 'c-gift'] : []), ...(p.o.deep ? ['c-shop'] : []), 'power', 'propose', 'vote', q];
-    if (b >= 0) l.push('d' + b, `l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.deep) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
+    if (b >= 0) l.push(`l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.deep) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
     l.filter(Voice.has).reduce((w, x) => w.then(() => Sound.raw(Voice.url(x)).catch(() => {})), Promise.resolve());
   }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
@@ -573,9 +573,9 @@ ${p.P.map((x, i) => {
   function cutscene(v) {
     const { p } = v, c = U.cut;
     let h = '', cls = '', late = 0;
-    if (c.k === 'quest') { const q = questAt(c.r, LEN(p)); cls = 'sc'; h = `${scene(q.k)}<div class="cap2"><i>ภารกิจที่ ${c.r + 1} จาก ${LEN(p)}</i><h2>${q.n}</h2><p>${Story.nb((c.r && p.res[c.r - 1] ? Story.from(c.r, LEN(p), p.res[c.r - 1].ok) + Story.omen(p.res[c.r - 1]) : '') + q.d)}</p><p class="foe"><b>${Duel.FOE[q.k][0]}</b> ${Story.nb(Duel.FOE[q.k][1])}</p>${p.o.road && Road.drops(sceneAt(c.r, LEN(p))) ? `<i class="dph">สมบัติที่ดรอปในแมพนี้</i>${Road.drops(sceneAt(c.r, LEN(p)))}` : ''}</div>`; }
+    if (c.k === 'quest') { const q = questAt(c.r, LEN(p)); cls = 'sc'; h = `${scene(q.k)}<div class="cap2"><i>ภารกิจที่ ${c.r + 1} จาก ${LEN(p)}</i><h2>${q.n}</h2><p>${Story.nb(c.r && p.res[c.r - 1] ? Story.from(c.r, LEN(p), p.res[c.r - 1].ok) + Story.omen(p.res[c.r - 1]) : q.d)}</p><p class="foe"><b>${Duel.FOE[q.k][0]}</b> ${Story.nb(Duel.FOE[q.k][1])}</p>${p.o.road && Road.drops(sceneAt(c.r, LEN(p))) ? `<i class="dph">สมบัติที่ดรอปในแมพนี้</i>${Road.drops(sceneAt(c.r, LEN(p)))}` : ''}</div>`; }
     if (c.k === 'see') { const q = questAt(c.r, LEN(p)); cls = 'map'; h = `${tkBox('see' + c.q, { mode: 'see', r: q.k, res: past(p).slice(0, c.r) })}<div class="cap3 b" style="--s:1.1s;--d:2.6s"><i>ภารกิจที่ ${c.r + 1} จาก ${LEN(p)}</i><h2>${q.n}</h2></div>`; }
-    if (c.k === 'go') { const q = questAt(c.r, LEN(p)), P = Trek.plan(q.k); cls = 'map'; h = `${tkBox('go' + c.q, { mode: 'go', r: q.k, team: crew(p), res: past(p).slice(0, c.r) })}<div class="cap3 t" style="--s:.35s;--d:3.2s"><i>ภารกิจที่ ${c.r + 1} จาก ${LEN(p)}</i><h2>ทีมออกเดินทาง</h2>${c.r < 2 ? '<em>ชุดสุ่มใหม่ทุกเกม ไม่เกี่ยวกับบทบาท</em>' : ''}</div><div class="cap3 b" style="--s:${(P.end - .1).toFixed(2)}s;--d:2.3s"><i>ถึงแล้ว</i><h2>${q.n}</h2></div>`; }
+    if (c.k === 'go') { const q = questAt(c.r, LEN(p)), quick = brief(c.r), P = Trek.plan(q.k, quick); cls = 'map'; h = `${tkBox('go' + c.q, { mode: 'go', r: q.k, quick, team: crew(p), res: past(p).slice(0, c.r) })}<div class="cap3 t" style="--s:.35s;--d:${quick ? 2.1 : 3.2}s"><i>ภารกิจที่ ${c.r + 1} จาก ${LEN(p)}</i><h2>ทีมออกเดินทาง</h2>${c.r < 1 ? '<em>ชุดสุ่มใหม่ทุกเกม ไม่เกี่ยวกับบทบาท</em>' : ''}</div><div class="cap3 b" style="--s:${(P.end - .1).toFixed(2)}s;--d:${quick ? 1.5 : 2.3}s"><i>ถึงแล้ว</i><h2>${q.n}</h2></div>`; }
     if (c.k === 'result') {
       const x = c.x, n = x.t.length, per = Sound.per(n), R0 = Road.lead(x), wipe = x.h ? 0 : x.p + (x.rd?.g || 0), ng = n - Math.max(0, x.f) - wipe, t = R0 + .6 + n * per, q = questAt(c.r, LEN(p)); cls = 'sc res'; late = R0;
       h = `${scene(q.k, `${x.ok ? 'ok' : 'bad'}:${(t + .4).toFixed(1)}`)}${S.mode === 'demo' || Live.calm() ? '' : tkBox('r' + c.q, { mode: 'in', run: 'act', team: x.t.map(i => ({ i, n: p.P[i].n })), fx: Road.fx(x, x.t), flips: x.h ? [] : x.t.map((_, i) => +(R0 + .85 + i * per).toFixed(2)), end: +(t + .4).toFixed(2), ok: x.ok, enter: 0, foe: { k: q.k, q: c.q, hid: x.h ? 1 : 0, ev: Duel.events(n, ng, wipe, x.h), at: x.t.map((_, i) => +(R0 + .92 + i * per).toFixed(2)) } })}${Road.show(p, x, Art.back, esc)}<div class="cap2 ${R0 ? 'wt' : ''}" style="--o:${(R0 + .05).toFixed(2)}s"><div class="deal ${n > 7 ? 'lots' : ''}" style="--n:${n > 7 ? Math.ceil(n / 2) : n}">${x.t.map((_, i) => `<div class="fc ${i >= ng && i < ng + wipe ? 'wiped' : ''}" style="--w:${(t + .1).toFixed(2)}s"><div style="${x.h ? 'animation:none;transform:none' : `animation-delay:${(R0 + .6 + i * per).toFixed(2)}s`}">${Art.back}${Art.card(i < ng)}</div></div>`).join('')}</div><h2 class="late" style="--d:${t + .5}s;color:${x.ok ? '#ffe2a6' : '#ff9c8a'}">${x.ok ? 'ภารกิจสำเร็จ' : 'ภารกิจล้มเหลว'}</h2><p class="late" style="--d:${t + .8}s">${Story.nb((x.p || x.h || !x.ok && !x.fl && !x.f ? questText(p, x, c.r) + ' ' : '') + q[x.ok ? 'ok' : 'bad'])}</p></div>`;
@@ -590,16 +590,18 @@ ${p.P.map((x, i) => {
     return `<button class="cut ${cls}" id="cut" data-a="skip" data-k="${c.k}${c.q}">${h}<small${late ? ` style="animation-delay:${(late + .8).toFixed(1)}s"` : ''}>แตะเพื่อไปต่อ</small></button>`;
   }
   let cutT;
+  // ภารกิจแรกเล่นฉากเต็ม ตั้งแต่ภารกิจที่ 2 เล่นฉบับสั้น (ไม่มีฉากชี้แมพ เล่าแค่บทเชื่อม เดินทางเร็วขึ้น จบผลเร็วขึ้น)
+  const brief = r => r > 0;
   // เสียงของฉากต่อสู้: อาชีพไหนโจมตีที่การ์ดใบไหน (ทุกคนเห็นบนจออยู่แล้ว)
   const fight = c => { if (S.mode === 'demo' || Live.calm()) return null; const x = c.x, n = x.t.length, w = x.h ? 0 : x.p + (x.rd?.g || 0), ev = Duel.events(n, n - Math.max(0, x.f) - w, w, x.h), who = Duel.cast(n, ev, c.q); return { ev, w: Duel.FOE[questAt(c.r, LEN(view().p)).k][6], who: x.t.map((i, j) => who[j] && [...who[j], Duel.MOVE[Trek.kitOf(i)]]) }; };
   const cutSound = c => c.k === 'go' || c.k === 'see' ? 0 : c.k === 'quest' ? sfx('quest', c.s) : c.k === 'result' ? sfx('cards', { ...c.x, r: c.s, lead: Road.lead(c.x), at: (c.x.rd?.c || []).map((_, i) => Road.at(i)), duel: fight(c) }) : c.k === 'race' ? sfx('race', { n: Math.min(6, c.g.run.length), r: c.r }) : c.k === 'nest' ? sfx('nest', c.x.evo ? 2 : c.x.egg ? 1 : 0) : c.k === 'chest' ? sfx('chest') : c.k === 'power' ? sfx(c.x.k === 'gift' ? 'chest' : 'power', c.x.k) : c.k === 'stab' ? sfx('blade') : sfx(c.win === 'good' ? 'win' : 'lose');
   // พูดคำอธิบายของช่วงนี้เมื่อไม่มีฉากเล่นอยู่
   const hintNow = () => { const k = U.hint; if (!k || U.cut || U.film || U.st >= 0 || U.line.length || U.how) return; U.hint = null; guide(k, .35, ['voted', 'pass', 'deny', 'last'].includes(k) ? 99 : 2); };
   // เสียงเล่าประจำฉาก
-  const introIds = (p, r) => { const a = r ? sceneAt(r - 1, LEN(p)) : -1, b = sceneAt(r, LEN(p)), x = p.res[r - 1]; return [...(r && x ? [`l${a}-${b}-${x.ok ? 1 : 0}`] : []), 'd' + b]; };
+  const introIds = (p, r) => { const a = r ? sceneAt(r - 1, LEN(p)) : -1, b = sceneAt(r, LEN(p)), x = p.res[r - 1]; return r && x ? [`l${a}-${b}-${x.ok ? 1 : 0}`] : ['d' + b]; };
   // ฉากต้องอยู่จนเสียงพูดจบ เปลี่ยนไฟล์เสียงให้ยาวขึ้นหรือสั้นลง เวลาฉากจะตามเอง
   const nestLine = x => x.evo ? 'evo' : x.egg ? 'egg' : 'none', hold = (ms, k, wait) => Math.max(ms, wantVoice() ? (wait + Voice.len(k) + .4) * 1000 : 0);
-  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(nestLine(c.x), .7); else if (c.k === 'chest') guide('chest', .5); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
+  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(nestLine(c.x), .7); else if (c.k === 'chest') guide('chest', .5, 1); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
   function playCut(c, ms) { if (U.cut || U.ov === 'pow') U.line.push([c, ms]); else { U.cut = c; cutSound(c); cutVoice(c); clearTimeout(cutT); cutT = setTimeout(endCut, ms); } }
   function endCut() { clearTimeout(cutT); U.cut = null; Sound.stop(); Sound.hush(); const n = U.line.shift(); if (n) playCut(...n); render(); hintNow(); }
 
@@ -607,7 +609,8 @@ ${p.P.map((x, i) => {
   function track(v) {
     const p = v.p, first = U.q === -1;
     // เซิร์ฟเวอร์ไม่ส่งข่าวการใช้พลังมาให้ ฉากพวกนี้จึงมีแต่เรื่องจากการ์ดกลางทาง
-    if (!first) for (const x of p.news.slice(U.news).filter((x, i, l) => x.k !== 'gift' || l.findIndex(y => y.k === 'gift') === i)) playCut(x.k === 'gift' ? { k: 'power', x, l: p.news.slice(U.news).filter(y => y.k === 'gift').map(y => y.a), q: p.news.indexOf(x) } :{ k: 'power', x, q: p.news.indexOf(x) }, 3400);
+    const seen1 = x => p.news.findIndex(y => y.k === x.k) < U.news; // เหตุการณ์แบบนี้เคยขึ้นแล้วในเกมนี้ ครั้งต่อไปสั้นลง
+    if (!first) for (const x of p.news.slice(U.news).filter((x, i, l) => x.k !== 'gift' || l.findIndex(y => y.k === 'gift') === i)) playCut(x.k === 'gift' ? { k: 'power', x, l: p.news.slice(U.news).filter(y => y.k === 'gift').map(y => y.a), q: p.news.indexOf(x) } :{ k: 'power', x, q: p.news.indexOf(x) }, seen1(x) ? 2400 : 3400);
     U.news = p.news.length;
     if (U.q === p.q) { if (p.D.length > U.dn && p.ph !== 'propose') sfx('tick'); if (v.d.length !== U.dl && v.me !== p.L) sfx('pick'); U.dn = p.D.length; U.dl = v.d.length; return; }
     U.dn = p.D.length; U.dl = v.d.length;
@@ -634,9 +637,9 @@ ${p.P.map((x, i) => {
     if (p.ph === 'quest') { if (Live.calm()) sfx('march'); else playCut({ k: 'go', r: p.R, q: p.q }, 20000); }
     if (p.ph === 'ladysee') sfx('mirror');
     if (p.ph === 'propose' && was?.ph === 'power' && p.gate?.run) { if (p.gate.run.length && !Live.calm()) playCut({ k: 'race', r: p.R, g: p.gate, q: p.q }, 7600); else toast(p.gate.run.length ? `${names(p, p.must)} ชนะสิทธิ์เข้า` : 'ไม่มีใครกล้าแย่งเข้าไป'); }
-    if (p.ph === 'gift') playCut({ k: 'chest', i: p.giver, q: p.q }, wantVoice() && (U.said?.chest || 0) < 2 ? 3400 + Voice.len('chest') * 500 : 3400);
-    if (['power', 'propose'].includes(p.ph) && (was.R !== p.R || ['story', 'reveal'].includes(was.ph))) { if (!Live.calm()) playCut({ k: 'see', r: p.R, q: p.q }, 12000); playCut({ k: 'quest', r: p.R, s: sceneAt(p.R, LEN(p)), q: p.q }, Math.max(6400, wantVoice() ? (Voice.len(introIds(p, p.R)) + 1.1) * 1000 : 0)); }
-    if (p.ph === 'result') { const x = p.res[p.res.length - 1]; playCut({ k: 'result', r: p.R, s: sceneAt(p.R, LEN(p)), x, q: p.q }, 6400 + (Road.lead(x) + x.t.length * Sound.per(x.t.length)) * 1000); if ('egg' in x) playCut({ k: 'nest', x, q: p.q }, hold(6200, nestLine(x), .7)); }
+    if (p.ph === 'gift') playCut({ k: 'chest', i: p.giver, q: p.q }, U.said?.chest ? 2300 : wantVoice() ? 3400 + Voice.len('chest') * 500 : 3400);
+    if (['power', 'propose'].includes(p.ph) && (was.R !== p.R || ['story', 'reveal'].includes(was.ph))) { if (!Live.calm() && !brief(p.R)) playCut({ k: 'see', r: p.R, q: p.q }, 12000); playCut({ k: 'quest', r: p.R, s: sceneAt(p.R, LEN(p)), q: p.q }, Math.max(brief(p.R) ? 4600 : 6400, wantVoice() ? (Voice.len(introIds(p, p.R)) + 1.1) * 1000 : 0)); }
+    if (p.ph === 'result') { const x = p.res[p.res.length - 1]; playCut({ k: 'result', r: p.R, s: sceneAt(p.R, LEN(p)), x, q: p.q }, (brief(p.R) ? 4700 : 6400) + (Road.lead(x) + x.t.length * Sound.per(x.t.length)) * 1000); if ('egg' in x) playCut({ k: 'nest', x, q: p.q }, hold(6200, nestLine(x), .7)); }
     if (['vote', 'voted'].includes(p.ph)) Trek.warm(p.T); if (p.gate?.run) Trek.warm(p.gate.run.slice(0, 6).map(x => x[0]));
     if (['vote', 'quest'].includes(p.ph)) Live.warmScene(questAt(p.R, LEN(p)).k); else if (p.ph === 'result' && p.R + 1 < LEN(p)) Live.warmScene(questAt(p.R + 1, LEN(p)).k); // เตรียมภาพไว้ก่อนฉากขึ้น
     if (p.ph === 'stab') playCut({ k: 'stab', q: p.q }, hold(4500, 'stab', .6));

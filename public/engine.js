@@ -60,9 +60,10 @@
   // หลุมพรางแรงมากในโต๊ะเล็ก (ล้มภารกิจได้ด้วยใบเดียว) จึงมีน้อยกว่า โต๊ะใหญ่ต้องล้ม 2 ใบขึ้นไป จึงมีมากกว่า
   // ชุดการ์ดตามระดับ (o.pack): 0 ง่าย รู้จักการ์ดอย่างละนิด  1 ปานกลาง เพิ่มใบแก้ทางและขัดขวาง  2 ครบทุกใบ
   const PACK = [['shield', 'bread', 'pit', 'fog', 'wind'], ['shield', 'key', 'bread', 'pit', 'fog', 'net', 'wind', 'mirror'], Object.keys(ROAD)], LOOT = [['grail', 'blade'], ['grail', 'lamp', 'blade'], ['grail', 'lamp', 'blade', 'crown']];
-  // ระดับง่ายไม่มีแต้มพลังให้ปรับ จึงคุมสมดุลที่กองการ์ด แยกตามจำนวนรอบ: [โต๊ะเล็กกว่ากี่คน, โล่, หลุมพราง]
-  const EASY = { 5: [[6, 7, 1], [9, 4, 1], [10, 2, 2], [16, 2, 1], [20, 1, 2], [99, 1, 3]], 10: [[6, 7, 1], [9, 4, 1], [10, 2, 2], [99, 3, 1]] };
-  const mix = (n, pack = 2, len = 5) => { const m = n < 10 ? { ...ROAD, pit: 1 } : n < 20 ? { ...ROAD } : { ...ROAD, shield: 3, pit: 3 }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
+  // ระดับง่ายไม่มีแต้มพลังให้ปรับ จึงคุมสมดุลที่กองการ์ด แยกตามจำนวนรอบ: [โต๊ะเล็กกว่ากี่คน, โล่, หลุมพราง, ตัวคูณ]
+  // ช่องที่ 4 = ตัวคูณของการ์ดใบอื่น (เสบียง หมอก ลม) ยิ่งมากหลุมพรางยิ่งจั่วเจอยาก โต๊ะ 5–15 คนล้มด้วยใบเดียว ทีมที่ไม่มีคนทรยศจึงไม่ควรล้มบ่อย
+  const EASY = { 5: [[6, 9, 1, 3], [9, 3, 1, 3], [10, 1, 1, 3], [11, 4, 1, 3], [13, 2, 1, 3], [15, 3, 1, 3], [16, 2, 1, 3], [20, 1, 2], [99, 1, 3]], 10: [[6, 8, 1, 3], [7, 3, 1, 3], [8, 8, 1, 3], [10, 1, 1, 3], [11, 5, 1, 3], [13, 3, 1, 3], [15, 4, 1, 3], [16, 3, 1, 3], [99, 3, 1]] };
+  const mix = (n, pack = 2, len = 5) => { const m = n < 10 ? { ...ROAD, pit: 1 } : n < 20 ? { ...ROAD } : { ...ROAD, shield: 3, pit: 3 }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); for (const k in m) m[k] *= e[3] || 1; m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
   const KIND = { shield: 'aid', key: 'aid', bread: 'aid', pit: 'trap', fog: 'trap', net: 'trap', rust: 'trap', seal: 'magic', mirror: 'magic', wind: 'magic', snare: 'magic', grail: 'gold', lamp: 'gold', blade: 'gold', crown: 'gold' };
   // สมบัติ: ภารกิจสำเร็จ ผู้นำรอบนั้นมอบให้คนอื่น วางบนเส้นทางได้เหมือนการ์ดทั่วไป แต่เปิดเสมอและผนึกไม่ได้
   // grail ลบการ์ดล้มเหลวได้ถึง 2 ใบ | lamp เผยชื่อคนวางการ์ดที่เปิด | blade การ์ดล้มเหลวทุกใบนับสองเท่า | crown คนวางเป็นผู้นำภารกิจหน้า
