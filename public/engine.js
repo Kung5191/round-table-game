@@ -41,29 +41,32 @@
   const POWER = { 5: POWER5, 10: POWER10 }, TARGET = { 5: TARGET5, 10: TARGET10 };
   // เล่นแบบมีการ์ด: การ์ดทำให้เดายากขึ้นและพลิกผลได้ จึงเลื่อนเป้าตามที่จำลองได้ในแต่ละขนาดโต๊ะ (+ = ฝ่ายดีต้องได้ตัวละครแรงขึ้น)
   const CARDS = {
-    5: { 5: 1.3, 6: -1.3, 7: -2.1, 8: -2.2, 9: -8.8, 10: -1.6, 11: -4.1, 12: -2.8, 13: -2.6, 14: -3.4, 15: -6.6, 16: -6.8, 17: -9.5, 18: -4.9, 19: -5.1, 20: -2.1, 21: -2.6, 22: -3.3, 23: -4.6, 24: -4.9, 25: -4.8, 26: -5.5, 27: -3.1, 28: -7.5, 29: -4.9, 30: -7.2 },
-    10: { 5: 7.5, 6: 2.6, 7: 6.7, 8: 5.6, 9: -3.3, 10: 2.1, 11: 2, 12: 1, 13: 3, 14: -0.5, 15: -4, 16: -3.5, 17: 1.2, 18: -3.4, 19: -3.3, 20: -3.2, 21: -3.9, 22: -2.1, 23: -0.7, 24: -1.9, 25: -3.6, 26: -2.7, 27: -2.7, 28: -0.6, 29: -0.1, 30: -2.2 } };
+    5: { 5: -0.1, 6: -1.3, 7: -2.1, 8: -1.1, 9: -8.8, 10: -1.6, 11: -7.2, 12: -7.1, 13: -6.1, 14: -6.2, 15: -8, 16: -6.8, 17: -9.5, 18: -4.9, 19: -5.1, 20: -2.1, 21: -2.6, 22: -3.3, 23: -4.6, 24: -4.9, 25: -3.3, 26: -4.3, 27: -1.9, 28: -5.9, 29: -3.1, 30: -4.7 },
+    10: { 5: 9.5, 6: 2.6, 7: 14.8, 8: 5.6, 9: -3.3, 10: 0.5, 11: -0.2, 12: -2, 13: -0.6, 14: -4.3, 15: -6.2, 16: -3.5, 17: 1.2, 18: -2.1, 19: -3.3, 20: -4.5, 21: -3.9, 22: -2.1, 23: -0.7, 24: -1.9, 25: -3.6, 26: -2.7, 27: -4, 28: -2.1, 29: -1.2, 30: -2.2 } };
   // ระดับปานกลาง (การ์ด 8 แบบ สมบัติ 3 แบบ) โล่มีสัดส่วนมากกว่า จึงต้องเลื่อนเป้ามากกว่าในเกมสั้น
   const CARDS1 = {
-    5: { 5: -1.8, 6: -3.7, 7: -2.1, 8: -3.8, 9: -8.3, 10: -9.6, 11: -12.1, 12: -12.8, 13: -11.5, 14: -8.6, 15: -12.4, 16: -13.8, 17: -11, 18: -10.3, 19: -11.3, 20: -7.5, 21: -10.7, 22: -11.8, 23: -10.6, 24: -9.7, 25: -11.7, 26: -13.4, 27: -10.8, 28: -13.5, 29: -13, 30: -14 },
-    10: { 5: 3.9, 6: 1.3, 7: 1.3, 8: 1.8, 9: -3.4, 10: 2.5, 11: 0.5, 12: -2.6, 13: -1.1, 14: -0.4, 15: -5.8, 16: -1, 17: -1.5, 18: -3.5, 19: -2.9, 20: -2.3, 21: -4.6, 22: -1.6, 23: 0.8, 24: -8.6, 25: -3.7, 26: -2.5, 27: -8.7, 28: -5.7, 29: -0.2, 30: -3.8 } };
+    5: { 5: 0.8, 6: -4.9, 7: -6, 8: -5.8, 9: -16, 10: -11.8, 11: -15.6, 12: -17.5, 13: -17.9, 14: -15.9, 15: -18.2, 16: -18.8, 17: -15.6, 18: -13.4, 19: -14.3, 20: -11, 21: -13.4, 22: -11.8, 23: -10.6, 24: -11.4, 25: -13.8, 26: -16.2, 27: -13.8, 28: -14.6, 29: -11.7, 30: -12.2 },
+    10: { 5: 0.2, 6: -0.9, 7: 3.3, 8: 0.6, 9: -6, 10: 0, 11: -4.6, 12: -8.9, 13: -7.1, 14: -5.5, 15: -8.9, 16: -1, 17: -1.5, 18: -3.5, 19: -5.5, 20: -4.8, 21: -6.2, 22: -4.2, 23: -1.4, 24: -8.6, 25: -4.8, 26: -3.8, 27: -8.7, 28: -5.7, 29: -4.4, 30: -9.6 } };
+  // เต็มระบบ 10 รอบ โต๊ะไม่ถึง 10 คน: ร้านค้าและสัตว์เทพช่วยฝ่ายร้ายมากกว่า ฝ่ายดีจึงต้องได้แต้มเพิ่มอีก 7 (ใน `create`)
   const SLACK = 2;
   // บอทคุยกันไม่ได้ จึงแทนการถกบนโต๊ะด้วย "เสียงลือ" ร่วมของวงหลังจบแต่ละภารกิจ ซึ่งชี้ถูกคนด้วยโอกาสนี้
   // ปรับให้โหมดคลาสสิกได้ผลใกล้สถิติเกมที่คนเล่นจริง (ดู README)
   const CFG = { talk: { 5: 0.63, 10: 0.6 }, stab: 10 };
-  // การ์ดกลางทาง: คนที่ไม่ได้ไปภารกิจแอบวางได้คนละ 1 ใบ แล้วสุ่มเปิดบางใบ ตัวเลข = น้ำหนักในกอง (โอกาสจั่ว) ปรับสมดุลตรงนี้
+  // การ์ดกลางทาง: คนที่ไม่ได้ไปภารกิจแอบวางได้คนละ 1 ใบ แล้วเปิดทุกใบพร้อมกัน ตัวเลข = น้ำหนักในกอง (โอกาสจั่ว) ปรับสมดุลตรงนี้
   // shield ลบการ์ดล้มเหลว 1 ใบ | bread คนในทีมจั่วเพิ่มคนละใบ | fog ปิดจำนวนการ์ดล้มเหลว
   // pit นับเป็นการ์ดล้มเหลวเพิ่ม 1 ใบ แม้ไม่มีใครทรยศ (โล่และจอกที่เหลือใช้กันได้ โต๊ะเห็นว่าเปิดหลุมพราง จึงยังเดาคนทรยศได้)
   // net สุ่มคนในทีม 1 คนพักภารกิจหน้า | seal การ์ดใบอื่นที่เปิดไม่มีผล | mirror โล่กลายเป็นหลุมพราง หลุมพรางกลายเป็นโล่ | wind สุ่มผู้นำคนใหม่
   // key กับดักทุกใบไม่มีผล | rust ขัดขวางการแก้: การ์ดเสริมทุกใบและจอกไม่มีผล และรอบนี้อดหีบสมบัติ (เปิดคู่กับ key สองใบนี้หักล้างกัน)
-  const ROAD = { shield: 4, key: 2, bread: 3, pit: 2, fog: 3, net: 3, rust: 2, seal: 2, mirror: 2, wind: 2 };
-  // หลุมพรางแรงมากในโต๊ะเล็ก (ล้มภารกิจได้ด้วยใบเดียว) จึงมีน้อยกว่า โต๊ะใหญ่ต้องล้ม 2 ใบขึ้นไป จึงมีมากกว่า
+  const ROAD = { shield: 8, key: 4, bread: 6, pit: 2, fog: 5, net: 6, rust: 4, seal: 2, mirror: 4, wind: 4 };
+  // ทุกใบที่วางเปิดหมด โต๊ะใหญ่จึงเจอใบที่มีผลทั้งโต๊ะ (ผนึกเวท หมอก กุญแจ สนิม) บ่อยเกินไป ต้องให้จั่วเจอยากขึ้นตามขนาดโต๊ะ การ์ดใบอื่นจะได้มีผลจริง
+  const BIG = [[10, {}], [16, { fog: 3 }], [20, { fog: 3, pit: 4 }], [99, { fog: 2, pit: 6, shield: 6, seal: 1, key: 3, rust: 3 }]];
+  // หลุมพรางแรงมากในโต๊ะไม่เกิน 15 คน (ล้มภารกิจได้ด้วยใบเดียว) จึงมีน้อยกว่า โต๊ะใหญ่ต้องล้ม 2 ใบขึ้นไป จึงมีมากกว่า
   // ชุดการ์ดตามระดับ (o.pack): 0 ง่าย รู้จักการ์ดอย่างละนิด  1 ปานกลาง เพิ่มใบแก้ทางและขัดขวาง  2 ครบทุกใบ
   const PACK = [['shield', 'bread', 'pit', 'fog', 'wind'], ['shield', 'key', 'bread', 'pit', 'fog', 'net', 'wind', 'mirror'], Object.keys(ROAD)], LOOT = [['grail', 'blade'], ['grail', 'lamp', 'blade'], ['grail', 'lamp', 'blade', 'crown']];
   // ระดับง่ายไม่มีแต้มพลังให้ปรับ จึงคุมสมดุลที่กองการ์ด แยกตามจำนวนรอบ: [โต๊ะเล็กกว่ากี่คน, โล่, หลุมพราง, ตัวคูณ]
   // ช่องที่ 4 = ตัวคูณของการ์ดใบอื่น (เสบียง หมอก ลม) ยิ่งมากหลุมพรางยิ่งจั่วเจอยาก โต๊ะ 5–15 คนล้มด้วยใบเดียว ทีมที่ไม่มีคนทรยศจึงไม่ควรล้มบ่อย
-  const EASY = { 5: [[6, 9, 1, 3], [9, 3, 1, 3], [10, 1, 1, 3], [11, 4, 1, 3], [13, 2, 1, 3], [15, 3, 1, 3], [16, 2, 1, 3], [20, 1, 2], [99, 1, 3]], 10: [[6, 8, 1, 3], [7, 3, 1, 3], [8, 8, 1, 3], [10, 1, 1, 3], [11, 5, 1, 3], [13, 3, 1, 3], [15, 4, 1, 3], [16, 3, 1, 3], [99, 3, 1]] };
-  const mix = (n, pack = 2, len = 5) => { const m = n < 10 ? { ...ROAD, pit: 1 } : n < 20 ? { ...ROAD } : { ...ROAD, shield: 3, pit: 3 }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); for (const k in m) m[k] *= e[3] || 1; m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
+  const EASY = { 5: [[6, 10, 1, 2], [7, 4, 1, 2], [8, 3, 1, 2], [9, 2, 1, 2], [10, 1, 1, 2], [11, 4, 1, 2], [13, 2, 1, 2], [14, 3, 1, 2], [15, 2, 1, 2], [16, 1, 1, 2], [20, 3, 6, 2], [24, 2, 3, 2], [99, 2, 4, 2]], 10: [[6, 12, 1, 2], [7, 1, 1, 2], [8, 4, 1, 2], [9, 3, 1, 2], [10, 1, 1, 2], [13, 4, 1, 2], [15, 5, 1, 2], [16, 3, 1, 2], [20, 8, 3, 2], [25, 5, 3, 2], [99, 4, 3, 2]] };
+  const mix = (n, pack = 2, len = 5) => { const m = { ...ROAD, ...BIG.find(x => n < x[0])[1] }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); for (const k in m) m[k] = Math.round(m[k] * e[3]); m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
   const KIND = { shield: 'aid', key: 'aid', bread: 'aid', pit: 'trap', fog: 'trap', net: 'trap', rust: 'trap', seal: 'magic', mirror: 'magic', wind: 'magic', snare: 'magic', grail: 'gold', lamp: 'gold', blade: 'gold', crown: 'gold' };
   // สมบัติ: ภารกิจสำเร็จ ผู้นำรอบนั้นมอบให้คนอื่น วางบนเส้นทางได้เหมือนการ์ดทั่วไป แต่เปิดเสมอและผนึกไม่ได้
   // grail ลบการ์ดล้มเหลวได้ถึง 2 ใบ | lamp เผยชื่อคนวางการ์ดที่เปิด | blade การ์ดล้มเหลวทุกใบนับสองเท่า | crown คนวางเป็นผู้นำภารกิจหน้า
@@ -86,7 +89,6 @@
   const loot = (G, rnd) => { const L = LOOT[packOf(G.o)], d = dropOf(mapOf(G.R, G.o.len || 5), packOf(G.o)); if (!d) return L[Math.floor(rnd() * L.length)]; let x = rnd() * 100; for (const [v, k] of d) if ((x -= v) < 0) return k; return L[0]; };
   const EGG = [.35, .1, .6]; // โอกาสเจอไข่: เริ่มที่, เพิ่มต่อการ์ดที่ยื่นเฉลี่ยคนละ 1 ใบ, สูงสุด
   const eggChance = (cards, n) => Math.min(EGG[2], EGG[0] + EGG[1] * cards / n); // cards = การ์ดที่ทั้งโต๊ะยื่นแย่งกัน
-  const roadOpen = n => (n < 10 ? 1 : n < 20 ? 2 : 3); // เปิดกี่ใบต่อภารกิจ
   // ============================================================
 
   const GOOD = ['merlin', 'percival', 'knight', 'guinevere', 'gawain', 'galahad', 'lancelot', 'nimue', 'bedivere', 'arthur', 'dagonet', 'ector', 'kay'];
@@ -138,7 +140,7 @@
     return a;
   }
   const sum = a => a.reduce((x, y) => x + y, 0);
-  const pots = {}, pot = (n, w, k, len) => (pots[[n, w, k, len]] ||= Object.entries({ ...mix(n, k, len), ...(w ? { snare: 2 } : {}) }).flatMap(([k, m]) => Array(m).fill(k)));
+  const pots = {}, pot = (n, w, k, len) => (pots[[n, w, k, len]] ||= Object.entries({ ...mix(n, k, len), ...(w ? { snare: 4 } : {}) }).flatMap(([k, m]) => Array(m).fill(k)));
   const deep = G => !!G.hand && G.o.deep !== false, wild = G => deep(G) && (G.o.len || 5) === 10; // deep = มีร้านประมูล  wild = มีสัตว์เทพ (บ่วงจับสัตว์จึงมีในกองด้วย)
   const gain = (G, i, c) => { G.hand[i].push(c); (G.got[i] = G.got[i] || []).push(c); }; // got = ใบที่เพิ่งได้ ไว้โชว์ตอนต้นภารกิจ
   const draw = (G, i, rnd) => { if (G.hand && G.hand[i].filter(c => !GOLD.includes(c) && !isBeast(c)).length < HAND[1]) { const p = pot(G.P.length, wild(G), packOf(G.o), G.o.len || 5); gain(G, i, p[Math.floor(rnd() * p.length)]); } };
@@ -158,7 +160,7 @@
   // โต๊ะที่ฝ่ายดีมากกว่าจำนวนตัวละคร ที่เหลือเป็นอัศวินโต๊ะกลม (ซ้ำกันได้เฉพาะตัวนี้)
   const fill = (a, k) => { while (a.length < k) a.push('knight'); return a; };
   function deal(n, o, rnd, free) {
-    const ne = evilCount(n, o), ng = n - ne, W = POWER[o.len], goal = TARGET[o.len][n] + (o.road ? (packOf(o) === 1 ? CARDS1 : CARDS)[o.len][n] || 0 : 0) + (o.hard && n < 22 ? 6 : 0);
+    const ne = evilCount(n, o), ng = n - ne, W = POWER[o.len], goal = TARGET[o.len][n] + (o.road ? (packOf(o) === 1 ? CARDS1 : CARDS)[o.len][n] || 0 : 0) + (o.road && packOf(o) === 2 && o.deep !== false && o.len === 10 && n < 10 ? 7 : 0) + (o.hard && n < 22 ? 6 : 0);
     let best = null, gap = Infinity;
     for (let t = 0; t < 300; t++) {
       const g = fill(['merlin', ...shuffle(GOOD.slice(1), rnd).slice(0, ng - 1 > 10 ? Math.min(ng - 1, 9 + Math.floor(rnd() * 4)) : ng - 1)], ng);
@@ -188,7 +190,7 @@
       lady: o.lady ? (L + n - 1) % n : -1, past: [], claims: [], look: -1, seen: {},
       used: {}, notes: {}, ban: [], curse: -1, x3: [], purge: false, hide: false, guard: -1, news: [], cards: null,
       ok: false, win: null, why: '', hit: -1, asked: null, pend: [],
-      hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: -1, gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [], w: [] },
+      hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: [], gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [], w: [] },
     };
     for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, rnd));
     G.know = roles.map((r, i) => start(G, i, rnd));
@@ -244,8 +246,8 @@
   function nextRound(G) {
     G.R++; G.V = 0; G.T = []; G.ban = []; G.road = {};
     if (G.hand) seats(G).forEach(i => draw(G, i, Math.random));
-    if (G.hurt >= 0 && G.P.length - 1 >= sizeOf(G)) { G.ban.push(G.hurt); G.news.push({ r: G.R, v: 0, k: 'hurt', a: G.hurt }); }
-    G.hurt = -1; G.bids = {}; G.deal = {}; G.shop = deep(G) && shopOpen(G.R, lenOf(G)) ? { c: stock(Math.random, wild(G)), sold: null } : null;
+    for (const i of [].concat(G.hurt)) if (i >= 0 && G.P.length - G.ban.length - 1 >= sizeOf(G)) { G.ban.push(i); G.news.push({ r: G.R, v: 0, k: 'hurt', a: i }); }
+    G.hurt = []; G.bids = {}; G.deal = {}; G.shop = deep(G) && shopOpen(G.R, lenOf(G)) ? { c: stock(Math.random, wild(G)), sold: null } : null;
     G.must = []; G.gate = wild(G) && G.R in LAND ? { m: gateSlots(G.P.length), run: null, p: 0 } : null;
     if (G.hand) G.hand.forEach((h, i) => h.forEach((c, j) => { if (c.startsWith('egg')) { h[j] = 'cub' + c[3]; (G.got[i] = G.got[i] || []).push(h[j]); } })); // ไข่ฟัก
     open(G);
@@ -333,11 +335,11 @@
     }
     G.pend = []; go(G, 'propose');
   }
-  // ทุกคนตอบครบ: สับการ์ดกลางทาง สุ่มเปิด แล้วค่อยนับการ์ดภารกิจ
+  // ทุกคนตอบครบ: สับการ์ดกลางทาง เปิดทุกใบ แล้วค่อยนับการ์ดภารกิจ
   function settle(G) {
     if (waiting(G).length) return;
-    const n = G.P.length, all = shuffle(Object.entries(G.road || {}), Math.random), laid = all.map(x => x[1]);
-    const sure = x => GOLD.includes(x[1]) || isBeast(x[1]), show = [...all.filter(x => !sure(x)).slice(0, roadOpen(n)), ...all.filter(sure)], c = show.map(x => x[1]), roar = c.some(k => k.startsWith('cub')), will = [...new Set(show.filter(x => x[1].startsWith('god')).map(x => G.fate[x[0]]))], god = will.length === 1, dead = c.includes('seal'), flip = !dead && c.filter(k => k === 'mirror').length % 2 === 1;
+    const all = shuffle(Object.entries(G.road || {}), Math.random), laid = all.map(x => x[1]);
+    const sure = x => GOLD.includes(x[1]) || isBeast(x[1]), show = [...all.filter(x => !sure(x)), ...all.filter(sure)], c = show.map(x => x[1]), roar = c.some(k => k.startsWith('cub')), will = [...new Set(show.filter(x => x[1].startsWith('god')).map(x => G.fate[x[0]]))], god = will.length === 1, dead = c.includes('seal'), flip = !dead && c.filter(k => k === 'mirror').length % 2 === 1;
     // ใบไหนไม่มีผล: ผนึกเวทปิดทุกใบที่ไม่ใช่สมบัติ แล้วกุญแจปิดกับดัก สนิมปิดการแก้ (กุญแจกับสนิมมาคู่กันหักล้างกันเอง)
     const key = !dead && c.includes('key'), rust = !dead && c.includes('rust'), both = key && rust;
     const off = c.map(k => (isBeast(k) ? 0 : roar ? 1 : GOLD.includes(k) ? (k === 'grail' && rust && !both ? 1 : 0) : dead ? (k === 'seal' ? 0 : 1) : both ? (k === 'key' || k === 'rust' ? 1 : 0) : key && KIND[k] === 'trap' || rust && KIND[k] === 'aid' ? 1 : 0));
@@ -349,8 +351,8 @@
     const guard = num('shield') + 2 * num('grail'), saved = Math.min(guard, bad.length), stop = Math.min(guard - saved, num('pit')); bad.length -= saved; // โล่กันการ์ดล้มเหลวก่อน ที่เหลือกันหลุมพราง
     const base = sum(bad.map(i => (G.roles[i] === 'oberon' && !G.o.classic ? 2 : 1))), twice = bad.length && num('blade') ? 1 : 0, s = base * (1 + twice) + num('pit') - stop, deep = s - base;
     const met = s < needOf(G), ok = god ? will[0] === 1 : met; // ร่างเทพสั่งผลได้เหนือการ์ดทุกใบ ถ้ามีสองตัวสั่งสวนกันถือว่าหักล้างกัน
-    if (num('bread')) G.T.forEach(i => draw(G, i, Math.random));
-    if (num('net')) G.hurt = G.T[Math.floor(Math.random() * G.T.length)];
+    for (let k = num('bread'); k--;) G.T.forEach(i => draw(G, i, Math.random)); // ทุกใบมีผล วางเสบียง 2 ใบ ทีมจั่ว 2 รอบ
+    G.hurt = shuffle(G.T, Math.random).slice(0, num('net')); // ตาข่ายใบละ 1 คน ไม่ซ้ำกัน
     if (num('wind')) G.gust = true;
     if (num('crown')) G.heir = Number(show.find(x => x[1] === 'crown')[0]);
     // บ่วงจับสัตว์: ถ้ามีคนในทีมซ่อนไข่ ลูกสัตว์ หรือร่างเทพ สัตว์ 1 ตัวย้ายไปอยู่กับคนวาง (โต๊ะเห็นแค่ว่ามีบ่วง)
@@ -363,7 +365,7 @@
       if (egg) { const pot = G.T.flatMap(i => Array(G.must.includes(i) ? 3 : 1).fill(i)), i = pot[Math.floor(Math.random() * pot.length)]; gain(G, i, 'egg' + (Math.random() < 1 / 3 ? 1 : LAND[G.R])); tale.eg = i; } else G.T.forEach(i => draw(G, i, Math.random));
     }
     G.cards = Object.fromEntries(G.T.map(i => [i, G.act[i]]));
-    G.res.push({ f: bad.length, s, ok, t: G.T, ...(ok !== met ? { fl: 1 } : {}), ...(egg === undefined ? {} : { egg, evo }), p: wiped ? 1 : 0, h: num('fog') ? 1 : 0, ...(G.hide ? { hd: needOf(G) } : {}), ...(G.hand ? { rd: { n: laid.length, c, off, x: dead ? 1 : 0, m: flip ? 1 : 0, g: saved, d: deep, ...(stop ? { pg: stop } : {}), ...(num('rust') ? { nb: 1 } : {}), hurt: G.hurt, heir: G.heir, ...(will.length ? { will: god ? will[0] : -1 } : {}), ...(num('lamp') ? { by: show.map(x => Number(x[0])) } : {}) } } : {}) });
+    G.res.push({ f: bad.length, s, ok, t: G.T, ...(ok !== met ? { fl: 1 } : {}), ...(egg === undefined ? {} : { egg, evo }), p: wiped ? 1 : 0, h: num('fog') ? 1 : 0, ...(G.hide ? { hd: needOf(G) } : {}), ...(G.hand ? { rd: { n: laid.length, c, off, x: dead ? 1 : 0, m: flip ? 1 : 0, g: saved, d: deep, ...(stop ? { pg: stop } : {}), ...(num('rust') ? { nb: 1 } : {}), hurt: G.hurt.length ? G.hurt[0] : -1, ...(G.hurt.length > 1 ? { hurts: G.hurt } : {}), heir: G.heir, ...(will.length ? { will: god ? will[0] : -1 } : {}), ...(num('lamp') ? { by: show.map(x => Number(x[0])) } : {}) } } : {}) });
     G.saga?.m.push(tale); G.purge = G.hide = false;
     go(G, 'result');
   }
@@ -781,5 +783,5 @@
     return { i, k, v };
   }
 
-  return { CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, roadOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
+  return { CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
 });

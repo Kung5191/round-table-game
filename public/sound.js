@@ -141,7 +141,7 @@ const Sound = (() => {
     cards(k0, x) {
       if (x.duel) k0 = k0.loud(.8); const k = x.lead ? k0.at(x.lead) : k0;
       // เปิดการ์ดกลางทางก่อน แล้วค่อยนับการ์ดภารกิจ
-      (x.at || []).forEach((t, i) => { const c = x.rd.c[i]; ROAD[x.rd.off?.[i] ? 'off' : c.replace(/\d$/, '')](k0.at(t), x.rd.will); });
+      (x.road?.at || []).forEach((t, i) => { const q = x.road.g[i]; ROAD[q.off ? 'off' : q.k.replace(/\d$/, '')](k0.at(t), x.rd.will); });
       const n = x.t.length, step = per(n), end = .6 + n * step + .5;
       for (let t = 0, i = 0; t < end - .15; t += .085, i++) k.drum(t, .05 + .13 * (t / end) ** 1.6, 70);
       if (x.h) k.hiss('bandpass', 380, .3, end - .5, .22, { to: 1100, q: 1.4, a: .6, wet: .6 });

@@ -402,7 +402,7 @@ const Trek = (() => {
       L.push({ X: XX, Y, P, i, m, dir: B0?.act[i]?.dir || dir, row, sc: z * (two && !row ? .94 : 1), n: B0?.act[i]?.n || 0 }); });
     L.sort((a, b) => a.Y - b.Y); stage(me, L, t, me.q);
     for (const q of L) { if (q.P.cape.flow > .6 && r < 0) dust(x, { X: q.X, Y: q.Y, dir: q.dir, sc: z, i: q.i }, t, 2.5); q.show(x); }
-    if (act && d.fx && me.img.road) for (const f of d.fx) effect(me, x, t - f.t, f, L, { w, h, gy, z, sp, n, per, duel: B0 });
+    if (act && d.fx && me.img.road) for (const f of d.fx) effect(me, x, (t - f.t) * (f.v || 1), f, L, { w, h, gy, z, sp, n, per, duel: B0 });
     if (B0) F.S = min(B0.H * .72, TALL * z * 1.5);
     if (B0) { const g = { cx: w / 2, gy, H: TALL * z, wide: min(w * .98, sp * per + 60 * z), foe: { x: B0.x, y: B0.y - B0.H * .55 } }; for (const [T, hold] of B0.hits) Duel.rage(x, F, g, t - T, hold, t); for (const q of L) { const a = B0.act[q.i]; if (!a) { q.S?.trail.splice(0); continue; } const D = a.dir, yy = q.Y - (q.P.lift || 0) * z, A = q.A, h = A && (a.near || a.poke || a.m === 'note' ? A.tip : A.far); trail(x, q, a.near && !a.poke && a.v > -.1 && a.v < .14, Duel.COL[a.m]); // พลังออกจากปลายอาวุธหรือฝ่ามือจริง
         Duel.strike(x, F, a.m, { x: h ? q.X + D * h[0] * q.sc : q.X + D * 78 * z, y: h ? q.Y + h[1] * q.sc : yy - TALL * z * (a.m === 'bow' || a.m === 'note' ? .42 : .98), gx: q.X, gy: q.Y, dir: D, a: A ? Math.atan2(A.tip[1] - A.hand[1], D * (A.tip[0] - A.hand[0])) : D > 0 ? 0 : PI, twice: a.twice }, a.B, z, a.v, q.i, t); }
@@ -517,7 +517,7 @@ const Trek = (() => {
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
     me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => wear(m.i).then(k => { me.kit[i] = k; }))]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
       if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); let slow = 0, cnt = 0, prev = 0;
-      const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at((now - me.t0) / 1000); const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
+      const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
     return me;
   }
