@@ -211,19 +211,19 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .st3d-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#dcaa6c,#ffe6a6,#ffd28a);transition:width .25s linear}
 .st3d-um{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 16px);right:14px;z-index:9;border:1px solid #ffd28a88;border-radius:999px;padding:6px 12px;background:#041418d9;color:#ffd28a;font:700 12px/1.2 var(--ui);backdrop-filter:blur(4px);cursor:pointer}
 .st3d-um[hidden]{display:none}
-.st3d-sub{position:absolute;inset:auto 18px calc(76px + env(safe-area-inset-bottom));z-index:7;pointer-events:none;display:flex;justify-content:center;text-align:center}
+.st3d-sub{position:absolute;inset:auto 18px calc(76px + env(safe-area-inset-bottom));z-index:12;pointer-events:none;display:flex;justify-content:center;text-align:center;transform:translateZ(0)}
 .scr .st3d-sub{inset:auto 12px 18px}
 .st3d-sub p{margin:0;max-width:min(92vw,720px);font:600 clamp(16px,2.6vw,23px)/1.55 var(--read);color:#fff9ec;text-wrap:balance;text-shadow:0 2px 4px #000,0 0 14px #000,0 0 28px #000d;transition:opacity .25s ease}
 .st3d-sub p.off{opacity:0}
 .scr .st3d-sub p{font-size:13px}
-.st3d-title{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;align-content:center;justify-items:center;padding:0 20px;text-align:center;opacity:0;transition:opacity .55s ease}
+.st3d-title{position:absolute;inset:0;z-index:14;pointer-events:none;display:grid;align-content:center;justify-items:center;padding:0 20px;text-align:center;opacity:0;transform:translateZ(0);transition:opacity .55s ease}
 .st3d-title.on{opacity:1}
-.st3d-title b{display:block;font:700 clamp(40px,11.5vw,96px)/1.08 var(--head);letter-spacing:.04em;background:linear-gradient(180deg,#fff9e6 12%,#ffd88a 58%,#c98c38 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 6px #02080d) drop-shadow(0 0 28px #ffd28a66);opacity:0;transform:scale(1.14);transition:transform 1.1s cubic-bezier(.16,1,.3,1),opacity .85s ease}
+.st3d-title b{display:block;font:700 clamp(40px,11.5vw,96px)/1.08 var(--head);letter-spacing:.04em;color:#ffe5a3;text-shadow:0 3px 6px #02080d,0 0 24px #ffbf5299,0 0 54px #ff9a2e66;opacity:0;transform:scale(1.14);transition:transform 1.1s cubic-bezier(.16,1,.3,1),opacity .85s ease}
 .st3d-title.on b{opacity:1;transform:none}
 .st3d-title.on b+b{transition-delay:.18s}
 .st3d-title i{display:block;width:min(58vw,260px);height:2px;margin:14px 0 12px;border-radius:99px;background:linear-gradient(90deg,transparent,#ffd28a,#fff6dc,#ffd28a,transparent);transform:scaleX(0);opacity:0;transition:transform .9s .42s cubic-bezier(.16,1,.3,1),opacity .6s .42s ease}
 .st3d-title.on i{transform:scaleX(1);opacity:1}
-.st3d-title em{font:500 clamp(17px,4vw,26px)/1.5 var(--ui);font-style:normal;color:#ffe6b3;letter-spacing:.04em;text-shadow:0 2px 6px #02080d,0 0 22px #02080d;opacity:0;transform:translateY(12px);transition:transform .85s .58s cubic-bezier(.16,1,.3,1),opacity .75s .58s ease}
+.st3d-title em{font:500 clamp(17px,4vw,26px)/1.5 var(--ui);font-style:normal;color:#fff0cc;letter-spacing:.04em;text-shadow:0 2px 6px #02080d,0 0 22px #02080d;opacity:0;transform:translateY(12px);transition:transform .85s .58s cubic-bezier(.16,1,.3,1),opacity .75s .58s ease}
 .st3d-title.on em{opacity:1;transform:none}
 .st3d-title.out{opacity:0;transition:opacity .65s ease}
 .scr .st3d-title b{font-size:38px}.scr .st3d-title em{font-size:15px}
