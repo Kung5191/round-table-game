@@ -1,0 +1,81 @@
+/* ความขลัง: หน้าไตเติล กรอบปีกทอง แสงเทียน วงอักขระ ควันดำ ตัวอักษรไฟ ประกายปุ่ม
+   ทุกอย่างในไฟล์นี้เหมือนกันทุกเครื่อง ห้ามผูกกับบทบาทหรือฝ่าย (เล่นเป็นวง คนข้าง ๆ เห็นจอ) */
+
+/* ---------- กรอบปีกทอง (ภาพ 9 ส่วน สร้างด้วย tools/frame.py) ---------- */
+.fr{--fw:clamp(74px,14vmin,150px);position:absolute;inset:8px;z-index:3;pointer-events:none;border:var(--fw) solid transparent;border-image:url(ui/fr.webp) 352/1/0 stretch;filter:drop-shadow(0 2px 5px #000b)}
+.fr::before,.fr::after{content:'';position:absolute;left:50%;aspect-ratio:1;background:center/contain no-repeat;transform:translate(-50%,-50%)}
+.fr::before{width:calc(var(--fw)*.27);top:calc(var(--fw)*-.848);background-image:url(ui/fr-star.webp);animation:frstar 5s ease-in-out infinite}.fr::after{width:calc(var(--fw)*.16);bottom:calc(var(--fw)*-.852);transform:translate(-50%,50%);background-image:url(ui/fr-gem.webp)}
+@keyframes frstar{50%{filter:brightness(1.5) drop-shadow(0 0 7px #ffc65a)}}
+
+/* ---------- หน้าแรก: หน้าไตเติล ---------- */
+main>.hero{--fw:clamp(74px,14vmin,150px);--lw:clamp(104px,calc((100svh - 36vw - 262px)*.576),min(60vw,300px));display:grid;grid-template-columns:minmax(0,1fr);align-content:end;justify-items:center;text-align:center;min-height:max(100svh,520px);padding:0 max(30px,env(safe-area-inset-left)) 40px;gap:11px;overflow:hidden;background:var(--night)}
+main>.hero.bk2{--lw:clamp(96px,calc((100svh - 36vw - 326px)*.576),min(60vw,300px))}
+main>.hero>.gl{position:absolute;inset:0 0 auto;height:min(118vw,68svh);z-index:-1;border-radius:0;background:var(--night)}
+main>.hero>.gl::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(62% 34% at 50% 80%,#0f0806a6,#0f080600),linear-gradient(#0f080600 44%,#0f0806a8 78%,var(--night) 98%)}
+main>.hero .qart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+main>.hero .ttl{display:grid;justify-items:center;gap:6px}main>.hero h1{position:relative;padding:0;line-height:0;margin-bottom:-26px}
+main>.hero .logo{width:var(--lw);margin:0;filter:drop-shadow(0 3px 5px #000c) drop-shadow(0 0 26px #0f0806)}
+/* แสงวิ่งผ่านตราชื่อเกม */
+main>.hero h1::after,.st3d-end h2::after{content:'';position:absolute;inset:0;background:linear-gradient(108deg,#fff0 43%,#fffbe9b0 50%,#fff0 57%) 130% 0/300% 100% no-repeat;-webkit-mask:url(logo.webp) center/100% 100%;mask:url(logo.webp) center/100% 100%;animation:glint 8s 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes glint{0%{background-position:130% 0}22%,100%{background-position:-30% 0}}
+main>.hero p{display:none}.lead{text-align:center;max-width:26em;margin:0 auto 20px;color:#f1dfba;text-wrap:balance}
+main>.hero .go{position:relative;z-index:1;width:min(100%,420px);gap:11px}main>.hero>.lang{z-index:4;top:calc(var(--fw)*.27 + 14px);right:auto;left:50%;translate:-50% 0}
+main>.hero .hm{margin-top:3px}
+@media(min-aspect-ratio:21/20){
+main>.hero{--lw:clamp(120px,calc((97svh - 11.9vw - 222px)*.576),340px);padding-bottom:max(30px,calc(var(--fw)*.26 + 10px));gap:10px}
+main>.hero.bk2{--lw:clamp(110px,calc((97svh - 11.9vw - 282px)*.576),340px)}
+main>.hero>.gl{height:100%}main>.hero>.gl::after{background:radial-gradient(38% 46% at 50% 74%,#0f0806c4,#0f080600),linear-gradient(#0f080600 48%,#0f0806a3 76%,var(--night) 99%),linear-gradient(90deg,#0f0806a0,#0f080600 16%,#0f080600 84%,#0f0806a0)}
+main>.hero p{display:block;order:3;margin:0;font-size:16px;max-width:none}.lead{display:none}
+main>.hero>.lang{left:auto;right:calc(var(--fw)*.42 + 12px);top:calc(var(--fw)*.4 + 10px);translate:none}
+main>.hero .go{width:min(100%,740px);grid-template-columns:1fr 1.12fr;gap:10px 14px}main>.hero .go #b-new,main>.hero .hcode{grid-column:auto}main>.hero .go .hm{justify-self:center;width:min(100%,600px)}
+main>.hero .go .btn{min-height:54px}}
+/* มือถือแนวนอน: ตราอยู่ซ้าย ปุ่มอยู่ขวา */
+@media(min-aspect-ratio:21/20) and (max-height:520px){main>.hero{--fw:64px;--lw:min(24vw,30svh);min-height:100svh;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:end;padding-inline:44px;padding-bottom:22px}main>.hero h1{margin:0}main>.hero p{display:none}main>.hero .go{grid-template-columns:1fr}main>.hero .hm button{min-height:58px}main>.hero .hm .it{width:36px}main>.hero>.lang{display:grid;right:calc(var(--fw)*.4 + 8px);top:calc(var(--fw)*.62 + 10px)}main>.hero>.lang button{min-height:34px;font-size:13.5px}main>.hero>.lang button+button{border-left:0;border-top:1px solid var(--line)}main>.hero .go .btn,main>.hero .hcode input[type=text]{min-height:46px}}
+
+/* ---------- แสงเทียนไหว ฝุ่นทอง ควันดำ (วาดโดย awe.js) ---------- */
+#aura,#glow,#veil{position:fixed;inset:0;pointer-events:none}#aura{z-index:59;width:100%;height:100%}
+#glow{z-index:58;background:radial-gradient(70vmax 46vmax at -6% 108%,#ff8a2e30,#ff8a2e00 70%),radial-gradient(70vmax 46vmax at 106% 108%,#ff7a2430,#ff7a2400 70%),radial-gradient(60vmax 26vmax at 50% -8%,#ffc06a16,#ffc06a00 70%);animation:candle 6.1s linear infinite}
+@keyframes candle{0%,100%{opacity:.62}7%{opacity:.9}11%{opacity:.7}19%{opacity:1}27%{opacity:.74}33%{opacity:.86}41%{opacity:.58}52%{opacity:.95}58%{opacity:.78}66%{opacity:1}73%{opacity:.6}84%{opacity:.88}91%{opacity:.72}}
+#veil{z-index:57;overflow:hidden;opacity:0;visibility:hidden;background:#0a0504}#veil i{position:absolute;inset:-12%;background:url(ui/smoke.webp) center/cover}
+#app>div{animation:arise .75s both}@keyframes arise{from{opacity:0}}
+
+/* ---------- วงอักขระโบราณ หมุนช้า ๆ หลังโต๊ะกลมและหลังการ์ด ---------- */
+@keyframes runes{to{rotate:1turn}}
+.tbl::before,.hide .cardback::before{content:'';position:absolute;pointer-events:none;background:url(ui/runes.svg) center/contain no-repeat;animation:runes 150s linear infinite}
+.tbl::before{z-index:-1;inset:-7%;opacity:.42}.tbl.tall::before{inset:4% -9%}.tbl.flat::before{display:none}
+.hide{position:relative}.hide .cardback{position:relative;z-index:0}.hide .cardback::before{z-index:-1;left:50%;top:50%;width:min(232%,92vw,86svh);min-width:min(200%,92vw);aspect-ratio:1;translate:-50% -50%;opacity:.55;animation-duration:110s;filter:drop-shadow(0 0 7px #ff9a3c88)}
+.full{overflow-x:hidden}.full>.fr{position:fixed}
+@media(max-width:699px){.full>.fr,.cut>.fr{--fw:62px;inset:6px}}
+
+/* ---------- ชื่อภารกิจและผลภารกิจ: ตัวอักษรค่อย ๆ เรืองขึ้นเหมือนสลักด้วยไฟ ---------- */
+.cut .cap2 h2,.cut .cap3 h2{-webkit-text-fill-color:transparent;background:linear-gradient(100deg,currentColor 0 40%,#fff6d8 45%,#ffc04a 49%,#ff5a14 53%,#ff3a0000 60%) 0 0/265% 100% no-repeat;-webkit-background-clip:text;background-clip:text;text-shadow:none!important;filter:drop-shadow(0 2px 2px #0f0806) drop-shadow(0 0 9px #0f0806) drop-shadow(0 0 13px #ff8a3c55)}
+.cut .cap2 h2{animation:burn 1.55s .3s cubic-bezier(.35,.1,.4,1) both}.cut .cap3 h2{animation:burn 1.3s calc(var(--s) + .12s) cubic-bezier(.35,.1,.4,1) both}.cut .cap2 h2.late{animation:burn 1.35s var(--d) cubic-bezier(.35,.1,.4,1) both}
+@keyframes burn{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ---------- ประกายทองวิ่งผ่านปุ่มสำคัญนาน ๆ ครั้ง ---------- */
+.btn:not(.alt):not(:disabled)::after{content:'';position:absolute;inset:4px;border-radius:2px;pointer-events:none;background:linear-gradient(108deg,#fff0 45%,#fffbe4a8 50%,#fff0 55%) 130% 0/320% 100% no-repeat;animation:glint 11s 3.5s ease-in-out infinite}
+
+/* ---------- ตอนจบของหนังเปิดเรื่อง: ตราเกมเล่มใหม่ทับของเดิมในวิดีโอ ---------- */
+.st3d-end{position:absolute;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:min(3svh,22px);overflow:hidden;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;pointer-events:none;background:radial-gradient(70vmin 62vmin at 50% 44%,#6a2414,#2a0f0a 52%,#0b0504)}.st3d-end.on{opacity:1;visibility:visible;transition:opacity .25s}
+.st3d-end::before{content:'';position:absolute;left:50%;top:44%;width:min(118vmin,130vw);aspect-ratio:1;translate:-50% -50%;background:url(ui/runes.svg) center/contain;opacity:.42}
+.st3d-end h2{position:relative;padding:0;line-height:0}.st3d-end .logo{width:min(52vw,36svh,420px)}.st3d-end em{position:relative;padding:0 20px;font:600 clamp(18px,3.4vmin,34px)/1.5 var(--head);color:#f0cf86;text-shadow:0 1px 3px #000;text-align:center}
+.st3d-end.on::before{animation:runes 60s linear infinite}.st3d-end.on h2{animation:ttlin .95s .22s cubic-bezier(.16,.9,.3,1) both}.st3d-end.on em{animation:emin .8s 1s both}.st3d-end:not(.on) h2::after{animation:none}
+
+/* ---------- สัตว์เทพขยับได้บนหน้าเว็บ (Road.spr) แผ่นละ 3×2 ท่า ---------- */
+.kb{position:absolute;background-size:300% 200%;background-repeat:no-repeat;transform-origin:50% 92%;pointer-events:none}.em.kbx{position:relative;background:none!important}
+@keyframes kb-idle{0%{background-position:0 0}50%{background-position:50% 0}}
+.kb-live{animation:kb-idle 1.5s step-end infinite}.kb-live{will-change:background-position}
+.kb-gate{animation:kb-gate 3.8s step-end infinite,egg 1.9s ease-in-out infinite}@keyframes kb-gate{0%,100%{background-position:0 0}34%{background-position:50% 0}67%{background-position:100% 0}84%{background-position:50% 0}}
+.kb-has{background-position:50% 0;animation:kb-gate 2.1s step-end,egg .7s ease-in-out 3,pul 1.6s 2.1s ease-in-out infinite}
+.kb-none{background-position:100% 100%;animation:kb-none 1.1s step-end both,dim 1.4s 1.1s both}@keyframes kb-none{0%{background-position:0 0}100%{background-position:100% 100%}}@keyframes dim{to{opacity:.55;filter:grayscale(.7) brightness(.62)}}.nestling.none::before{animation:hol 1.4s .9s both}
+.kb-evo{background-position:50% 100%;animation:kb-crack 1.7s step-end both,egg .5s 3,pul 1.6s 2s ease-in-out infinite}
+@keyframes kb-crack{0%{background-position:0 0}10%{background-position:50% 0}38%{background-position:100% 0}66%{background-position:0 100%}88%,100%{background-position:50% 100%}}
+.kb-crack{animation:kb-crack 1.6s step-end both,egg .5s 3,kb-off .2s 1.62s forwards}@keyframes kb-off{to{opacity:0;transform:scale(1.25)}}
+.kb-curl{animation:kb-curl 1.6s step-end both,egg .5s .5s 2,kb-lit 1.5s ease-in both,kb-off .2s 1.62s forwards}@keyframes kb-curl{0%{background-position:0 0}30%,100%{background-position:100% 100%}}@keyframes kb-lit{to{filter:brightness(1.9) drop-shadow(0 0 16px #ffd97a)}}
+.kb-born{animation:born .7s 1.6s both cubic-bezier(.2,1.5,.4,1),kb-hop 1.5s 1.6s step-end both,hop .5s 1.75s 2 ease-in-out,kb-idle 1.5s 3.1s step-end infinite}@keyframes kb-hop{0%,100%{background-position:50% 100%}}@keyframes hop{50%{translate:0 -9%}}
+.kb-rise{animation:born .7s 1.6s both cubic-bezier(.2,1.5,.4,1),kb-rise 1.9s 1.6s step-end both,kb-idle 1.7s 3.5s step-end infinite}.kb-rise.n-dragon{scale:1;animation:born .7s 1.6s both cubic-bezier(.2,1.5,.4,1),kb-rise 1.9s 1.6s step-end both,kb-idle 1.7s 3.5s step-end infinite,kb-fit 1.1s 3.1s ease-in-out both}@keyframes kb-fit{from{scale:.66}}@keyframes kb-rise{0%{background-position:0 100%}30%,100%{background-position:50% 100%}}
+.hatch.won .kb{animation:pop .6s .1s both,kb-idle 1.5s step-end infinite}
+@media(prefers-reduced-motion:reduce){.kb-crack,.kb-curl{display:none}}
+
+/* แถวปุ่มพูด/พลัง/การ์ด/แมพ: จอคอมเคยตัดปุ่มที่ 4 ทิ้ง ให้จัดเป็นช่องเท่ากันและขึ้นแถวใหม่เอง */
+@media(min-width:481px){.talk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,46%),1fr));overflow:visible}.talk button{justify-content:center}}

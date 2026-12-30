@@ -77,6 +77,8 @@ const Live = (() => {
     dragon: { foc: [.46, .62], cam: [.4, .6], shot: [.44, .665], cy: .56, burn: 1, fog: ['5aa0b0', .2], halo: ['ff8a3a', 1], fw: 1.5, fl: 1, p: [['ember', 'rise', 'ff9a3a ffd070 ff6a24', 42, .007, 1], ['smoke', 'rise', '2a1c18', 4, .2, 1]] },
     gate: { foc: [.5, .62], cam: [.5, .5], cy: 0.48, in: 1, burn: 1, fog: ['6a7684', .6], halo: ['ff9a40', 1], fw: .4, fl: 1, p: [['ember', 'wind', 'ff9a4a ffc070 ff6a30', 34, .006, 1], ['smoke', 'wind', '12161c', 5, .07, 1]] },
     throne: { w: -1, foc: [.5, .43], cam: [.36, .5], up: [.62, .5], cy: 0.42, burn: 1, ray: [.5, .22, 'b8a8ff', .42], fog: ['6a64a8', .3], halo: ['ff9a50', 1], fw: 1, fl: .9, p: [['ember', 'rise', 'ff9a4a ffc890', 24, .006, 1], ['dust', 'float', 'cabfff ffe0b0', 22, .005, 1]] },
+    // หน้าแรก: ภาพสามคนในโถงบัลลังก์ ตัวละครนิ่งและคมชัด (ผู้ใช้ขอ) ขยับเฉพาะวงอักขระ แสงเทียน ฝุ่น และสะเก็ดไฟ  hz = จัดกรอบให้หัวไม่โดนตัด  ring = วงอักขระที่หมุนอยู่หลังตัวละคร [x, y, รัศมี, ความสว่าง]
+    home: { w: 0, foc: [.5, .3], cam: [.5, .5], hz: 1, ring: [.4926, .404, .166, .95], ray: [.5, .1, 'e8d0ff', .3], fog: ['5a3c38', .34], halo: ['ffb050', 1], fw: .45, fl: .85, p: [['ember', 'rise', 'ff9a4a ffd070 ff6a30', 34, .005, 1], ['dust', 'float', 'ffe0b0 fff0d0', 30, .004, 1], ['star', 'float', '9ed0ff ffe6b0', 5, .012, 1]] },
     lake: { foc: [.5, .5], cam: [.5, .5], cy: 0.5, in: 1, w: .9, fog: ['c8b8e0', .42], halo: ['fff0c0', 1], fw: .25, p: [['orb', 'float', 'ffe08a 9ab8ff fff4d0', 24, .007, 1], ['star', 'float', 'ffffff', 6, .014, 1]] },
   };
   // ชิ้นส่วนที่ตัดแยกจากฉากหลัง (live/q-<ฉาก>-s.webp): [ตำแหน่งในแผ่นชิ้นส่วน u, v, กว้าง, สูง,  ตำแหน่งบนภาพ x, y, กว้าง, สูง]
@@ -162,7 +164,7 @@ if(uPow>.0){float l=length(q-uFace-vec2(0.,.16));c+=uHalo.rgb*uPow*(.42*exp(-l*2
 c=c*uGain;c=mix(c,vec3(1.,.97,.92),uIn);gl_FragColor=vec4(c,1.);}`;
   // ฉากภารกิจ: q = พิกัดบนภาพ x 0..1, y 0..0.667   uRes = [ล้มเหลว, สำเร็จ, วินาทีหลังเผยผล, ไฟลุกแรงขึ้นไหม]
   const FQ = `precision highp float;varying vec2 q;uniform sampler2D uTex,uMask;
-uniform float uT,uIn,uFw,uFl,uZap,uW,uGm,uEx;uniform vec2 uPar,uFoc;uniform vec3 uBeam;uniform vec4 uFog,uHalo,uRay,uRes;uniform vec3 uRayC;
+uniform float uT,uIn,uFw,uFl,uZap,uW,uGm,uEx,uLb;uniform vec2 uPar,uFoc;uniform vec3 uBeam;uniform vec4 uFog,uHalo,uRay,uRes,uRg;uniform vec3 uRayC;uniform sampler2D uRing;
 ${NOISE}
 vec2 S(vec2 p){return vec2(p.x,p.y*1.5);}
 void main(){vec2 p=q;float d=texture2D(uMask,S(p),2.).r;p=q+uPar*(d-.45)*.034;d=texture2D(uMask,S(p),2.).r;p=q+uPar*(d-.45)*.034;
@@ -170,11 +172,12 @@ float g=texture2D(uMask,S(p)).g;
 if(uW<.0)p.x+=(sin(uT*1.5+q.y*17.+q.x*23.)+.5*sin(uT*2.7+q.y*31.))*g*g*.0042*-uW;
 else if(g>.01){float k=g*uW*(.35+1.3*smoothstep(.35,.667,q.y));p+=vec2((ns(vec2(q.x*7.,q.y*52.-uT*1.1))-.5)*.016+(ns(vec2(q.x*24.+uT*.5,q.y*90.))-.5)*.006,(ns(vec2(q.x*13.+uT*.45,q.y*30.+uT*.8))-.5)*.010)*k;}
 float en=texture2D(uMask,S(p)).b;p+=(vec2(ns(q*26.+vec2(0.,uT*1.7)),ns(q*26.+vec2(7.,uT*1.7)))-.5)*.011*en*uFw;
-vec3 c=texture2D(uTex,S(p)).rgb,m=texture2D(uMask,S(p)).rgb;m.b*=uGm;float bl=texture2D(uMask,S(p),3.5).b*uGm,far=1.-m.r,L=length((q-uFoc)*vec2(1.,1.15));
+vec3 c=texture2D(uTex,S(p),uLb).rgb,m=texture2D(uMask,S(p)).rgb;m.b*=uGm;float bl=texture2D(uMask,S(p),3.5).b*uGm,far=1.-m.r,L=length((q-uFoc)*vec2(1.,1.15));
 float fl=1.+uFl*.34*(ns(vec2(uT*5.7,floor(q.x*7.)*3.1))-.5)+uFl*.16*(ns(vec2(uT*13.,2.))-.5),pu=.5+.5*sin(uT*1.7+q.x*11.),out_=uRes.x*(1.-uRes.w);
 c+=c*m.b*(.16*pu+.24*fl)*(1.+uRes.y*.4+uRes.x*uRes.w*1.4);c*=mix(1.,fl,m.b*.7);c+=uHalo.rgb*bl*uHalo.a*(.10+.10*fl)*(1.+uRes.y*.6+uRes.x*uRes.w*2.);
 if(uRay.w>.0){vec2 e=q-uRay.xy+vec2(0.,.06);float a=atan(e.x,e.y),l=length(e),ry=smoothstep(.42,.95,.62*ns(vec2(a*13.+uT*.07,uT*.09))+.38*ns(vec2(a*31.-uT*.1,4.+uT*.06))+.12);c+=uRayC*ry*smoothstep(.03,.2,l)*exp(-l*2.6)*uRay.w*(.35+.65*far)*(1.-out_*.8);}
 if(uW>.0&&g>.01){float gl=smoothstep(.72,.98,ns(vec2(q.x*95.+uT*.5,q.y*430.-uT*2.6)))*smoothstep(.45,.8,ns(vec2(q.x*9.-uT*.2,q.y*30.+uT*.4)));c+=(c*1.9+vec3(.03,.05,.07))*gl*g*.5;}
+if(uRg.w>.0){vec2 e=(q+uPar*-.010-uRg.xy)/uRg.z;float l=length(e),bh=1.-smoothstep(.4,.72,m.r),a=l>.785?uT*.045:-uT*.03,k=0.;if(l<1.)k=texture2D(uRing,vec2(e.x*cos(a)-e.y*sin(a),e.x*sin(a)+e.y*cos(a))*.5+.5).r;float w=.72+.28*sin(uT*1.15+atan(e.x,e.y)*2.);c+=(vec3(1.,.76,.34)*k*w*1.15+vec3(1.,.62,.24)*(.17*exp(-l*l*1.6)+.16*exp(-pow((l-.88)*7.,2.))))*bh*uRg.w;}
 float f=.6*ns(q*vec2(3.2,7.)+vec2(uT*.07,uT*.015))+.4*ns(q*vec2(8.,15.)-vec2(uT*.11,0.));f=smoothstep(.36,.86,f)*smoothstep(.12,.55,q.y)*(.4+.6*far);c=mix(c,uFog.rgb*(.42+.4*f)*(1.-.35*uRes.x),f*uFog.a*(.55+.35*uRes.x));
 if(uBeam.z>.0){vec2 e=q-uBeam.xy;float l=length(e),wd=abs(uBeam.z-1.)*2.-1.,sgn=wd<0.?-1.:1.,ax=e.x*sgn;float cn=smoothstep(.24,.0,abs(e.y+.03*ax)/(ax+.02))*step(0.,ax)*smoothstep(.0,.03,ax);c+=vec3(1.,.78,.42)*cn*exp(-l*2.2/max(.12,abs(wd)))*.55*(.35+.65*far)*(1.-out_);}
 if(uRes.x>.0){float k=uRes.x,lu=dot(c,vec3(.3,.55,.15));c*=1.-k*m.b*.86*(1.-uRes.w);c=mix(c,vec3(lu)*vec3(.62,.56,.72),k*.55*(1.-m.b*uRes.w));c*=1.-k*.16;
@@ -405,18 +408,20 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     const x = SCENE[o.sc], W = me.w, H = me.h, u = f ? f.a : still !== undefined ? 9 : (now - o.at) / 1000, T = f ? f.T + 20 : still ?? u + 20, smooth = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
     const since = me.res ? (still !== undefined ? (me.fin ? 3 : -1) : u - me.res[1]) : -1, rk = smooth(since / 1.1), bad = me.res && me.res[0] === 'bad' ? rk : 0, ok = me.res && me.res[0] === 'ok' ? rk : 0;
     const k = me.res ? 1 : f ? min(1, .08 + .92 * f.a / f.d) : 1 - (1 - Math.min(1, u / 9)) ** 2.2, C0 = { t: T, a: u, r: since, ok: !!ok, bad: !!bad, film: !!f, res: !!me.res }, hit0 = bad && since < .5 && still === undefined ? (.5 - since) * 2 : 0, hit = f ? f.hit || 0 : hit0;
-    const z = (f ? (x.in ? 1.05 + .2 * k : 1.26 - .16 * k) + .09 * Math.exp(-u * 7) : x.in ? 1.04 + .13 * k : 1.18 - .12 * k) + .05 * ok * (1 - Math.exp(-since)) + .008 * Math.sin(T * .3), s = Math.max(W, H * 1.5) * z;
-    const cm = f && x.shot || x.cam, cx = cm[0] + (cm[1] - cm[0]) * (f && x.shot ? sm(f.a / f.d * 1.25) : k) + .012 * Math.sin(T * .21), ox = Math.min(0, Math.max(W - s, W / 2 - cx * s)) + hit * Math.sin(T * 71) * 5, oy = Math.min(0, Math.max(H - s / 1.5, H / 2 - (f && x.up ? x.up[0] + (x.up[1] - x.up[0]) * sm(f.a / f.d * 1.25) : x.cy ?? .5) * s / 1.5)) + hit * Math.cos(T * 83) * 5;
-    const C = [-ox / s, -oy / s, 1 / s, 1 / s], p = P3, U = p.u, q = o.poly; compose(o, C0, s * cv.width / W); gl.useProgram(p.p);
+    const z = (f ? (x.in ? 1.05 + .2 * k : 1.26 - .16 * k) + .09 * Math.exp(-u * 7) : x.in ? 1.04 + .13 * k : 1.18 - .12 * k) + .05 * ok * (1 - Math.exp(-since)) + .008 * Math.sin(T * .3), S0 = Math.max(W, H * 1.5) * z;
+    const wide = x.hz && W > H * 1.05, s0 = x.hz ? Math.max(W, H * 1.5) * (wide ? 1.08 : 1) : S0, s = s0;
+    const cm = f && x.shot || x.cam, cx = cm[0] + (cm[1] - cm[0]) * (f && x.shot ? sm(f.a / f.d * 1.25) : k) + (x.hz ? 0 : .012 * Math.sin(T * .21)), ox = Math.min(0, Math.max(W - s, W / 2 - cx * s)) + hit * Math.sin(T * 71) * 5, oy = Math.min(0, Math.max(H - s / 1.5, x.hz ? (wide ? .03 * H - .142 * s / 1.5 : 0) : H / 2 - (f && x.up ? x.up[0] + (x.up[1] - x.up[0]) * sm(f.a / f.d * 1.25) : x.cy ?? .5) * s / 1.5)) + hit * Math.cos(T * 83) * 5;
+    const C = [-ox / s, -oy / s, 1 / s, 1 / s], p = P3, U = p.u, q = o.poly; if (!x.hz) compose(o, C0, s * cv.width / W); gl.useProgram(p.p);
     gl.stencilFunc(gl.ALWAYS, id + 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, B1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]]), gl.DYNAMIC_DRAW);
     gl.enableVertexAttribArray(p.a.a); gl.vertexAttribPointer(p.a.a, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, fb.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.mk);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, x.hz ? o.tx : fb.t); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.mk);
     gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uMask, 1); gl.uniform4f(U.uC, ...C); gl.uniform4f(U.uBox, 0, 0, W, H);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, o.rg || o.mk); gl.uniform1i(U.uRing, 2); gl.activeTexture(gl.TEXTURE1); gl.uniform4f(U.uRg, ...(o.rg ? [x.ring[0], x.ring[1] / 1.5, x.ring[2], x.ring[3] * smooth((u - .6) / 1.6)] : [0, 0, 1, 0]));
     const zap = f ? f.zap || 0 : bad && x.zap && still === undefined && (since < .1 || since > .2 && since < .34 || since > 2.1 && since < 2.2) ? 1 : 0;
     gl.uniform1f(U.uT, T); gl.uniform1f(U.uIn, f ? (f.first ? smooth(u / .5) : 1) * (f.dim ?? 1) : still !== undefined ? 1 : smooth(u / .7)); gl.uniform1f(U.uFw, x.fw || 0); gl.uniform1f(U.uFl, x.fl || 0); gl.uniform1f(U.uZap, zap); gl.uniform1f(U.uW, x.w || 0);
     gl.uniform1f(U.uGm, o.sc === 'lake' ? 1 - rise(C0) : 1); gl.uniform1f(U.uEx, f ? f.ex || 0 : 0); gl.uniform3f(U.uBeam, x.beam?.[0] || 0, (x.beam?.[1] || 0) / 1.5, x.beam ? (T * .16) % 2 + .0001 : 0);
-    gl.uniform2f(U.uPar, lx + .7 * Math.sin(T * .24), ly + .35 * Math.sin(T * .19 + 1)); gl.uniform2f(U.uFoc, x.foc[0], x.foc[1] / 1.5);
+    if (x.hz) gl.uniform2f(U.uPar, 0, 0); else gl.uniform2f(U.uPar, lx + .7 * Math.sin(T * .24), ly + .35 * Math.sin(T * .19 + 1)); gl.uniform1f(U.uLb, x.hz ? -.7 : 0); gl.uniform2f(U.uFoc, x.foc[0], x.foc[1] / 1.5);
     const col = (n, c) => gl.uniform4f(n, ...(c ? [...rgb(c[0]), c[1]] : [0, 0, 0, 0])); col(U.uFog, x.fog); col(U.uHalo, x.halo);
     gl.uniform4f(U.uRay, x.ray?.[0] || 0, (x.ray?.[1] || 0) / 1.5, 0, x.ray?.[3] || 0); gl.uniform3f(U.uRayC, ...rgb(x.ray?.[2] || '000000')); gl.uniform4f(U.uRes, bad, ok, Math.max(0, since), x.burn ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -475,8 +480,8 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     me.pan = ids.map((r, i) => sc ? { r, sc: sc[1], bits: brood(r, 1, SCENE[sc[1]].p), gold: brood(r, 1, [['dust', 'rise', 'ffe6a8 fff6dc ffcf70', 34, .006, 1], ['star', 'rise', 'fff0c0', 8, .016, 1]]), poly: null, gain: 1, tx: null, at: 0 } : ({ r, bits: brood(r, n > 1 ? .55 : 1), poly: null, bk: 1.3 + i * .8 + Math.random() * .6, gain: o.even ? gain(r) : 1, tx: null, at: 0 }));
     cv.style.opacity = 0; el.append(cv);
     const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); split(n, me.w, me.h, !!el.closest('.hero')).forEach((p, i) => { me.pan[i].poly = p; }); if (me.pan[0].tx) draw(me, performance.now(), still); };
-    const keep = new Set(ids.flatMap(r => [src(r, big), msk(r), cutt(r)]));
-    me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null]).then(([a, b, c]) => { if (live !== me) return; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) { me.t0 = performance.now(); me.chk = me.t0 + 1800; } cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
+    const keep = new Set(ids.flatMap(r => [src(r, big), msk(r), cutt(r)]).concat('ui/runes.webp'));
+    me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null, p.sc && SCENE[p.sc].ring ? need('ui/runes.webp') : null]).then(([a, b, c, d]) => { if (live !== me) return; p.rg = d; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) { me.t0 = performance.now(); me.chk = me.t0 + 1800; } cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
     let slow = 0, cnt = 0, prev = 0;
     const loop = now => {
       if (live !== me) return;

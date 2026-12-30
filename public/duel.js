@@ -137,5 +137,8 @@ const Duel = (() => {
   }
   // พลังที่เหลือ ณ เวลา t
   function hp(d, t) { if (d.foe.hid) return t > d.end ? (d.ok ? 0 : .7) : 1; const n = d.foe.ev.length; let v = 1; d.foe.ev.forEach((e, i) => { if (t > d.foe.at[i]) v += e === 'a' ? -.86 / n : e === 'f' ? .1 : 0; }); v = cl(v, .14, 1); if (t > d.end) v = d.ok ? 0 : max(v, .45); return v; }
-  return { KF, sheet: k => `map/kf-${k}.webp`, size: k => { const [w, h, b, t, l, r] = KF[k]; return w * (r - l) / (h * (1 - b - t)); }, FOE, MOVE, NEAR, COL, HIT, LONG, events, cast, foe, strike, rage, bar, hp, img: k => `map/b-${k}.webp` };
+  // สัตว์เทพ: แผ่นท่าละ 6 ช่อง (map/kb-<ชื่อ>.webp 3×2 สร้างด้วย tools/beast-poses.py)  [กว้าง, สูง, พื้นจากล่าง, ขอบบน ซ้าย ขวา ของท่ายืน เป็นสัดส่วนของช่อง]
+  //  ร่างเทพ 0-1 ยืน 2 โฉบ 3 รวมพลัง 4 ปล่อยพลัง 5 สลาย   ลูกสัตว์ 0-1 ยืน 2 สูดลม 3 คำราม 4 กระโดดดีใจ 5 ขดตัวเรืองแสง   ไข่ 0 เต็มใบ 1-3 ร้าวขึ้นเรื่อย ๆ 4 แตก 5 เปลือกเปล่า
+  const KB = { dragon: [902, 470, .0534, .14, .2, .716], phoenix: [616, 470, .0474, .074, .13, .76], fox: [597, 430, .0543, .014, .134, .859], cdragon: [487, 360, .0627, .028, .175, .729], cphoenix: [424, 360, .073, .047, .09, .703], cfox: [463, 360, .0412, .056, .097, .756], egg: [401, 400, .0285, .135, .037, .958] }, KBN = k => (k[0] === 'g' ? '' : 'c') + ['dragon', 'phoenix', 'fox'][+k[3]];
+  return { KB, KBN, KF, sheet: k => `map/kf-${k}.webp`, size: k => { const [w, h, b, t, l, r] = KF[k]; return w * (r - l) / (h * (1 - b - t)); }, FOE, MOVE, NEAR, COL, HIT, LONG, events, cast, foe, strike, rage, bar, hp, img: k => `map/b-${k}.webp` };
 })();

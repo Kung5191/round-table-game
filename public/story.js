@@ -1006,13 +1006,8 @@ const Story = (() => {
         for (let k = 0; k < cue.camPos.length; k++) if (t >= cue.camPos[k][0]) pos = cue.camPos[k][1];
         if (vid.style.objectPosition !== pos) vid.style.objectPosition = pos;
       }
-      // คำโปรยท้ายหนังเป็นภาษาไทยฝังในวิดีโอ ภาษาอื่นวางแผ่นคำแปลทับตรงตำแหน่งเดิม
-      const tag = root?.querySelector('.st3d-tag');
-      if (tag && (t > 30.7) !== tag.classList.contains('on')) {
-        const { clientWidth: W, clientHeight: H } = vid, k = max(W / 1920, H / 1080) * 1080;
-        tag.style.cssText = `top:${(H / 2 + .287 * k).toFixed(1)}px;min-width:${(.44 * k).toFixed(1)}px;min-height:${(.066 * k).toFixed(1)}px;font-size:${max(14, .034 * k).toFixed(1)}px`;
-        tag.classList.toggle('on', t > 30.7);
-      }
+      // ท้ายหนัง: วางตราเกมเล่มใหม่และคำโปรยตามภาษาทับตราเดิมที่ฝังในวิดีโอ (จอมืดตั้งแต่วินาทีที่ 30.05)
+      root?.querySelector('.st3d-end')?.classList.toggle('on', t > 30.06);
       // ซับไทยจับเวลาอัตโนมัติสำหรับวิดีโอยาวเรื่องเดียว
       if (cue.subs?.length) {
         const hit = cue.subs.find(x => t >= x[0] && t < x[1]);
@@ -1341,7 +1336,7 @@ const Story = (() => {
   <canvas class="st3d-fx" data-k="st3d-fx" aria-hidden="true"></canvas>
   <div class="st3d-vig" aria-hidden="true"></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
-  ${Lang.th ? '' : _t('<b class="st3d-tag">ก่อนรุ่งสาง ใครจะได้ดาบ</b>')}
+  <div class="st3d-end" data-k="st3d-end"><h2><img class="logo" src="logo.webp" alt="" width="408" height="708"></h2><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></div>
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
   <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}"${curSub ? '' : ' class="off"'}>${curSub ? nb(curSub) : ''}</p></div>
   ${ctrl}
