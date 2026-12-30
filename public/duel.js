@@ -30,21 +30,48 @@ const Duel = (() => {
   }
   // ---------- ศัตรู ----------
   const rnd = i => ((i * .6180339) % 1);
+  // ข้อต่อของแต่ละตัวบนภาพ (สัดส่วน 0–1): [จุดหมุน x, y, ทิศของแขนขา x, y, ยาว, กว้าง, แกว่งตอนยืนรอ, ความเร็ว, จังหวะเหลื่อม, มุมตอนโจมตี]
+  // มุมบวก = ตามเข็มนาฬิกา  ตอนตั้งท่าหมุนสวนทาง แล้วเหวี่ยงไปเต็มมุมตอนโจมตี
+  const JOINT = {
+    light: [[.5, .62, 0, -1, .6, .3, .05, 1.3, 0, -.1], [.34, .62, -1, -.25, .34, .2, .16, 1.9, 0, -.55], [.66, .62, 1, -.25, .34, .2, .16, 1.9, 2.1, .55], [.38, .74, -.8, .6, .34, .16, .11, 2.3, 1, .4], [.62, .74, .8, .6, .34, .16, .11, 2.3, 3.4, -.4]],
+    bridge: [[.5, .34, 0, -1, .34, .16, .035, 1.4, 0, .06], [.24, .28, -.1, 1, .66, .24, .05, 1.4, .8, -.34], [.76, .28, .1, 1, .66, .24, .05, 1.4, 3.6, .34]],
+    letter: [[.42, .42, -1, -.35, .44, .42, .30, 5.2, 0, -.5], [.6, .42, 1, -.35, .44, .42, .30, 5.2, PI, .5], [.46, .6, -.5, 1, .42, .16, .12, 2.6, 1, .2], [.52, .36, .1, -1, .32, .13, .06, 2.1, 2, .2]],
+    forest: [[.5, .56, -1, -.45, .46, .34, .045, 1.5, 0, -.24], [.78, .58, 1, -.25, .28, .24, .26, 2.6, 1, .4], [.62, .4, .3, -1, .36, .22, .07, 1.9, 2, .14]],
+    tunnel: [[.5, .5, 0, -1, .48, .3, .03, 1.5, 0, -.12], [.26, .5, -.35, 1, .46, .16, .13, 2.2, .6, .26], [.78, .5, .35, 1, .46, .16, .13, 2.2, 2.6, .26]],
+    bell: [[.5, .4, 0, -1, .22, .12, .06, 1.7, 0, .1], [.32, .36, -1, -.2, .34, .46, .15, 2.4, 0, -.42], [.68, .36, 1, -.2, .34, .46, .15, 2.4, PI, .42], [.27, .52, 0, 1, .46, .16, .055, 1.7, 1, -.3], [.73, .52, 0, 1, .46, .16, .055, 1.7, 4, .3]],
+    dragon: [[.5, .32, 0, -1, .32, .24, .05, 1.8, 0, -.1], [.27, .34, -.1, 1, .5, .085, .11, 1.8, .5, .55], [.73, .34, .1, 1, .5, .085, .11, 1.8, 3.4, -.55], [.5, .62, 0, 1, .4, .2, .12, 2.5, 1, .1]],
+    gate: [[.5, .44, 0, -1, .4, .2, .035, 1.5, 0, -.1], [.62, .46, .8, -.6, .42, .13, .05, 1.5, 1, -.6], [.3, .5, -1, .3, .34, .24, .16, 2.6, 0, .3]],
+    throne: [[.5, .38, 0, -1, .36, .18, .04, 1.3, 0, -.08], [.36, .34, -1, .25, .34, .15, .09, 1.6, .6, .55], [.64, .34, 1, .25, .34, .15, .09, 1.6, 3.6, -.55], [.5, .62, 0, 1, .4, .42, .07, 2.1, 1, .06]],
+    lake: [[.3, .78, -.25, -1, .46, .13, .11, 1.5, 0, -.42], [.56, .7, -.2, -1, .62, .1, .1, 1.3, 1.6, -.3], [.74, .78, .3, -1, .46, .13, .11, 1.7, 3.1, -.34]],
+  };
+  // ตาข่ายผ้าใบ: เลื่อนจุดบนภาพตามข้อต่อ แล้ววาดทีละช่องแบบบิดเอียง ภาพเดียวจึงงอได้ทั้งตัว
+  const GX = 14, GY = 16;
+  function warp(y, im, J, W, H, t, o) {
+    const iw = im.naturalWidth, ih = im.naturalHeight, V = [], A = J.map(j => j[6] * (sin(t * j[7] + j[8]) + .35 * sin(t * j[7] * 1.9 + j[8] * 2)) + j[9] * o.k + (o.hurt ? .16 * o.hurt * sin(t * 40 + j[8]) - j[9] * .5 * o.hurt : 0) + (o.die ? (j[2] || .3) * .5 * o.die : 0));
+    for (let b = 0; b <= GY; b++) for (let a = 0; a <= GX; a++) {
+      const u = a / GX, v = b / GY; let X = (u - .5) * W, Y = (v - 1) * H;
+      J.forEach((j, i) => { const px = (j[0] - .5) * W, py = (j[1] - 1) * H, dx = (u - .5) * W - px, dy = (v - 1) * H - py, L = Math.hypot(j[2], j[3]), ex = j[2] / L, ey = j[3] / L, s = (dx * ex + dy * ey) / (j[4] * H), q = abs(dx * ey - dy * ex) / (j[5] * H); if (s <= 0) return; const w = sm(s) * (1 - sm((q - .75) / .7)); if (w <= 0) return; const g = A[i] * w, c = cos(g) - 1, n = sin(g); X += dx * c - dy * n; Y += dx * n + dy * c; });
+      const p = 1 - v, r = max(0, 1 - Math.hypot((u - .5) * 2.2, (v - .5) * 1.8)); X += o.wave(v) + (u - .5) * W * .05 * r * o.br; Y -= H * .012 * p * o.br; V.push(X, Y);
+    }
+    const sw = iw / GX, sh = ih / GY; for (let b = 0; b < GY; b++) for (let a = 0; a < GX; a++) { const i = (b * (GX + 1) + a) * 2, r = i + 2, d = i + (GX + 1) * 2, x0 = V[i], y0 = V[i + 1], cw = min(sw + 1.2, iw - a * sw), ch = min(sh + 1.2, ih - b * sh); y.save(); y.transform((V[r] - x0) / sw, (V[r + 1] - y0) / sw, (V[d] - x0) / sh, (V[d + 1] - y0) / sh, x0, y0); y.drawImage(im, a * sw, b * sh, cw, ch, 0, 0, cw, ch); y.restore(); }
+  }
   function foe(x, me, K, X, Y, H, t, s = {}) {
-    const F = K.F, im = me.img.foe, iw = im.naturalWidth, ih = im.naturalHeight, W = H * iw / ih, die = s.die || 0, a = (s.a ?? 1) * (1 - sm((die - .25) / .75)); if (a <= .01) return;
+    const F = K.F, im = me.img.foe, iw = im.naturalWidth, ih = im.naturalHeight, W = H * iw / ih, die = s.die || 0, a = (s.a ?? 1) * (1 - sm((die - .9) / .1)); if (a <= .01) return;
     const L = s.lunge || 0, hurt = s.hurt || 0, C = F[2], br = 1 + .02 * sin(t * 2.3), fp = F[5] * sin(t * (6 + L * 6)), Y1 = Y + F[4] * H * sin(t * 1.8) + (s.dy || 0) - hurt * H * .03, X1 = X + (s.dx || 0) + hurt * 5 * sin(t * 95), z = 1 + .12 * L;
-    x.save(); x.globalAlpha = .5 * a; x.fillStyle = '#02070d'; x.beginPath(); x.ellipse(X1, Y + 3, W * .4, H * .055, 0, 0, 7); x.fill();
-    x.globalCompositeOperation = 'lighter'; K.glow(x, s.rage ? '255,50,30' : C, X1, Y1 - H * .5, H * (.72 + .05 * sin(t * 3)), (.3 + (s.rage ? .3 : 0) + .4 * L) * a); x.globalCompositeOperation = 'source-over';
-    x.translate(X1, Y1); x.rotate(.018 * sin(t * 1.15) + (s.rot || 0)); x.scale(z * (1 + fp) * (1 + die * .16), z * br * (1 - fp * .5) * (1 - die * .1));
+    x.save(); x.globalAlpha = .5 * a * (1 - die); x.fillStyle = '#0d0504'; x.beginPath(); x.ellipse(X1, Y + 3, W * .4, H * .055, 0, 0, 7); x.fill();
+    x.globalCompositeOperation = 'lighter'; K.glow(x, s.rage ? '255,50,30' : C, X1, Y1 - H * .5, H * (.72 + .05 * sin(t * 3)), (.3 + (s.rage ? .3 : 0) + .4 * L) * a * (1 - die)); x.globalCompositeOperation = 'source-over';
+    x.translate(X1, Y1); x.rotate(.018 * sin(t * 1.15) + (s.rot || 0)); x.scale(z * (1 + fp) * (1 + .07 * sm(die * 1.8)), z * br * (1 - fp * .5) * (1 - .2 * sm(die * 1.8)));
     // วาดลงแผ่นพักก่อน แล้วค่อยแปะทีเดียว ขอบจึงไม่มีรอยต่อ
-    const q = me.q || 1, cw = Math.ceil(W * 1.5 * q), ch = Math.ceil(H * 1.1 * q), c = me.fo || (me.fo = document.createElement('canvas')); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const y = c.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, cw, ch); y.setTransform(q, 0, 0, q, cw / 2, H * 1.05 * q);
-    const N = F[3] || die ? 30 : 1, w = F[3] * H; for (let i = 0; i < N; i++) { const v = i / N, u = (i + 1) / N, off = p => w * sin(t * 2.7 + p * 5.2) * (.25 + .75 * abs(p - .35)) + (die ? H * .16 * die * sin(p * 9 + t * 7) : 0), o = off(v), hh = ih / N, dh = H / N, sh = min(hh + 1, ih - i * hh); y.save(); y.transform(1, 0, (off(u) - o) / dh, 1, o, -H + i * dh); y.drawImage(im, 0, i * hh, iw, sh, -W / 2, 0, W, dh * sh / hh); y.restore(); }
-    const wt = max(hurt * .5, die ? cl(1.25 - die * 1.6) : 0); if (wt > .02) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = die ? `rgba(255,250,235,${wt})` : `rgba(255,255,255,${wt})`; y.fillRect(0, 0, cw, ch); }
-    if (die) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { const r = H * q * .2 * sm(die * 2.4 - rnd(i) * 1.1); if (r > 0) { y.beginPath(); y.arc(cw * (.14 + .72 * rnd(i * 2 + 1)), ch * (.08 + .88 * rnd(i * 5 + 2)), r, 0, 7); y.fill(); } } }
-    x.globalAlpha = a; x.drawImage(c, -W * .75, -H * 1.05, W * 1.5, H * 1.1);
+    const q = me.q || 1, cw = Math.ceil(W * 1.7 * q), ch = Math.ceil(H * 1.32 * q), c = me.fo || (me.fo = document.createElement('canvas')); if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; } const y = c.getContext('2d'); y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.clearRect(0, 0, cw, ch); y.setTransform(q, 0, 0, q, cw / 2, H * 1.2 * q);
+    const wv = F[3] * H; warp(y, im, JOINT[K.key] || [], W, H, t, { k: s.k || 0, hurt, die, br: sin(t * 2.3), wave: v => wv * .6 * sin(t * 2.7 + v * 5.2) * (.25 + .75 * abs(v - .35)) + (die ? H * .16 * die * sin(v * 9 + t * 7) : 0) });
+    const wt = max(hurt * .42, die ? .7 * cl(1 - die * 5) : 0), ash = []; if (wt > .02) { y.setTransform(1, 0, 0, 1, 0, 0); y.globalCompositeOperation = 'source-atop'; y.fillStyle = `rgba(255,245,225,${wt})`; y.fillRect(0, 0, cw, ch); }
+    if (die) { y.setTransform(q, 0, 0, q, cw / 2, H * 1.2 * q); y.globalCompositeOperation = 'source-atop'; y.fillStyle = `rgba(20,9,7,${.55 * sm(die * 1.6 - .2)})`; y.fillRect(-W, -H * 1.2, W * 2, H * 1.4); y.globalCompositeOperation = 'destination-out'; y.fillStyle = '#000';
+      for (let b = 0; b < 15; b++) for (let e = 0; e < 11; e++) { const i = b * 11 + e, px = (e / 10 - .5) * W * 1.35 + (rnd(i * 3 + 1) - .5) * W * .1, py = -H * (1.08 - b / 14 * 1.1), u = (die * 1.45 - .34 - b / 14 * .62 - rnd(i * 7 + 2) * .3) / .2; if (u > 0) { y.beginPath(); y.arc(px, py, H * .088 * sm(u), 0, 7); y.fill(); if (i % 2 && abs(px) < W * .5) ash.push([px, py, u, i]); } } }
+    x.globalAlpha = a; x.drawImage(c, -W * .85, -H * 1.2, W * 1.7, H * 1.32);
     x.restore();
     // ละอองพลังลอยขึ้นรอบตัว
-    x.save(); x.globalCompositeOperation = 'lighter'; const M = die ? 46 : 12; for (let i = 0; i < M; i++) { const p = die ? cl(die * 1.2 - rnd(i + 9) * .2) : (t * (.22 + rnd(i) * .2) + rnd(i * 3)) % 1, g = i * 2.4, R = die ? H * (.12 + .62 * p) : 0; x.globalAlpha = (die ? 1 - p : .55 * sin(PI * p)) * (s.a ?? 1); x.fillStyle = i % 4 ? `rgb(${C})` : '#fff'; x.beginPath(); x.arc(X1 + (die ? cos(g) * R : (rnd(i + 5) - .5) * W * .95), Y1 - H * .5 + (die ? sin(g) * R * .8 - H * .16 * p : H * (.45 - .95 * p)), (2 + i % 3 * 1.4) * H / 220, 0, 7); x.fill(); } x.restore();
+    x.save(); x.globalCompositeOperation = 'lighter'; if (!die) for (let i = 0; i < 12; i++) { const p = (t * (.22 + rnd(i) * .2) + rnd(i * 3)) % 1; x.globalAlpha = .55 * sin(PI * p) * (s.a ?? 1); x.fillStyle = i % 4 ? `rgb(${C})` : '#fff'; x.beginPath(); x.arc(X1 + (rnd(i + 5) - .5) * W * .95, Y1 - H * .5 + H * (.45 - .95 * p), (2 + i % 3 * 1.4) * H / 220, 0, 7); x.fill(); }
+    x.globalCompositeOperation = 'source-over'; for (const [px, py, u, i] of ash) { const p = cl(u / 3.4); if (p >= 1) continue; const g = i % 5; x.globalAlpha = (1 - p) * .95; x.fillStyle = g < 2 ? `rgb(${C})` : g < 4 ? '#5b463b' : '#ffe3ae'; x.beginPath(); x.arc(X1 + px + H * (.42 * p * (.4 + rnd(i)) + .05 * sin(p * 9 + i)), Y1 + py * .84 - H * .3 * p * (.5 + rnd(i * 5)), H * (.006 + .012 * rnd(i * 9)) * (1.2 - p), 0, 7); x.fill(); } x.restore();
   }
   // ---------- รูปวาดพลัง ----------
   // รอยฟันรูปเสี้ยว ปลายเรียวทั้งสองข้าง
