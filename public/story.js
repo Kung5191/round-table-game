@@ -11,7 +11,6 @@ const Story = (() => {
     {
       t: 'คำสาบานก่อนรุ่งสาง', v: 'i0', loc: 'throne',
       video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 34.4, vPos: '50% 45%',
-      titleAt: [30.45, 33.75],
       camPos: [
         [0.0, '50% 45%'],    // ดาบเอ็กซ์คาลิเบอร์กลางโต๊ะกลม
         [3.6, '66% 26%'],    // อาเธอร์ก้าวเข้ามา
@@ -20,7 +19,8 @@ const Story = (() => {
         [10.8, '54% 24%'],   // เมอร์ลินเปิดวงเวทสีฟ้า
         [14.5, '50% 24%'],   // มอร์เดร็ดชักดาบฟันกลางพายุ
         [18.2, '50% 44%'],   // ดาบเอ็กซ์คาลิเบอร์จมลงใต้น้ำ
-        [22.0, '50% 34%']    // โต๊ะกลมใต้แสงเทียนและเงาใต้ฮู้ด
+        [22.0, '50% 34%'],   // โต๊ะกลมใต้แสงเทียนและเงาใต้ฮู้ด
+        [30.0, '50% 50%']    // ฉากปิดชื่อเกม Oaths Before Dawn
       ],
       subs: [
         [0.10, 3.85, 'ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ'],
@@ -1333,7 +1333,6 @@ const Story = (() => {
   <div class="st3d-vw" data-k="st3d-vw"><video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video></div>
   <canvas class="st3d-fx" data-k="st3d-fx" aria-hidden="true"></canvas>
   <div class="st3d-vig" aria-hidden="true"></div>
-  <div class="st3d-title" data-k="st3d-title" aria-hidden="true"><b>Oaths</b><b>Before Dawn</b><i></i><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
   <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}"${curSub ? '' : ' class="off"'}>${curSub ? nb(curSub) : ''}</p></div>
