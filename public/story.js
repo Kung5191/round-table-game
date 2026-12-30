@@ -946,8 +946,8 @@ const Story = (() => {
     ctx.restore();
   }
 
-  // ---------- ตัวเรนเดอร์ 3D Stage + คลิปวิดีโอ Google Flow ในหน้าเว็บจริง ----------
-  const RT = { raf: 0, cv: null, vidEl: null, vidSrc: '', soundOn: true, preEl: null, preUrl: '', idx: -1, loc: '', t0: 0, dur: 8.5, t: 0, prev: 0, locW: { throne: 1, gate: 0, lake: 0 }, dark: 0, yaw: 0, pitch: 0 };
+  // ---------- ตัวเรนเดอร์ 3D Stage + คลิปวิดีโอ Google Flow แบบเล่นต่อเนื่อง ----------
+  const RT = { raf: 0, cv: null, vidEl: null, vidSrc: '', soundOn: true, onEnd: null, preEl: null, preUrl: '', subTxt: '', idx: -1, loc: '', t0: 0, dur: 8.5, t: 0, prev: 0, locW: { throne: 1, gate: 0, lake: 0 }, dark: 0, yaw: 0, pitch: 0 };
 
   function stop() {
     if (RT.raf) { cancelAnimationFrame(RT.raf); RT.raf = 0; }
@@ -955,7 +955,7 @@ const Story = (() => {
       try { RT.vidEl.pause(); RT.vidEl.removeAttribute('src'); RT.vidEl.load(); } catch {}
       RT.vidEl = null;
     }
-    RT.cv = null; RT.vidSrc = ''; RT.idx = -1; RT.loc = ''; RT.yaw = 0; RT.pitch = 0;
+    RT.cv = null; RT.vidSrc = ''; RT.subTxt = ''; RT.onEnd = null; RT.idx = -1; RT.loc = ''; RT.yaw = 0; RT.pitch = 0;
   }
 
   function syncAudio(on) {
@@ -993,56 +993,48 @@ const Story = (() => {
   function bindOrbit(cv) {
     if (cv._stBound) return;
     cv._stBound = true;
-    let down = false, moved = false, sx = 0, sy = 0, lx = 0, ly = 0;
+    let down = false, lx = 0, ly = 0;
     cv.addEventListener('pointerdown', e => {
-      if (cv.closest('.scr')) return; // โหมดตัวอย่างไม่ต้องจับลาก
-      down = true; moved = false; sx = lx = e.clientX; sy = ly = e.clientY;
+      if (cv.closest('.scr')) return;
+      down = true; lx = e.clientX; ly = e.clientY;
       try { cv.setPointerCapture(e.pointerId); } catch {}
     });
     cv.addEventListener('pointermove', e => {
       if (!down) return;
-      if (hypot(e.clientX - sx, e.clientY - sy) > 9) moved = true;
-      if (moved) {
-        RT.yaw = cl(RT.yaw + (e.clientX - lx) * .0075, -1.1, 1.1);
-        RT.pitch = cl(RT.pitch + (e.clientY - ly) * .005, -.06, .38);
-      }
+      RT.yaw = cl(RT.yaw + (e.clientX - lx) * .0075, -1.1, 1.1);
+      RT.pitch = cl(RT.pitch + (e.clientY - ly) * .005, -.06, .38);
       lx = e.clientX; ly = e.clientY;
     });
-    cv.addEventListener('pointerup', e => {
-      if (!down) return; down = false;
-      if (!moved) {
-        const r = cv.getBoundingClientRect(), rel = (e.clientX - r.left) / max(1, r.width);
-        const btn = document.getElementById(rel < .28 ? 'st-p' : 'st-n');
-        if (btn && !btn.disabled) btn.click();
-      }
-    });
+    cv.addEventListener('pointerup', () => { down = false; });
     cv.addEventListener('pointercancel', () => { down = false; });
   }
 
   function bindVideo(vid, umBtn) {
     if (vid._stBound) return;
     vid._stBound = true;
-    let sx = 0, sy = 0, down = false;
-    vid.addEventListener('pointerdown', e => {
-      if (vid.closest('.scr')) return;
-      down = true; sx = e.clientX; sy = e.clientY;
-    });
-    vid.addEventListener('pointerup', e => {
-      if (!down) return; down = false;
-      if (hypot(e.clientX - sx, e.clientY - sy) <= 12) {
-        const r = vid.getBoundingClientRect(), rel = (e.clientX - r.left) / max(1, r.width);
-        const btn = document.getElementById(rel < .28 ? 'st-p' : 'st-n');
-        if (btn && !btn.disabled) btn.click();
-      }
-    });
-    vid.addEventListener('pointercancel', () => { down = false; });
     vid.addEventListener('timeupdate', () => {
       const cue = SCENES[RT.idx];
       if (!cue?.video) return;
       const d = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (cue.vDur || RT.dur || 8);
       const u = cl(vid.currentTime / d);
-      const bar = vid.parentElement?.querySelector('.st3d-prog i');
-      if (bar) bar.style.width = `${(u * 100).toFixed(1)}%`;
+      const bar = vid.parentElement?.querySelector('.st3d-bar i');
+      if (bar) bar.style.width = `${(((RT.idx + u) / N) * 100).toFixed(2)}%`;
+      // รองรับซับแยกช่วงเวลาสำหรับวิดีโอยาวเรื่องเดียว (cue.subs = [[start, end, text], ...])
+      if (cue.subs?.length) {
+        const t = vid.currentTime;
+        const hit = cue.subs.find(x => t >= x[0] && t < x[1]);
+        const txt = hit ? hit[2] : '';
+        if (txt !== RT.subTxt) {
+          RT.subTxt = txt;
+          const p = vid.parentElement?.querySelector('.st3d-sub p');
+          if (p) { p.textContent = txt ? nb(txt) : ''; p.classList.toggle('off', !txt); }
+        }
+      }
+    });
+    vid.addEventListener('ended', () => {
+      if (vid.closest('.scr')) return;
+      const cue = SCENES[RT.idx];
+      if (cue?.video && RT.onEnd) RT.onEnd();
     });
     if (umBtn && !umBtn._stBound) {
       umBtn._stBound = true;
@@ -1053,17 +1045,6 @@ const Story = (() => {
         vid.play().catch(() => {});
       });
     }
-  }
-
-  function triggerCutIn(root, cue) {
-    const ban = root.querySelector('.st3d-cg'); if (!ban) return;
-    if (!cue.cg || !CG_SRC[cue.cg] || root.closest('.scr')) { ban.hidden = true; return; }
-    ban.querySelector('img').src = CG_SRC[cue.cg];
-    ban.querySelector('strong').textContent = cue.locName;
-    ban.querySelector('em').textContent = cue.locSub;
-    ban.hidden = false;
-    const box = ban.firstElementChild;
-    box.classList.remove('go'); void box.offsetWidth; box.classList.add('go');
   }
 
   function drawFrame(now) {
@@ -1169,12 +1150,13 @@ const Story = (() => {
     vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(4,8,14,.42)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, w, h);
 
-    const bar = cv.parentElement?.querySelector('.st3d-prog i');
-    if (bar) bar.style.width = `${(u * 100).toFixed(1)}%`;
+    const bar = cv.parentElement?.querySelector('.st3d-bar i');
+    if (bar) bar.style.width = `${(((RT.idx + u) / N) * 100).toFixed(2)}%`;
   }
 
-  function mount(soundOn) {
+  function mount(soundOn, onEnd) {
     if (soundOn !== undefined) RT.soundOn = !!soundOn;
+    if (typeof onEnd === 'function') RT.onEnd = onEnd;
     const root = document.querySelector('.story.st3d');
     if (!root) { stop(); return; }
     const cv = root.querySelector('canvas.st3d-cv'); if (!cv) return;
@@ -1195,13 +1177,12 @@ const Story = (() => {
     }
     const isNew = RT.idx !== idx;
     if (isNew) {
-      RT.idx = idx; RT.t0 = performance.now(); RT.dur = dur;
+      RT.idx = idx; RT.t0 = performance.now(); RT.dur = dur; RT.subTxt = '';
     }
 
     if (cue.video && vid) {
       root.classList.add('has-vid');
       if (RT.raf) { cancelAnimationFrame(RT.raf); RT.raf = 0; }
-      if (isNew && cue.loc !== RT.loc) { RT.loc = cue.loc; triggerCutIn(root, cue); }
       if (RT.vidEl !== vid || RT.vidSrc !== cue.video || isNew) {
         RT.vidEl = vid; RT.vidSrc = cue.video;
         vid.poster = cue.poster || '';
@@ -1211,8 +1192,6 @@ const Story = (() => {
         if (um) um.hidden = true;
         if (vid.getAttribute('src') !== cue.video) vid.src = cue.video;
         try { vid.currentTime = 0; } catch {}
-        const bar = root.querySelector('.st3d-prog i');
-        if (bar) bar.style.width = '0%';
         const p = vid.play();
         if (p && p.catch) {
           p.catch(() => {
@@ -1228,29 +1207,20 @@ const Story = (() => {
     root.classList.remove('has-vid');
     if (um) um.hidden = true;
     if (vid && !vid.paused) { try { vid.pause(); } catch {} }
-    if (isNew && cue.loc !== RT.loc) { RT.loc = cue.loc; triggerCutIn(root, cue); }
     if (!RT.raf) { RT.prev = performance.now(); RT.raf = requestAnimationFrame(drawFrame); }
   }
 
-  // สร้าง HTML ของหน้าเรื่องราว 3D + คลิปวิดีโอ Google Flow (เชื่อมกับระบบเดิมของ app.js ทั้งปุ่มข้าม, ปุ่มย้อน/ถัดไป, แถบเวลา)
+  // สร้าง HTML หน้าเรื่องราวแบบหนังยาวต่อเนื่อง: ไม่มีกรอบข้อความ ไม่มีการ์ดบทบาท ไม่มีปุ่มกดเปลี่ยนฉาก เหลือเฉพาะซับไทยแบบหนังโรง
   function view(i, g, ctrl = '') {
     const idx = cl(i | 0, 0, N - 1), s = SCENES[idx], T = pace(idx, g);
-    const isR = s.side === 'R';
-    const cardHtml = `<div class="st3d-card ${isR ? 'r' : 'l'}" data-k="sc-${s.spk}-${idx}" style="--ac:${s.col}"><img src="${s.card}" alt="${s.label}"><span class="st3d-nm">${s.label}</span></div>`;
+    const pct = ((idx / N) * 100).toFixed(2);
     return `<div class="story st3d${s.video ? ' has-vid' : ''} tolling" data-k="st" data-i="${idx}" data-d="${T.d.toFixed(2)}" role="dialog" aria-modal="true" aria-label="เรื่องราว">
   <canvas class="st3d-cv" data-k="st3d-cv"></canvas>
   <video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video>
   <div class="st3d-vig" aria-hidden="true"></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
-  <div class="st-bars" aria-hidden="true">${SCENES.map((_, j) => `<i class="${j < idx ? 'full' : j === idx ? 'now' : ''}" data-k="${j}${j === idx ? 'n' : ''}"><b style="animation-duration:${Math.round(T.ms)}ms"></b></i>`).join('')}</div>
-  <div class="st3d-top"><span class="st3d-loc" data-k="loc">${s.locName}</span><span class="st3d-hint">${s.video ? 'แตะซ้าย/ขวาเปลี่ยนฉาก' : 'ลากหมุนมุมกล้อง 3D · แตะซ้าย/ขวาเปลี่ยนฉาก'}</span></div>
-  <div class="st3d-cg" data-k="cg" hidden><div class="st3d-cgb"><img src="${CG_SRC[s.loc]}" alt=""><div><span>LOCATION</span><strong>${s.locName}</strong><em>${s.locSub}</em></div></div></div>
-  <div class="st3d-dlg ${isR ? 'r' : 'l'}">
-    <div class="st3d-box"><p data-k="ln-${idx}">${nb(s.line)}</p><span class="st3d-num">${idx + 1}/${N}</span><span class="st3d-prog"><i></i></span></div>
-    ${cardHtml}
-  </div>
-  <button class="st-tap l" id="st-p" data-a="stPrev" aria-label="ฉากก่อนหน้า" ${idx ? '' : 'disabled'}></button>
-  <button class="st-tap r" id="st-n" data-a="stNext" aria-label="ฉากถัดไป"></button>
+  <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+  <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}">${nb(s.line)}</p></div>
   ${ctrl}
 </div>`;
   }

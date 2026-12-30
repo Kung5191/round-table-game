@@ -697,7 +697,7 @@ ${p.P.map((x, i) => {
   }
   function tale(i) { const g = view()?.p; if (U.st < 0 || !U.st) U.reel = Live.can && !Live.calm() && S.mode !== 'demo' ? Story.reel(g) : null; U.st = i; U.stGo = !U.reel; U.stSpoke = false; clearTimeout(stT); clearTimeout(stWakeT); Sound.hush?.(); if (!U.reel || Live.now?.film && Live.now.spec === U.reel.spec && Live.now.up) taleGo(); }
   function taleGo() {
-    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; taleWake(); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
+    const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; taleWake(); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms + (Story.hasVideo?.(i) ? 4500 : 0)); render(); };
     const k = U.stK = (U.stK || 0) + 1, on = () => { if (U.st !== i || U.stK !== k) return; if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go(); };
     if (!Story.hasVideo?.(i) && wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
@@ -762,7 +762,7 @@ ${p.P.map((x, i) => {
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
     if (S.scr === 'game') stock(v?.p);
-    paint('ov', o); mount3(); mountTrek(); mountTray(); Story.mount(wantSound()); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
+    paint('ov', o); mount3(); mountTrek(); mountTray(); Story.mount(wantSound(), () => taleTo(U.st + 1)); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
   }
