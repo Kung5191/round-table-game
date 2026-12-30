@@ -221,9 +221,16 @@ const Trek = (() => {
   // L = [{i ลำดับในทีม, m ผู้เล่น, P ท่า, X, Y, sc ขนาด, dir, n ครั้งที่โจมตี}]  px = จุดจริงต่อหน่วยของผืนผ้าใบ
   // เติม q.show(x) = วาดตัวนั้น  และ q.A = ตำแหน่งปลายอาวุธกับมือ (null เมื่อใช้หุ่นสำรอง)
   function stage(me, L, t, px = 1) {
-    const st = me.act ||= new Map(), on = canRig(), G = [];
+    const st = me.act ||= new Map(), on = canRig(), hasAnim = typeof HeroAnim !== 'undefined', G = [];
     for (const q of L) {
-      const D = q.a || me.kit[q.i]; q.A = null; if (!on || !Rig.fresh(D.R)) { if (on) suit(D, L.length); q.show = x => knight(x, D, q.P, q.X, q.Y, q.sc, q.dir); continue; }
+      const D = q.a || me.kit[q.i]; q.A = null;
+      if (hasAnim && !q.P.bare && HeroAnim.ready(D.k, q.P)) {
+        const seed = q.m?.i ?? q.i;
+        q.show = x => HeroAnim.draw(x, D.k, q.P, q.X, q.Y, q.sc, q.dir, t, seed);
+        continue;
+      }
+      if (hasAnim && !q.P.bare) HeroAnim.warm(D.k);
+      if (!on || !Rig.fresh(D.R)) { if (on) suit(D, L.length); q.show = x => knight(x, D, q.P, q.X, q.Y, q.sc, q.dir); continue; }
       D.use = performance.now(); const id = q.m?.i ?? q.i, old = st.get(id), a = old && old.R === D.R && t >= old.t - .001 ? old : { R: D.R, S: Rig.make(), t }; st.set(id, a); const dt = min(.1, t - a.t); a.t = t;
       const P = Moves.fit(D.R, q.P, q.n || 0); Rig.settle(a.S, P, P.id, dt, P.dur); Rig.sim(a.S, P, dt); q.S = a.S; q.dt = dt; q.R = D.R; G.push([q, { R: D.R, S: a.S, P, s: q.sc }]);
     }
@@ -515,12 +522,12 @@ const Trek = (() => {
     // เปลี่ยนรายชื่อโดยไม่เริ่มฉากใหม่ (จอกลางตอนผู้นำกำลังเลือกทีม)
     me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(async k => { await soon(k); return k; }).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
-    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => wear(m.i).then(k => { me.kit[i] = k; }))]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
+    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(m.i)); return wear(m.i).then(k => { me.kit[i] = k; }); })]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
       if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); let slow = 0, cnt = 0, prev = 0;
       const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
     return me;
   }
-  const warm = team => { pic('map/world.webp').catch(() => {}); (team || []).forEach((i, _, T) => wear(i).then(D => suit(D, T.length)).catch(() => {})); };
+  const warm = team => { pic('map/world.webp').catch(() => {}); (team || []).forEach((i, _, T) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(i)); wear(i).then(D => suit(D, T.length)).catch(() => {}); }); };
   return { mount, stop, warm, suit, stage, kitOf, dress, dirt, sticker, faces, pic, src, ORDER, SUIT, plan, route, wear, knight, headOn, MOOD, POSE, SPOT, get now() { return live; } };
 })();

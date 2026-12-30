@@ -1,0 +1,907 @@
+{
+  "game": "Oaths Before Dawn",
+  "version": "1.0",
+  "frameWidth": 352,
+  "frameHeight": 220,
+  "anchor": {
+    "x": 0.5,
+    "y": 0.9153
+  },
+  "male": [
+    "dragon",
+    "griffin",
+    "bard",
+    "smith",
+    "magem",
+    "lion",
+    "rogue",
+    "bear",
+    "ronin",
+    "captain",
+    "scholar",
+    "ranger",
+    "sun"
+  ],
+  "female": [
+    "phoenix",
+    "moon",
+    "archer",
+    "healer",
+    "magef",
+    "frost",
+    "cat",
+    "shaman",
+    "dancer",
+    "rose",
+    "star",
+    "pirate"
+  ],
+  "characters": {
+    "dragon": {
+      "idle": {
+        "file": "anim/dragon_idle_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/dragon_attack_sheet_lite.webp",
+        "frames": 32,
+        "cols": 8,
+        "rows": 4,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/dragon_victory_sheet_lite.webp",
+        "frames": 36,
+        "cols": 6,
+        "rows": 6,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/dragon_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "sprint": {
+        "file": "anim/dragon_sprint_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "flinch": {
+        "file": "anim/dragon_flinch_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": false
+      }
+    },
+    "griffin": {
+      "idle": {
+        "file": "anim/griffin_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/griffin_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/griffin_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/griffin_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "bard": {
+      "idle": {
+        "file": "anim/bard_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/bard_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/bard_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/bard_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "smith": {
+      "idle": {
+        "file": "anim/smith_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/smith_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/smith_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/smith_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "magem": {
+      "idle": {
+        "file": "anim/magem_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/magem_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/magem_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/magem_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "lion": {
+      "idle": {
+        "file": "anim/lion_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/lion_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/lion_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/lion_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "rogue": {
+      "idle": {
+        "file": "anim/rogue_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/rogue_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/rogue_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/rogue_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "bear": {
+      "idle": {
+        "file": "anim/bear_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/bear_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/bear_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/bear_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "ronin": {
+      "idle": {
+        "file": "anim/ronin_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/ronin_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/ronin_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/ronin_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "captain": {
+      "idle": {
+        "file": "anim/captain_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/captain_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/captain_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/captain_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "scholar": {
+      "idle": {
+        "file": "anim/scholar_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/scholar_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/scholar_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/scholar_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "ranger": {
+      "idle": {
+        "file": "anim/ranger_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/ranger_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/ranger_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/ranger_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "sun": {
+      "idle": {
+        "file": "anim/sun_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/sun_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/sun_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/sun_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "phoenix": {
+      "idle": {
+        "file": "anim/phoenix_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/phoenix_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/phoenix_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/phoenix_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "moon": {
+      "idle": {
+        "file": "anim/moon_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/moon_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/moon_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/moon_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "archer": {
+      "idle": {
+        "file": "anim/archer_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/archer_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/archer_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/archer_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "healer": {
+      "idle": {
+        "file": "anim/healer_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/healer_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/healer_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/healer_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "magef": {
+      "idle": {
+        "file": "anim/magef_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/magef_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/magef_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/magef_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "frost": {
+      "idle": {
+        "file": "anim/frost_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/frost_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/frost_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/frost_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "cat": {
+      "idle": {
+        "file": "anim/cat_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/cat_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/cat_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/cat_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "shaman": {
+      "idle": {
+        "file": "anim/shaman_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/shaman_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/shaman_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/shaman_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "dancer": {
+      "idle": {
+        "file": "anim/dancer_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/dancer_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/dancer_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/dancer_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "rose": {
+      "idle": {
+        "file": "anim/rose_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/rose_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/rose_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/rose_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "star": {
+      "idle": {
+        "file": "anim/star_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/star_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/star_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/star_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    },
+    "pirate": {
+      "idle": {
+        "file": "anim/pirate_idle_sheet_lite.webp",
+        "frames": 18,
+        "cols": 6,
+        "rows": 3,
+        "fps": 12,
+        "loop": true
+      },
+      "walk": {
+        "file": "anim/pirate_walk_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      },
+      "attack": {
+        "file": "anim/pirate_attack_sheet_lite.webp",
+        "frames": 30,
+        "cols": 6,
+        "rows": 5,
+        "fps": 12,
+        "loop": false
+      },
+      "victory": {
+        "file": "anim/pirate_victory_sheet_lite.webp",
+        "frames": 24,
+        "cols": 6,
+        "rows": 4,
+        "fps": 12,
+        "loop": true
+      }
+    }
+  }
+}
