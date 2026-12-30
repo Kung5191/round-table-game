@@ -6,62 +6,37 @@ const Story = (() => {
   const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  // ฉากเรื่องราวเปิดเกม 6 ซีน: ค่อย ๆ เปิดตัว NPC ทีละฉาก + พื้นฉาก 3D แยกตาม Location + การ์ดบทบาทซ้าย/ขวา
+  // เรื่องราวเปิดเกมแบบหนังโรงเรื่องเดียวต่อเนื่อง (รวม 6 ฉาก Google Flow เป็นไฟล์เดียว 45 วินาที + ซับไทยจับเวลาเป๊ะ)
   const SCENES = [
     {
-      t: 'ดาบแห่งอาเธอร์', v: 'i0', loc: 'throne', locName: 'ลานกลางโต๊ะกลม · ท้องพระโรง', locSub: 'Camelot Round Table Hall', cg: 'throne',
-      spk: 'sword', side: 'L', label: 'ดาบอาเธอร์', card: 'intro/card_sword.webp', col: '#ffd28a', cast: ['arthur'],
-      line: 'ข้าคือเอ็กซ์คาลิเบอร์... ดาบคู่บัลลังก์แห่งอาเธอร์ ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยจรดมือสาบานต่อข้า ว่าจะไม่มีวันทรยศต่อกัน',
-      p: [['ข้าคือเอ็กซ์คาลิเบอร์... ดาบคู่บัลลังก์แห่งอาเธอร์ ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยจรดมือสาบานต่อข้า ว่าจะไม่มีวันทรยศต่อกัน', 'throne']],
-      cam: { yaw: -0.22, pitch: 0.24, dist: 3.3, ox: 0, oy: 0.56, oz: 0 },
-      camTo: { yaw: 0.18, pitch: 0.21, dist: 2.78, ox: 0, oy: 0.58, oz: 0 },
+      t: 'คำสาบานก่อนรุ่งสาง', v: 'i0', loc: 'throne',
+      video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 45.0, vPos: '50% 44%',
+      camPos: [
+        [0.0, '50% 44%'],   // ฉาก 1: ดาบเอ็กซ์คาลิเบอร์กลางโต๊ะกลม
+        [7.4, '48% 24%'],   // ฉาก 2: อาเธอร์สาบานตน
+        [14.8, '38% 22%'],  // ฉาก 3: เมอร์ลินและไม้เท้าคริสตัล
+        [22.2, '50% 22%'],  // ฉาก 4: มอร์เดร็ดหน้าประตูเหล็ก
+        [29.6, '50% 46%'],  // ฉาก 5: ดาบจมทะเลสาบ
+        [37.0, '52% 28%']   // ฉาก 6: เงาใต้ฮู้ดหลังเปลวเทียน
+      ],
+      subs: [
+        [0.10, 2.55, 'ข้าคือเอ็กซ์คาลิเบอร์...'],
+        [2.65, 7.35, 'ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ'],
+        [9.80, 14.35, 'ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!'],
+        [15.05, 17.25, 'คำสาบานนั้นช่างงดงาม...'],
+        [17.40, 22.05, 'แต่คืนนี้ ข้าสัมผัสได้ถึงคำโกหกท่ามกลางพวกเรา'],
+        [22.45, 24.35, 'คำสาบานอันไร้ความหมาย...'],
+        [24.45, 27.60, 'คืนนี้... อาเธอร์จะต้องล่มสลาย!'],
+        [29.95, 33.65, 'เมื่อคำสาบานถูกทำลาย ข้าจึงทิ้งตัวลงสู่ก้นทะเลสาบ'],
+        [33.80, 36.85, 'จงพาข้ากลับมา... ให้ทันก่อนฟ้าสาง!'],
+        [38.90, 41.55, 'มองหน้าคนข้าง ๆ ให้ดี...'],
+        [41.65, 44.30, 'เพราะคนทรยศ... อาจกำลังยิ้มให้เจ้าอยู่ตอนนี้ก็ได้']
+      ],
+      line: '',
+      p: [['ข้าคือเอ็กซ์คาลิเบอร์...', 'throne']],
+      cam: { yaw: 0, pitch: 0.2, dist: 3, ox: 0, oy: 0.55, oz: 0 },
+      camTo: { yaw: 0, pitch: 0.2, dist: 3, ox: 0, oy: 0.55, oz: 0 },
       acts: { arthur: 'hidden', merlin: 'hidden', mordred: 'hidden' }
-    },
-    {
-      t: 'คำสาบานแห่งอัศวิน', v: 'i1', loc: 'throne', locName: 'ลานกลางโต๊ะกลม · ท้องพระโรง', locSub: 'Camelot Round Table Hall', cg: null,
-      video: 'intro/v1.mp4', poster: 'intro/v1_poster.webp', vDur: 8.0, vPos: '48% 24%',
-      spk: 'arthur', side: 'L', label: 'อาเธอร์', card: 'story/arthur.webp', col: '#ffd28a', cast: ['arthur'],
-      line: 'ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!',
-      p: [['ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!', 'arthur']],
-      cam: { yaw: 0.2, pitch: 0.2, dist: 2.85, ox: -0.5, oy: 0.55, oz: 0.16 },
-      camTo: { yaw: 0.34, pitch: 0.18, dist: 2.4, ox: -0.72, oy: 0.57, oz: 0.2 },
-      acts: { arthur: 'walkHero', merlin: 'hidden', mordred: 'hidden' }
-    },
-    {
-      t: 'ลางสังหรณ์ของเมอร์ลิน', v: 'i2', loc: 'throne', locName: 'ลานกลางโต๊ะกลม · ท้องพระโรง', locSub: 'Camelot Round Table Hall', cg: null,
-      spk: 'merlin', side: 'R', label: 'เมอร์ลิน', card: 'story/merlin.webp', col: '#8fd8ff', cast: ['arthur', 'merlin'],
-      line: 'คำสาบานนั้นช่างงดงาม... แต่ระวังไว้ให้ดีเถิดอาเธอร์ เพราะในเงามืดคืนนี้ ข้าสัมผัสได้ถึงคำโกหก ที่กำลังแทรกซึมอยู่ท่ามกลางพวกเรา',
-      p: [['คำสาบานนั้นช่างงดงาม... แต่ระวังไว้ให้ดีเถิดอาเธอร์ เพราะในเงามืดคืนนี้ ข้าสัมผัสได้ถึงคำโกหก ที่กำลังแทรกซึมอยู่ท่ามกลางพวกเรา', 'merlin']],
-      cam: { yaw: -0.18, pitch: 0.2, dist: 2.85, ox: 0.45, oy: 0.55, oz: 0.16 },
-      camTo: { yaw: -0.32, pitch: 0.18, dist: 2.4, ox: 0.7, oy: 0.57, oz: 0.2 },
-      acts: { arthur: 'nod', merlin: 'portalCast', mordred: 'hidden' }
-    },
-    {
-      t: 'เงาทรยศหน้าประตูเมือง', v: 'i3', loc: 'gate', locName: 'ประตูเหล็กกำแพงเมือง', locSub: 'The Iron Gate · Siege Night', cg: 'gate',
-      spk: 'mordred', side: 'R', label: 'มอร์เดร็ด', card: 'story/mordred.webp', col: '#ff6b6b', cast: ['mordred'],
-      line: 'หึ... คำสาบานของพวกเจ้ามันไร้ความหมายตั้งแต่แรกแล้ว คืนนี้ประตูเหล็กจะถูกเปิดออก และบัลลังก์ของอาเธอร์ จะพังทลายลงด้วยมือข้า!',
-      p: [['หึ... คำสาบานของพวกเจ้ามันไร้ความหมายตั้งแต่แรกแล้ว คืนนี้ประตูเหล็กจะถูกเปิดออก และบัลลังก์ของอาเธอร์ จะพังทลายลงด้วยมือข้า!', 'gate']],
-      cam: { yaw: -0.18, pitch: 0.22, dist: 2.85, ox: 0, oy: 0.56, oz: 0 },
-      camTo: { yaw: 0.16, pitch: 0.18, dist: 2.26, ox: 0.04, oy: 0.58, oz: -0.04 },
-      acts: { arthur: 'hidden', merlin: 'hidden', mordred: 'walkBetray' }
-    },
-    {
-      t: 'คืนที่ดาบจมทะเลสาบ', v: 'i4', loc: 'lake', locName: 'ทะเลสาบใต้แสงจันทร์', locSub: 'Moonlit Lake of Avalon', cg: 'lake',
-      spk: 'sword', side: 'L', label: 'ดาบอาเธอร์', card: 'intro/card_sword.webp', col: '#ffd28a', cast: ['arthur', 'merlin'],
-      line: 'และเมื่อคำสาบานถูกทำลายลงด้วยคำลวง... ข้าจึงขอทิ้งตัวลงสู่ก้นทะเลสาบ จงออกตามหาและพาข้ากลับมา ให้ทันก่อนฟ้าสาง!',
-      p: [['และเมื่อคำสาบานถูกทำลายลงด้วยคำลวง... ข้าจึงขอทิ้งตัวลงสู่ก้นทะเลสาบ จงออกตามหาและพาข้ากลับมา ให้ทันก่อนฟ้าสาง!', 'lake']],
-      cam: { yaw: -0.18, pitch: 0.26, dist: 3.42, ox: 0, oy: 0.44, oz: 0.18 },
-      camTo: { yaw: 0.16, pitch: 0.23, dist: 3.02, ox: 0, oy: 0.42, oz: 0.16 },
-      acts: { arthur: 'walkShock', merlin: 'cast', mordred: 'hidden' }
-    },
-    {
-      t: 'คำเตือนก่อนรุ่งสาง', v: 'i5', loc: 'throne', locName: 'ลานกลางโต๊ะกลม · Oaths Before Dawn', locSub: 'Who smiles behind the oath?', cg: 'throne', dark: 1,
-      spk: 'sword', side: 'L', label: 'ดาบอาเธอร์', card: 'intro/card_sword.webp', col: '#ffd28a', cast: ['arthur', 'merlin', 'mordred'],
-      line: 'แต่ก่อนจะก้าวเท้าออกเดินทาง... ลองหันไปมองหน้าคนข้าง ๆ ให้ดี เพราะคนที่ทรยศต่อคำสาบาน อาจกำลังส่งยิ้มให้เจ้าอยู่... ตอนนี้ก็ได้',
-      p: [['แต่ก่อนจะก้าวเท้าออกเดินทาง... ลองหันไปมองหน้าคนข้าง ๆ ให้ดี เพราะคนที่ทรยศต่อคำสาบาน อาจกำลังส่งยิ้มให้เจ้าอยู่... ตอนนี้ก็ได้', 'throne']],
-      cam: { yaw: -0.28, pitch: 0.23, dist: 3.16, ox: 0, oy: 0.55, oz: 0 },
-      camTo: { yaw: 0.26, pitch: 0.2, dist: 2.8, ox: 0, oy: 0.57, oz: 0 },
-      acts: { arthur: 'tense', merlin: 'tense', mordred: 'betrayTalk' }
     }
   ];
 
@@ -1015,19 +990,25 @@ const Story = (() => {
     vid.addEventListener('timeupdate', () => {
       const cue = SCENES[RT.idx];
       if (!cue?.video) return;
-      const d = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (cue.vDur || RT.dur || 8);
-      const u = cl(vid.currentTime / d);
+      const t = vid.currentTime;
+      const d = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (cue.vDur || RT.dur || 45);
+      const u = cl(t / d);
       const bar = vid.parentElement?.querySelector('.st3d-bar i');
       if (bar) bar.style.width = `${(((RT.idx + u) / N) * 100).toFixed(2)}%`;
-      // รองรับซับแยกช่วงเวลาสำหรับวิดีโอยาวเรื่องเดียว (cue.subs = [[start, end, text], ...])
+      // โฟกัสหน้าตัวละครแต่ละฉากอัตโนมัติบนจอมือถือแนวตั้ง
+      if (cue.camPos?.length) {
+        let pos = cue.camPos[0][1];
+        for (let k = 0; k < cue.camPos.length; k++) if (t >= cue.camPos[k][0]) pos = cue.camPos[k][1];
+        if (vid.style.objectPosition !== pos) vid.style.objectPosition = pos;
+      }
+      // ซับไทยจับเวลาอัตโนมัติสำหรับวิดีโอยาวเรื่องเดียว
       if (cue.subs?.length) {
-        const t = vid.currentTime;
         const hit = cue.subs.find(x => t >= x[0] && t < x[1]);
         const txt = hit ? hit[2] : '';
         if (txt !== RT.subTxt) {
           RT.subTxt = txt;
           const p = vid.parentElement?.querySelector('.st3d-sub p');
-          if (p) { p.textContent = txt ? nb(txt) : ''; p.classList.toggle('off', !txt); }
+          if (p) { p.innerHTML = txt ? nb(txt) : ''; p.classList.toggle('off', !txt); }
         }
       }
     });
@@ -1164,8 +1145,7 @@ const Story = (() => {
     const um = root.querySelector('.st3d-um');
     const idx = +(root.dataset.i || 0), dur = +(root.dataset.d || 8.5);
     const cue = SCENES[idx] || SCENES[0], demo = !!root.closest('.scr');
-    loadAll();
-    bindOrbit(cv);
+    if (!cue.video) { loadAll(); bindOrbit(cv); }
     if (vid) bindVideo(vid, um);
     if (!demo && SCENES[idx + 1]?.video) preloadVideo(SCENES[idx + 1].video);
 
@@ -1214,18 +1194,22 @@ const Story = (() => {
   function view(i, g, ctrl = '') {
     const idx = cl(i | 0, 0, N - 1), s = SCENES[idx], T = pace(idx, g);
     const pct = ((idx / N) * 100).toFixed(2);
+    const curSub = s.subs?.length ? RT.subTxt : s.line;
     return `<div class="story st3d${s.video ? ' has-vid' : ''} tolling" data-k="st" data-i="${idx}" data-d="${T.d.toFixed(2)}" role="dialog" aria-modal="true" aria-label="เรื่องราว">
   <canvas class="st3d-cv" data-k="st3d-cv"></canvas>
   <video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video>
   <div class="st3d-vig" aria-hidden="true"></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-  <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}">${nb(s.line)}</p></div>
+  <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}"${curSub ? '' : ' class="off"'}>${curSub ? nb(curSub) : ''}</p></div>
   ${ctrl}
 </div>`;
   }
 
-  const warm = () => { loadAll(); };
+  const warm = () => {
+    if (SCENES[0]?.poster) { const im = new Image(); im.src = SCENES[0].poster; }
+    else loadAll();
+  };
   // สายสัมพันธ์ของตัวละครหนึ่งตัว: ถ้ารู้รายชื่อตัวละครในเกม คนที่อยู่ในเกมจะขึ้นก่อน
   const links = (r, cast) => { const l = LINK[r].map(([o, t]) => [o, t, cast ? cast.includes(o) : true]).sort((a, b) => b[2] - a[2]); return `<ul class="kin">${l.map(([o, t, on]) => `<li class="${on ? '' : 'out'}">${Art.figure(o)}<span><b>${Art.ROLE[o].n}</b>${t}${cast && !on ? ' <small>ไม่อยู่ในเกมนี้</small>' : ''}</span></li>`).join('')}</ul>`; };
 
