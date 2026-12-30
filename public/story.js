@@ -6,34 +6,34 @@ const Story = (() => {
   const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  // เรื่องราวเปิดเกมแบบหนังโรงเรื่องเดียวต่อเนื่อง (รวม 6 ฉาก Google Flow เป็นไฟล์เดียว 45 วินาที + ซับไทยจับเวลาเป๊ะ)
+  // เรื่องราวเปิดเกมแบบหนังโรงต่อเนื่องเรื่องเดียว (Long Take 15 วิ + มอร์เดร็ด + ทะเลสาบ + คนทรยศ รวม 37.2 วิ + ซับไทย + VFX 60fps)
   const SCENES = [
     {
       t: 'คำสาบานก่อนรุ่งสาง', v: 'i0', loc: 'throne',
-      video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 45.0, vPos: '50% 44%',
+      video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 37.2, vPos: '50% 45%',
       camPos: [
-        [0.0, '50% 44%'],   // ฉาก 1: ดาบเอ็กซ์คาลิเบอร์กลางโต๊ะกลม
-        [7.4, '48% 24%'],   // ฉาก 2: อาเธอร์สาบานตน
-        [14.8, '38% 22%'],  // ฉาก 3: เมอร์ลินและไม้เท้าคริสตัล
-        [22.2, '50% 22%'],  // ฉาก 4: มอร์เดร็ดหน้าประตูเหล็ก
-        [29.6, '50% 46%'],  // ฉาก 5: ดาบจมทะเลสาบ
-        [37.0, '52% 28%']   // ฉาก 6: เงาใต้ฮู้ดหลังเปลวเทียน
+        [0.0, '50% 45%'],    // ดาบเอ็กซ์คาลิเบอร์กลางโต๊ะกลม
+        [3.6, '66% 26%'],    // อาเธอร์ก้าวเข้ามา
+        [5.0, '52% 24%'],    // อาเธอร์ชักดาบชูขึ้นฟ้า
+        [8.8, '64% 24%'],    // เมอร์ลินหลังเสาหิน
+        [10.8, '54% 24%'],   // เมอร์ลินเปิดวงเวทสีฟ้า
+        [14.45, '50% 22%'],  // มอร์เดร็ดหน้าประตูเหล็ก
+        [21.85, '50% 46%'],  // ดาบจมทะเลสาบ
+        [29.20, '52% 28%']   // เงาใต้ฮู้ดหลังเปลวเทียน
       ],
       subs: [
-        [0.10, 2.55, 'ข้าคือเอ็กซ์คาลิเบอร์...'],
-        [2.65, 7.35, 'ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ'],
-        [9.80, 14.35, 'ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!'],
-        [15.05, 17.25, 'คำสาบานนั้นช่างงดงาม...'],
-        [17.40, 22.05, 'แต่คืนนี้ ข้าสัมผัสได้ถึงคำโกหกท่ามกลางพวกเรา'],
-        [22.45, 24.35, 'คำสาบานอันไร้ความหมาย...'],
-        [24.45, 27.60, 'คืนนี้... อาเธอร์จะต้องล่มสลาย!'],
-        [29.95, 33.65, 'เมื่อคำสาบานถูกทำลาย ข้าจึงทิ้งตัวลงสู่ก้นทะเลสาบ'],
-        [33.80, 36.85, 'จงพาข้ากลับมา... ให้ทันก่อนฟ้าสาง!'],
-        [38.90, 41.55, 'มองหน้าคนข้าง ๆ ให้ดี...'],
-        [41.65, 44.30, 'เพราะคนทรยศ... อาจกำลังยิ้มให้เจ้าอยู่ตอนนี้ก็ได้']
+        [0.10, 3.85, 'ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ'],
+        [4.75, 8.25, 'ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!'],
+        [10.50, 14.35, 'แต่คืนนี้... ข้าสัมผัสได้ถึงคำโกหกท่ามกลางพวกเรา'],
+        [14.65, 16.55, 'คำสาบานอันไร้ความหมาย...'],
+        [16.65, 20.10, 'คืนนี้... อาเธอร์จะต้องล่มสลาย!'],
+        [22.10, 25.85, 'เมื่อคำสาบานถูกทำลาย ข้าจึงทิ้งตัวลงสู่ก้นทะเลสาบ'],
+        [26.00, 29.10, 'จงพาข้ากลับมา... ให้ทันก่อนฟ้าสาง!'],
+        [31.10, 33.75, 'มองหน้าคนข้าง ๆ ให้ดี...'],
+        [33.85, 36.60, 'เพราะคนทรยศ... อาจกำลังยิ้มให้เจ้าอยู่ตอนนี้ก็ได้']
       ],
       line: '',
-      p: [['ข้าคือเอ็กซ์คาลิเบอร์...', 'throne']],
+      p: [['ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ', 'throne']],
       cam: { yaw: 0, pitch: 0.2, dist: 3, ox: 0, oy: 0.55, oz: 0 },
       camTo: { yaw: 0, pitch: 0.2, dist: 3, ox: 0, oy: 0.55, oz: 0 },
       acts: { arthur: 'hidden', merlin: 'hidden', mordred: 'hidden' }
@@ -921,16 +921,19 @@ const Story = (() => {
     ctx.restore();
   }
 
-  // ---------- ตัวเรนเดอร์ 3D Stage + คลิปวิดีโอ Google Flow แบบเล่นต่อเนื่อง ----------
-  const RT = { raf: 0, cv: null, vidEl: null, vidSrc: '', soundOn: true, onEnd: null, preEl: null, preUrl: '', subTxt: '', idx: -1, loc: '', t0: 0, dur: 8.5, t: 0, prev: 0, locW: { throne: 1, gate: 0, lake: 0 }, dark: 0, yaw: 0, pitch: 0 };
+  // ---------- ตัวเรนเดอร์ 3D Stage + คลิปวิดีโอ Google Flow + Cinema Motion & VFX 60fps ----------
+  const RT = { raf: 0, fxRaf: 0, cv: null, fxCv: null, vwEl: null, vidEl: null, vidSrc: '', soundOn: true, onEnd: null, preEl: null, preUrl: '', subTxt: '', idx: -1, loc: '', t0: 0, dur: 8.5, t: 0, prev: 0, locW: { throne: 1, gate: 0, lake: 0 }, dark: 0, yaw: 0, pitch: 0 };
+  const FX_P = Array.from({ length: 42 }, (_, i) => ({ x: (i * .6180339) % 1, y: (i * .381966 + .17) % 1, s: .45 + ((i * 19) % 10) / 10, sp: .5 + ((i * 31) % 12) / 12, ph: i * 1.37 }));
 
   function stop() {
     if (RT.raf) { cancelAnimationFrame(RT.raf); RT.raf = 0; }
+    if (RT.fxRaf) { cancelAnimationFrame(RT.fxRaf); RT.fxRaf = 0; }
     if (RT.vidEl) {
       try { RT.vidEl.pause(); RT.vidEl.removeAttribute('src'); RT.vidEl.load(); } catch {}
       RT.vidEl = null;
     }
-    RT.cv = null; RT.vidSrc = ''; RT.subTxt = ''; RT.onEnd = null; RT.idx = -1; RT.loc = ''; RT.yaw = 0; RT.pitch = 0;
+    if (RT.vwEl) { RT.vwEl.style.transform = ''; RT.vwEl = null; }
+    RT.cv = null; RT.fxCv = null; RT.vidSrc = ''; RT.subTxt = ''; RT.onEnd = null; RT.idx = -1; RT.loc = ''; RT.yaw = 0; RT.pitch = 0;
   }
 
   function syncAudio(on) {
@@ -939,7 +942,7 @@ const Story = (() => {
     if (!v || !v.isConnected) return;
     const demo = !!v.closest('.scr');
     v.muted = demo || !RT.soundOn;
-    const um = v.parentElement?.querySelector('.st3d-um');
+    const um = v.closest('.story.st3d')?.querySelector('.st3d-um');
     if (um) um.hidden = true;
     if (!demo && RT.soundOn && v.paused && v.getAttribute('src')) {
       v.play().catch(() => {
@@ -990,10 +993,11 @@ const Story = (() => {
     vid.addEventListener('timeupdate', () => {
       const cue = SCENES[RT.idx];
       if (!cue?.video) return;
+      const root = vid.closest('.story.st3d');
       const t = vid.currentTime;
-      const d = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (cue.vDur || RT.dur || 45);
+      const d = (isFinite(vid.duration) && vid.duration > 0) ? vid.duration : (cue.vDur || RT.dur || 37.2);
       const u = cl(t / d);
-      const bar = vid.parentElement?.querySelector('.st3d-bar i');
+      const bar = root?.querySelector('.st3d-bar i');
       if (bar) bar.style.width = `${(((RT.idx + u) / N) * 100).toFixed(2)}%`;
       // โฟกัสหน้าตัวละครแต่ละฉากอัตโนมัติบนจอมือถือแนวตั้ง
       if (cue.camPos?.length) {
@@ -1007,7 +1011,7 @@ const Story = (() => {
         const txt = hit ? hit[2] : '';
         if (txt !== RT.subTxt) {
           RT.subTxt = txt;
-          const p = vid.parentElement?.querySelector('.st3d-sub p');
+          const p = root?.querySelector('.st3d-sub p');
           if (p) { p.innerHTML = txt ? nb(txt) : ''; p.classList.toggle('off', !txt); }
         }
       }
@@ -1025,6 +1029,107 @@ const Story = (() => {
         umBtn.hidden = true;
         vid.play().catch(() => {});
       });
+    }
+  }
+
+  // ลูป Motion Rig + VFX 60fps ทับวิดีโอ (กล้องขยับ/สั่นรับจังหวะดาบ ฟ้าผ่า น้ำกระเซ็น หัวใจเต้น + อนุภาคแยกตามฉาก)
+  function drawVfx(now) {
+    const vid = RT.vidEl, fx = RT.fxCv, vw = RT.vwEl;
+    if (!vid || !fx || !vw || !vid.isConnected || !SCENES[RT.idx]?.video) { RT.fxRaf = 0; return; }
+    RT.fxRaf = requestAnimationFrame(drawVfx);
+    const t = vid.currentTime || 0, rt = now * .001;
+    const dpr = min(devicePixelRatio || 1, 2), w = fx.clientWidth || 480, h = fx.clientHeight || 270;
+    if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
+    const ctx = fx.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    // ระบุช่วงของหนัง 37.2 วิ: 0=ดาบ, 1=อาเธอร์ชักดาบ, 2=เมอร์ลินวงเวท, 3=มอร์เดร็ดพายุ, 4=ทะเลสาบ, 5=คนทรยศ
+    const seg = t < 4.4 ? 0 : t < 8.6 ? 1 : t < 14.45 ? 2 : t < 21.85 ? 3 : t < 29.2 ? 4 : 5;
+    const starts = [0, 4.4, 8.6, 14.45, 21.85, 29.2], ends = [4.4, 8.6, 14.45, 21.85, 29.2, 37.2];
+    const u = cl((t - starts[seg]) / max(.1, ends[seg] - starts[seg]));
+
+    let sc = seg <= 2 ? 1.015 + u * .035 : 1.03 + u * .095;
+    let tx = sin(rt * .75 + seg) * (seg <= 2 ? 2.2 : 3.5);
+    let ty = cos(rt * .58 + seg) * (seg <= 2 ? 1.6 : 2.4);
+    let rot = sin(rt * .45) * .25, shake = 0, flash = 0, pulse = 0;
+
+    if (seg === 1 && t >= 5.15 && t <= 5.85) { const k = 1 - (t - 5.15) / .7; shake = k * 5.2; flash = k * .22; }
+    else if (seg === 2 && t >= 11.0 && t <= 12.1) { const k = sin(((t - 11.0) / 1.1) * PI); flash = k * .18; }
+    else if (seg === 3) {
+      if (t >= 16.5 && t <= 17.3) { const k = 1 - (t - 16.5) / .8; shake = k * 7.5; flash = k * k * .42; }
+      if (t >= 19.9 && t <= 20.5) { const k = 1 - (t - 19.9) / .6; shake = k * 5.0; flash = k * k * .30; }
+    } else if (seg === 4) {
+      ty += u * 6;
+      if (t >= 27.0 && t <= 28.4) { const k = sin(((t - 27.0) / 1.4) * PI); shake = k * 3.5; flash = k * .22; }
+    } else if (seg === 5) {
+      sc = 1.04 + u * .12;
+      const beat = (t - 29.55) % 1.25;
+      if (beat >= 0 && beat < .28) { pulse = sin((beat / .28) * PI); sc += pulse * .018; }
+    }
+    if (shake > 0) {
+      tx += (sin(now * .09) + cos(now * .17)) * shake;
+      ty += (cos(now * .11) - sin(now * .19)) * shake * .7;
+    }
+    vw.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (seg === 0 || seg === 1) {
+      for (let i = 0; i < 28; i++) {
+        const p = FX_P[i], px = ((p.x + rt * .026 * p.sp) % 1) * w, py = ((p.y - rt * .034 * p.sp + 10) % 1) * h;
+        const a = .24 + .4 * sin(rt * 2.3 + p.ph), r = (1.1 + p.s * 1.9) * 2.6;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(255,236,175,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,200,90,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    } else if (seg === 2) {
+      for (let i = 0; i < 34; i++) {
+        const p = FX_P[i], px = ((p.x + sin(rt * .6 * p.sp + p.ph) * .04 + 1) % 1) * w, py = ((p.y - rt * .055 * p.sp + 10) % 1) * h;
+        const a = .3 + .48 * sin(rt * 3.1 + p.ph), r = (1.2 + p.s * 2.1) * 3;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(170,240,255,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(65,175,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    } else if (seg === 3) {
+      ctx.strokeStyle = 'rgba(205,222,248,0.28)'; ctx.lineWidth = 1.1;
+      for (let r = 0; r < 30; r++) {
+        const rx = ((r * 43 - rt * 195) % (w + 80) + w + 80) % (w + 80) - 40, ry = ((r * 67 + rt * 560) % (h + 60)) - 30;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 20); ctx.stroke();
+      }
+      for (let i = 0; i < 24; i++) {
+        const p = FX_P[i], px = ((p.x + rt * .08 * p.sp + sin(rt * 3 + p.ph) * .02) % 1) * w, py = ((p.y - rt * .12 * p.sp + 10) % 1) * h;
+        const a = .42 + .42 * sin(rt * 4 + p.ph), r = (1.3 + p.s * 2.0) * 2.8;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(255,138,76,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,40,20,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    } else if (seg === 4) {
+      for (let i = 0; i < 30; i++) {
+        const p = FX_P[i], px = ((p.x + sin(rt * .8 + p.ph) * .03 + 1) % 1) * w, py = ((p.y - rt * .06 * p.sp + 10) % 1) * h;
+        const a = .3 + .44 * sin(rt * 2.4 + p.ph), r = (1.4 + p.s * 2.2) * 3;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(145,248,255,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(60,210,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    } else {
+      for (let i = 0; i < 18; i++) {
+        const p = FX_P[i], px = ((p.x + sin(rt * .9 + p.ph) * .02 + 1) % 1) * w, py = ((p.y - rt * .042 * p.sp + 10) % 1) * h;
+        const a = .22 + .36 * sin(rt * 2.8 + p.ph), r = (1.1 + p.s * 1.5) * 2.6;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(255,195,110,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    }
+    if (flash > .01) {
+      ctx.fillStyle = seg === 4 || seg === 2 ? `rgba(150,245,255,${flash.toFixed(2)})` : seg === 3 ? `rgba(225,238,255,${flash.toFixed(2)})` : `rgba(255,232,170,${flash.toFixed(2)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.restore();
+    if (pulse > .02) {
+      const vg = ctx.createRadialGradient(w * .5, h * .45, w * .18, w * .5, h * .5, max(w, h) * .72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(120,12,18,${(pulse * .42).toFixed(2)})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
     }
   }
 
@@ -1142,6 +1247,8 @@ const Story = (() => {
     if (!root) { stop(); return; }
     const cv = root.querySelector('canvas.st3d-cv'); if (!cv) return;
     const vid = root.querySelector('video.st3d-vid');
+    const vw = root.querySelector('.st3d-vw');
+    const fx = root.querySelector('canvas.st3d-fx');
     const um = root.querySelector('.st3d-um');
     const idx = +(root.dataset.i || 0), dur = +(root.dataset.d || 8.5);
     const cue = SCENES[idx] || SCENES[0], demo = !!root.closest('.scr');
@@ -1163,6 +1270,7 @@ const Story = (() => {
     if (cue.video && vid) {
       root.classList.add('has-vid');
       if (RT.raf) { cancelAnimationFrame(RT.raf); RT.raf = 0; }
+      RT.vwEl = vw; RT.fxCv = fx;
       if (RT.vidEl !== vid || RT.vidSrc !== cue.video || isNew) {
         RT.vidEl = vid; RT.vidSrc = cue.video;
         vid.poster = cue.poster || '';
@@ -1181,23 +1289,26 @@ const Story = (() => {
           });
         }
       }
+      if (!RT.fxRaf && vw && fx) RT.fxRaf = requestAnimationFrame(drawVfx);
       return;
     }
 
     root.classList.remove('has-vid');
+    if (RT.fxRaf) { cancelAnimationFrame(RT.fxRaf); RT.fxRaf = 0; }
     if (um) um.hidden = true;
     if (vid && !vid.paused) { try { vid.pause(); } catch {} }
     if (!RT.raf) { RT.prev = performance.now(); RT.raf = requestAnimationFrame(drawFrame); }
   }
 
-  // สร้าง HTML หน้าเรื่องราวแบบหนังยาวต่อเนื่อง: ไม่มีกรอบข้อความ ไม่มีการ์ดบทบาท ไม่มีปุ่มกดเปลี่ยนฉาก เหลือเฉพาะซับไทยแบบหนังโรง
+  // สร้าง HTML หน้าเรื่องราวแบบหนังยาวต่อเนื่อง: ไม่มีกรอบข้อความ ไม่มีการ์ดบทบาท ไม่มีปุ่มกดเปลี่ยนฉาก เหลือเฉพาะซับไทยแบบหนังโรง + VFX 60fps
   function view(i, g, ctrl = '') {
     const idx = cl(i | 0, 0, N - 1), s = SCENES[idx], T = pace(idx, g);
     const pct = ((idx / N) * 100).toFixed(2);
     const curSub = s.subs?.length ? RT.subTxt : s.line;
     return `<div class="story st3d${s.video ? ' has-vid' : ''} tolling" data-k="st" data-i="${idx}" data-d="${T.d.toFixed(2)}" role="dialog" aria-modal="true" aria-label="เรื่องราว">
   <canvas class="st3d-cv" data-k="st3d-cv"></canvas>
-  <video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video>
+  <div class="st3d-vw" data-k="st3d-vw"><video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video></div>
+  <canvas class="st3d-fx" data-k="st3d-fx" aria-hidden="true"></canvas>
   <div class="st3d-vig" aria-hidden="true"></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>

@@ -202,9 +202,11 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .story.st3d{background:#091a20}
 .st3d-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;z-index:1}
 .st3d-cv:active{cursor:grabbing}
-.st3d-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;z-index:2;opacity:0;pointer-events:none;transition:opacity .35s ease,object-position .55s ease;background:#091a20}
-.story.st3d.has-vid .st3d-vid{opacity:1}
-.st3d-vig{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(#040c1266,#040c1200 18%,#040c1200 58%,#040c12cc 92%,#040c12eb)}
+.st3d-vw{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;transition:opacity .35s ease;will-change:transform;transform-origin:center center;background:#091a20}
+.story.st3d.has-vid .st3d-vw{opacity:1}
+.st3d-vid{width:100%;height:100%;object-fit:cover;display:block;transition:object-position .55s ease}
+.st3d-fx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block}
+.st3d-vig{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(#040c1266,#040c1200 18%,#040c1200 58%,#040c12cc 92%,#040c12eb)}
 .st3d-bar{position:absolute;inset:max(10px,env(safe-area-inset-top)) 14px auto;z-index:6;height:3px;border-radius:999px;background:#ffffff30;overflow:hidden;pointer-events:none}
 .st3d-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#dcaa6c,#ffe6a6,#ffd28a);transition:width .25s linear}
 .st3d-um{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 16px);right:14px;z-index:9;border:1px solid #ffd28a88;border-radius:999px;padding:6px 12px;background:#041418d9;color:#ffd28a;font:700 12px/1.2 var(--ui);backdrop-filter:blur(4px);cursor:pointer}
