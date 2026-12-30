@@ -6,31 +6,32 @@ const Story = (() => {
   const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
   const mix = (a, b, t) => a + (b - a) * t;
 
-  // เรื่องราวเปิดเกมแบบหนังโรงต่อเนื่องเรื่องเดียว (Long Take 15 วิ + มอร์เดร็ด + ทะเลสาบ + คนทรยศ รวม 37.2 วิ + ซับไทย + VFX 60fps)
+  // เรื่องราวเปิดเกมแบบ Dual Long Take ต่อเนื่อง (34.4 วิ: Long Take 1 + Dark Long Take 2 + ฉากปิดชื่อเกม + ซับไทย + VFX 60fps)
   const SCENES = [
     {
       t: 'คำสาบานก่อนรุ่งสาง', v: 'i0', loc: 'throne',
-      video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 37.2, vPos: '50% 45%',
+      video: 'intro/story.mp4', poster: 'intro/story_poster.webp', vDur: 34.4, vPos: '50% 45%',
+      titleAt: [30.45, 33.75],
       camPos: [
         [0.0, '50% 45%'],    // ดาบเอ็กซ์คาลิเบอร์กลางโต๊ะกลม
         [3.6, '66% 26%'],    // อาเธอร์ก้าวเข้ามา
         [5.0, '52% 24%'],    // อาเธอร์ชักดาบชูขึ้นฟ้า
         [8.8, '64% 24%'],    // เมอร์ลินหลังเสาหิน
         [10.8, '54% 24%'],   // เมอร์ลินเปิดวงเวทสีฟ้า
-        [14.45, '50% 22%'],  // มอร์เดร็ดหน้าประตูเหล็ก
-        [21.85, '50% 46%'],  // ดาบจมทะเลสาบ
-        [29.20, '52% 28%']   // เงาใต้ฮู้ดหลังเปลวเทียน
+        [14.5, '50% 24%'],   // มอร์เดร็ดชักดาบฟันกลางพายุ
+        [18.2, '50% 44%'],   // ดาบเอ็กซ์คาลิเบอร์จมลงใต้น้ำ
+        [22.0, '50% 34%']    // โต๊ะกลมใต้แสงเทียนและเงาใต้ฮู้ด
       ],
       subs: [
         [0.10, 3.85, 'ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ'],
         [4.75, 8.25, 'ข้าขอสาบาน... ว่าจะปกป้องอาณาจักรนี้ด้วยชีวิตของข้า!'],
         [10.50, 14.35, 'แต่คืนนี้... ข้าสัมผัสได้ถึงคำโกหกท่ามกลางพวกเรา'],
-        [14.65, 16.55, 'คำสาบานอันไร้ความหมาย...'],
-        [16.65, 20.10, 'คืนนี้... อาเธอร์จะต้องล่มสลาย!'],
-        [22.10, 25.85, 'เมื่อคำสาบานถูกทำลาย ข้าจึงทิ้งตัวลงสู่ก้นทะเลสาบ'],
-        [26.00, 29.10, 'จงพาข้ากลับมา... ให้ทันก่อนฟ้าสาง!'],
-        [31.10, 33.75, 'มองหน้าคนข้าง ๆ ให้ดี...'],
-        [33.85, 36.60, 'เพราะคนทรยศ... อาจกำลังยิ้มให้เจ้าอยู่ตอนนี้ก็ได้']
+        [14.70, 16.05, 'คำสาบานอันไร้ความหมาย...'],
+        [16.15, 18.00, 'คืนนี้... อาเธอร์จะต้องล่มสลาย!'],
+        [18.65, 20.50, 'ข้าจึงทิ้งตัวลงสู่ก้นทะเลสาบ...'],
+        [20.60, 22.15, 'จงพาข้ากลับมา... ให้ทันก่อนฟ้าสาง!'],
+        [24.00, 26.85, 'มองหน้าคนข้าง ๆ ให้ดี...'],
+        [27.45, 30.25, 'เพราะคนทรยศ... อาจกำลังยิ้มให้เจ้าอยู่ตอนนี้ก็ได้']
       ],
       line: '',
       p: [['ณ โต๊ะกลมแห่งนี้ อัศวินทุกคนเคยสาบานว่าจะไม่มีวันทรยศ', 'throne']],
@@ -1032,50 +1033,72 @@ const Story = (() => {
     }
   }
 
-  // ลูป Motion Rig + VFX 60fps ทับวิดีโอ (กล้องขยับ/สั่นรับจังหวะดาบ ฟ้าผ่า น้ำกระเซ็น หัวใจเต้น + อนุภาคแยกตามฉาก)
+  // ลูป Motion Rig + VFX 60fps ทับวิดีโอ + ฉากปิดชื่อเกม Oaths Before Dawn (34.4 วิ)
   function drawVfx(now) {
     const vid = RT.vidEl, fx = RT.fxCv, vw = RT.vwEl;
     if (!vid || !fx || !vw || !vid.isConnected || !SCENES[RT.idx]?.video) { RT.fxRaf = 0; return; }
     RT.fxRaf = requestAnimationFrame(drawVfx);
-    const t = vid.currentTime || 0, rt = now * .001;
+    const cue = SCENES[RT.idx], t = vid.currentTime || 0, rt = now * .001;
     const dpr = min(devicePixelRatio || 1, 2), w = fx.clientWidth || 480, h = fx.clientHeight || 270;
     if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
     const ctx = fx.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // ระบุช่วงของหนัง 37.2 วิ: 0=ดาบ, 1=อาเธอร์ชักดาบ, 2=เมอร์ลินวงเวท, 3=มอร์เดร็ดพายุ, 4=ทะเลสาบ, 5=คนทรยศ
-    const seg = t < 4.4 ? 0 : t < 8.6 ? 1 : t < 14.45 ? 2 : t < 21.85 ? 3 : t < 29.2 ? 4 : 5;
-    const starts = [0, 4.4, 8.6, 14.45, 21.85, 29.2], ends = [4.4, 8.6, 14.45, 21.85, 29.2, 37.2];
+    // ควบคุมฉากปิดชื่อเกม Oaths Before Dawn
+    const ttl = vid.closest('.story.st3d')?.querySelector('.st3d-title');
+    if (ttl && cue.titleAt) {
+      const show = t >= cue.titleAt[0], fading = t >= cue.titleAt[1];
+      ttl.classList.toggle('on', show);
+      ttl.classList.toggle('out', fading);
+    }
+
+    // ช่วงของ Dual Long Take 34.4 วิ: 0=ดาบ, 1=อาเธอร์, 2=เมอร์ลิน, 3=มอร์เดร็ดฟัน, 4=ใต้น้ำทะเลสาบ, 5=คนทรยศ, 6=ชื่อเกม
+    const seg = t < 4.4 ? 0 : t < 8.6 ? 1 : t < 14.5 ? 2 : t < 18.2 ? 3 : t < 22.0 ? 4 : t < 30.45 ? 5 : 6;
+    const starts = [0, 4.4, 8.6, 14.5, 18.2, 22.0, 30.45], ends = [4.4, 8.6, 14.5, 18.2, 22.0, 30.45, 34.4];
     const u = cl((t - starts[seg]) / max(.1, ends[seg] - starts[seg]));
 
-    let sc = seg <= 2 ? 1.015 + u * .035 : 1.03 + u * .095;
-    let tx = sin(rt * .75 + seg) * (seg <= 2 ? 2.2 : 3.5);
-    let ty = cos(rt * .58 + seg) * (seg <= 2 ? 1.6 : 2.4);
-    let rot = sin(rt * .45) * .25, shake = 0, flash = 0, pulse = 0;
+    let sc = seg === 6 ? 1 : seg <= 4 ? 1.015 + u * .035 : 1.02 + u * .05;
+    let tx = seg === 6 ? 0 : sin(rt * .75 + seg) * 2.2;
+    let ty = seg === 6 ? 0 : cos(rt * .58 + seg) * 1.6;
+    let rot = seg === 6 ? 0 : sin(rt * .45) * .22, shake = 0, flash = 0, pulse = 0;
 
-    if (seg === 1 && t >= 5.15 && t <= 5.85) { const k = 1 - (t - 5.15) / .7; shake = k * 5.2; flash = k * .22; }
-    else if (seg === 2 && t >= 11.0 && t <= 12.1) { const k = sin(((t - 11.0) / 1.1) * PI); flash = k * .18; }
-    else if (seg === 3) {
-      if (t >= 16.5 && t <= 17.3) { const k = 1 - (t - 16.5) / .8; shake = k * 7.5; flash = k * k * .42; }
-      if (t >= 19.9 && t <= 20.5) { const k = 1 - (t - 19.9) / .6; shake = k * 5.0; flash = k * k * .30; }
-    } else if (seg === 4) {
-      ty += u * 6;
-      if (t >= 27.0 && t <= 28.4) { const k = sin(((t - 27.0) / 1.4) * PI); shake = k * 3.5; flash = k * .22; }
-    } else if (seg === 5) {
-      sc = 1.04 + u * .12;
-      const beat = (t - 29.55) % 1.25;
-      if (beat >= 0 && beat < .28) { pulse = sin((beat / .28) * PI); sc += pulse * .018; }
+    if (seg === 1 && t >= 5.15 && t <= 5.85) { const k = 1 - (t - 5.15) / .7; shake = k * 5.0; flash = k * .22; }
+    else if (seg === 2 && t >= 11.0 && t <= 12.1) { flash = sin(((t - 11.0) / 1.1) * PI) * .18; }
+    else if (seg === 3 && t >= 16.3 && t <= 17.35) { const k = 1 - (t - 16.3) / 1.05; shake = k * 7.2; flash = k * k * .38; }
+    else if (seg === 4 && t >= 18.5 && t <= 19.6) { const k = sin(((t - 18.5) / 1.1) * PI); shake = k * 3.2; flash = k * .20; }
+    else if (seg === 5) {
+      const beat = (t - 22.4) % 1.25;
+      if (beat >= 0 && beat < .28) { pulse = sin((beat / .28) * PI); sc += pulse * .016; }
+    } else if (seg === 6 && t >= 30.50 && t <= 31.35) {
+      flash = Math.pow(1 - (t - 30.50) / .85, 2) * .28;
     }
+
     if (shake > 0) {
       tx += (sin(now * .09) + cos(now * .17)) * shake;
       ty += (cos(now * .11) - sin(now * .19)) * shake * .7;
     }
-    vw.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
+    vw.style.transform = seg === 6 ? 'none' : `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    if (seg === 0 || seg === 1) {
+    if (seg === 6) {
+      // แสงรุ่งสางสีทองอุ่น + สะเก็ดไฟทองลอยหลังชื่อเกม Oaths Before Dawn
+      const haloA = (t >= 33.75 ? max(0, (34.4 - t) / .65) : min(1, (t - 30.45) / .7)) * (.24 + .05 * sin(rt * 2.2));
+      const hg = ctx.createRadialGradient(w * .5, h * .48, 0, w * .5, h * .48, max(w, h) * .48);
+      hg.addColorStop(0, `rgba(255,212,130,${haloA.toFixed(2)})`);
+      hg.addColorStop(.55, `rgba(180,110,45,${(haloA * .35).toFixed(2)})`);
+      hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg; ctx.fillRect(0, 0, w, h);
+      const fadeEnd = t >= 33.75 ? max(0, (34.4 - t) / .65) : 1;
+      for (let i = 0; i < 34; i++) {
+        const p = FX_P[i], px = ((p.x + sin(rt * .7 + p.ph) * .03 + 1) % 1) * w, py = ((p.y - rt * .065 * p.sp + 10) % 1) * h;
+        const a = (.28 + .46 * sin(rt * 2.6 + p.ph)) * fadeEnd, r = (1.1 + p.s * 1.9) * 2.8;
+        const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, `rgba(255,232,165,${a.toFixed(2)})`); g.addColorStop(1, 'rgba(255,170,60,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, r, 0, 6.29); ctx.fill();
+      }
+    } else if (seg <= 1) {
       for (let i = 0; i < 28; i++) {
         const p = FX_P[i], px = ((p.x + rt * .026 * p.sp) % 1) * w, py = ((p.y - rt * .034 * p.sp + 10) % 1) * h;
         const a = .24 + .4 * sin(rt * 2.3 + p.ph), r = (1.1 + p.s * 1.9) * 2.6;
@@ -1122,7 +1145,7 @@ const Story = (() => {
       }
     }
     if (flash > .01) {
-      ctx.fillStyle = seg === 4 || seg === 2 ? `rgba(150,245,255,${flash.toFixed(2)})` : seg === 3 ? `rgba(225,238,255,${flash.toFixed(2)})` : `rgba(255,232,170,${flash.toFixed(2)})`;
+      ctx.fillStyle = seg === 4 || seg === 2 ? `rgba(150,245,255,${flash.toFixed(2)})` : seg === 3 ? `rgba(255,190,185,${flash.toFixed(2)})` : `rgba(255,232,170,${flash.toFixed(2)})`;
       ctx.fillRect(0, 0, w, h);
     }
     ctx.restore();
@@ -1310,6 +1333,7 @@ const Story = (() => {
   <div class="st3d-vw" data-k="st3d-vw"><video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video></div>
   <canvas class="st3d-fx" data-k="st3d-fx" aria-hidden="true"></canvas>
   <div class="st3d-vig" aria-hidden="true"></div>
+  <div class="st3d-title" data-k="st3d-title" aria-hidden="true"><b>Oaths</b><b>Before Dawn</b><i></i><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></div>
   <button class="st3d-um" data-k="st3d-um" type="button" hidden>แตะเปิดเสียงคลิป</button>
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
   <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}"${curSub ? '' : ' class="off"'}>${curSub ? nb(curSub) : ''}</p></div>
