@@ -673,6 +673,11 @@ ${p.P.map((x, i) => {
   function taleWake(n = 0) {
     clearTimeout(stWakeT);
     const i = U.st; if (i < 0 || U.stSpoke || !wantSound()) return;
+    if (Story.hasVideo?.(i)) {
+      U.stSpoke = true;
+      Story.syncAudio?.(wantSound());
+      return;
+    }
     const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : '');
     if (Sound.ready()) {
       U.stSpoke = true;
@@ -681,7 +686,7 @@ ${p.P.map((x, i) => {
         got(vid(i), 8).then(() => {
           if (U.st !== i) return;
           speak(vid(i), .08);
-          if (i + 1 < Story.N) Sound.load(Voice.url(vid(i + 1))).catch(() => {});
+          if (i + 1 < Story.N && !Story.hasVideo?.(i + 1)) Sound.load(Voice.url(vid(i + 1))).catch(() => {});
           clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms);
         });
       }
@@ -694,7 +699,7 @@ ${p.P.map((x, i) => {
   function taleGo() {
     const i = U.st; if (i < 0) return; const vid = j => (Story.SCENES[j] ? Story.vid(Story.SCENES[j], view()?.p) : ''); const go = () => { if (U.st !== i) return; U.stGo = true; taleWake(); clearTimeout(stT); stT = setTimeout(() => taleTo(i + 1), Story.pace(i, view()?.p).ms); render(); };
     const k = U.stK = (U.stK || 0) + 1, on = () => { if (U.st !== i || U.stK !== k) return; if (U.reel && Live.now?.seek) Live.now.seek(U.reel.from[i]).then(ok => ok && go(), go); else go(); };
-    if (wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
+    if (!Story.hasVideo?.(i) && wantVoice() && Sound.ready()) got(vid(i), 10).then(on); else on();
   }
   function taleTo(i) { if (U.st < 0) return; if (i < 0) i = 0; if (i >= Story.N) taleEnd(); else tale(i); render(); }
   function taleEnd() { clearTimeout(stT); clearTimeout(stWakeT); Sound.stop(); Sound.hush(); Story.stop(); U.reel = null; U.st = -1; U.stSpoke = false; const v = view(); if (v?.p?.ph === 'story') { if (v.me >= 0 && !v.p.D.includes(v.me)) act('ready', 1); } render(); }
@@ -757,7 +762,7 @@ ${p.P.map((x, i) => {
     if (S.scr === 'demo') Demo.after();
     const o = S.mode === 'demo' ? '' : overlay(v), had = !!last.ov;
     if (S.scr === 'game') stock(v?.p);
-    paint('ov', o); mount3(); mountTrek(); mountTray(); Story.mount(); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
+    paint('ov', o); mount3(); mountTrek(); mountTray(); Story.mount(wantSound()); ambient(v); if (U.how && !document.querySelector('.rules')) howStop();
     if (o && !had) $('ov').querySelector('button')?.focus({ preventScroll: true });
     document.body.style.overflow = o ? 'hidden' : '';
   }
@@ -876,7 +881,7 @@ ${mute ? '' : `<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="tr
   const A = {
     voice() { const on = load('voice') === false; save('voice', on); if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => speak('ok'), 150); } render(); },
     sndon() { A.sound(true); }, // ปุ่มที่เขียนว่าเปิด ต้องเปิดเสมอ
-    sound(x) { const on = x === true || !wantSound() || !awake; if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
+    sound(x) { const on = x === true || !wantSound() || !awake; if (!on) Sound.hush(); save(sndKey(), on); Sound.on = on; Story.syncAudio?.(on); if (on) { Sound.unlock(); setTimeout(() => sfx('join'), 120); } else Sound.stop(); toast(on ? 'เปิดเสียงเครื่องนี้แล้ว' : 'ปิดเสียงเครื่องนี้แล้ว'); if (S.mode === 'demo') Demo.act.s(); render(); },
     coach() { const on = !coach(); save('coach', on); U.till = 0; if (!on) Sound.hush(); else { Sound.on = wantSound(); Sound.unlock(); setTimeout(() => Sound.on && Sound.say([Voice.url('ok')]), 150); } render(); },
     how(v) { if (U.how && (v.startsWith('all') || U.how.l[U.how.i] === v)) { howStop(); return render(); } howStop(); howGo(v.startsWith('all') ? howIds(+v.slice(3)) : [v], 0); },
     home() { S.scr = 'home'; U.claim = null; render(); }, solo() { S.scr = 'solo'; render(); }, new() { online('create'); }, join() { online('join'); },

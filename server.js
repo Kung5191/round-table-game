@@ -12,7 +12,7 @@ const E = require('./public/engine.js');
 const PORT = Number(process.env.PORT) || 3000;
 const BOT_MS = Number(process.env.BOT_MS) || 900;
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
 const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
 const GRACE_MS = Number(process.env.GRACE_MS) || 60000; // หลุดนานเท่านี้ บอทเล่นแทนชั่วคราว และส่งต่อสิทธิ์หัวห้อง
 const DEAD = { story: Number(process.env.STORY_MS) || 85000, power: Number(process.env.POWER_MS) || 40000, quest: Number(process.env.QUEST_MS) || 60000, gift: Number(process.env.GIFT_MS) || 45000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
@@ -30,9 +30,22 @@ const server = http.createServer((req, res) => {
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('ไม่พบหน้านี้'); return; }
     // ป้ายตามเนื้อไฟล์: ไฟล์ไม่เปลี่ยน เครื่องผู้เล่นใช้ของที่โหลดไว้แล้วได้เลย ไม่ต้องโหลดซ้ำทุกครั้งที่เปิดเกม
-    const tag = `"${crypto.createHash('sha1').update(data).digest('hex').slice(0, 20)}"`, head = { 'cache-control': 'no-cache', etag: tag, 'x-content-type-options': 'nosniff' };
+    const tag = `"${crypto.createHash('sha1').update(data).digest('hex').slice(0, 20)}"`, ct = TYPES[path.extname(file)] || 'application/octet-stream';
+    const head = { 'cache-control': 'no-cache', etag: tag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' };
     if (String(req.headers['if-none-match'] || '').includes(tag)) { res.writeHead(304, head).end(); return; }
-    res.writeHead(200, { ...head, 'content-type': TYPES[path.extname(file)] || 'application/octet-stream', 'content-length': data.length }).end(req.method === 'HEAD' ? undefined : data);
+    const rng = req.headers.range;
+    if (rng && /^bytes=\d*-\d*$/.test(rng)) {
+      const [, a, b] = rng.match(/^bytes=(\d*)-(\d*)$/), total = data.length;
+      const start = a === '' ? Math.max(0, total - Number(b)) : Number(a);
+      const end = b === '' ? total - 1 : Math.min(total - 1, Number(b));
+      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
+        res.writeHead(416, { ...head, 'content-range': `bytes */${total}` }).end(); return;
+      }
+      const chunk = data.subarray(start, end + 1);
+      res.writeHead(206, { ...head, 'content-type': ct, 'content-range': `bytes ${start}-${end}/${total}`, 'content-length': chunk.length }).end(req.method === 'HEAD' ? undefined : chunk);
+      return;
+    }
+    res.writeHead(200, { ...head, 'content-type': ct, 'content-length': data.length }).end(req.method === 'HEAD' ? undefined : data);
   });
 });
 
