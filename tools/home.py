@@ -23,7 +23,9 @@ ey=np.zeros((hh,W),'float32'); [cv2.ellipse(ey,(round(ex*F),round(ez*F)),(round(
 ext=np.repeat(cv2.GaussianBlur(q,(0,0),25)[-1:],Hh-hh,0); big=np.vstack([q,ext]); yy=np.arange(Hh,dtype='float32')[:,None,None]/F
 night=np.array([10,12,20],'float32'); f=np.clip((yy-600)/(H2-600),0,1); f=(f*f*(3-2*f)); f0=np.where(yy>h-60,np.clip((yy-(h-60))/60,0,1),0); sm=cv2.GaussianBlur(big,(0,0),28); big=big*(1-f0*.9)+sm*f0*.9; big=big*(1-f*.96)+night*f*.96
 B=np.clip(big,0,255).astype('uint8')
-Image.fromarray(B[:,:,::-1]).save(P+'live/q-home.webp',quality=82,method=6); Image.fromarray(B[:,:,::-1]).resize((1050,700),Image.LANCZOS).save(P+'story/q-home.webp',quality=78,method=6)
+Image.fromarray(B[:,:,::-1]).save(P+'live/q-home.webp',quality=82,method=6); # ภาพนิ่งสำรอง (เครื่องที่ภาพขยับไม่ได้ และระหว่างรอโหลด): ใส่วงอักขระเดิมจากภาพต้นฉบับกลับเข้าไป
+k0=cv2.resize(cv2.imread('/tmp/hero/key.png'),(W,hh),interpolation=cv2.INTER_LANCZOS4).astype('float32'); rg=cv2.GaussianBlur(cv2.resize(ring.astype('float32')/255,(W,hh)),(0,0),4)[...,None]; b2=B.astype('float32').copy(); b2[:hh]=b2[:hh]*(1-rg)+k0*rg
+Image.fromarray(b2.clip(0,255).astype('uint8')[:,:,::-1]).resize((1500,1000),Image.LANCZOS).save(P+'story/q-home.webp',quality=76,method=6)
 # ---- แผนที่ ----
 pad=lambda a:np.vstack([a,np.repeat(a[-1:],H2-h,0)]); g=lambda a,s:cv2.GaussianBlur(a.astype('float32'),(0,0),s)
 g=lambda a,s:cv2.GaussianBlur(a.astype('float32'),(0,0),s)

@@ -12,7 +12,8 @@ main>.hero{--fw:clamp(74px,14vmin,150px);--lw:clamp(104px,calc((100svh - 36vw - 
 main>.hero.bk2{--lw:clamp(96px,calc((100svh - 36vw - 326px)*.576),min(60vw,300px))}
 main>.hero>.gl{position:absolute;inset:0 0 auto;height:min(118vw,68svh);z-index:-1;border-radius:0;background:var(--night)}
 main>.hero>.gl::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(62% 34% at 50% 80%,#0f0806a6,#0f080600),linear-gradient(#0f080600 44%,#0f0806a8 78%,var(--night) 98%)}
-main>.hero .qart{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+/* ภาพนิ่งจัดกรอบเท่ากับภาพขยับเป๊ะ (สูตรเดียวกับ hz ใน live.js) เครื่องที่ภาพขยับไม่ได้จึงเห็นหน้าครบ */
+main>.hero>.gl{container-type:size;overflow:hidden}main>.hero .qart{--h:max(66.667cqw,100cqh);position:absolute;inset:auto;left:50%;top:0;translate:-50% 0;width:calc(var(--h)*1.5);height:var(--h);max-width:none;object-fit:fill}
 main>.hero .ttl{display:grid;justify-items:center;gap:6px}main>.hero h1{position:relative;padding:0;line-height:0;margin-bottom:-26px}
 main>.hero .logo{width:var(--lw);margin:0;filter:drop-shadow(0 3px 5px #000c) drop-shadow(0 0 26px #0f0806)}
 /* แสงวิ่งผ่านตราชื่อเกม */
@@ -25,6 +26,7 @@ main>.hero .hm{margin-top:3px}
 main>.hero{--lw:clamp(120px,calc((97svh - 11.9vw - 222px)*.576),340px);padding-bottom:max(30px,calc(var(--fw)*.26 + 10px));gap:10px}
 main>.hero.bk2{--lw:clamp(110px,calc((97svh - 11.9vw - 282px)*.576),340px)}
 main>.hero>.gl{height:100%}main>.hero>.gl::after{background:radial-gradient(38% 46% at 50% 74%,#0f0806c4,#0f080600),linear-gradient(#0f080600 48%,#0f0806a3 76%,var(--night) 99%),linear-gradient(90deg,#0f0806a0,#0f080600 16%,#0f080600 84%,#0f0806a0)}
+main>.hero .qart{--h:max(72cqw,108cqh);top:max(100cqh - var(--h),3cqh - var(--h)*.142)}
 main>.hero p{display:block;order:3;margin:0;font-size:16px;max-width:none}.lead{display:none}
 main>.hero>.lang{left:auto;right:calc(var(--fw)*.42 + 12px);top:calc(var(--fw)*.4 + 10px);translate:none}
 main>.hero .go{width:min(100%,740px);grid-template-columns:1fr 1.12fr;gap:10px 14px}main>.hero .go #b-new,main>.hero .hcode{grid-column:auto}main>.hero .go .hm{justify-self:center;width:min(100%,600px)}

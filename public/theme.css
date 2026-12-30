@@ -314,5 +314,5 @@ button{transition:translate .16s,scale .16s,filter .16s,color .16s}.btn,.opt,.to
 /* หน้าเริ่มของจอกลาง (/tv): ปุ่มภาษาอยู่มุมขวาบน โลโก้และคำอธิบายอยู่กึ่งกลางเหนือกล่อง สองกล่องอยู่ข้างกัน เห็นครบโดยไม่ต้องเลื่อน */
 .tv0 .wh{display:grid;justify-items:center;text-align:center}.tv0 .wh .logo{width:min(250px,30svh)}.tv0 .link{justify-self:center}
 .wall.tv0{position:relative}.tv0 .wh>.lang{position:absolute;z-index:4;top:calc(14px/var(--z,1));right:calc(16px/var(--z,1));margin:0}@media(max-aspect-ratio:21/20){.wall.tv0{padding-top:68px}}
-@media(min-width:1000px) and (min-aspect-ratio:21/20){.tv0 .wr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tv0 .wh,.tv0 .link{grid-column:1/-1}.tv0 .wh .logo{width:clamp(96px,calc((100svh/var(--z,1) - 384px)*.576),260px)}
-.tv0 .sheet{display:grid;grid-template-rows:auto 1fr auto;text-align:center}.tv0 .sheet h2{font-size:21px;text-wrap:balance}.tv0 .sheet p,.tv0 .sheet label{font-size:15.5px;align-self:center}}
+@media(min-width:1000px) and (min-aspect-ratio:21/20){.tv0 .wr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tv0 .wh,.tv0 .link{grid-column:1/-1}.tv0 .wh .logo{width:clamp(96px,calc((100svh/var(--z,1) - 440px)*.576),260px)}
+.tv0 .sheet{display:grid;grid-template-rows:auto 1fr auto;text-align:center}.tv0 .sheet h2{font-size:21px;text-wrap:balance}.tv0 .sheet p,.tv0 .sheet label{font-size:15.5px;align-self:center}html[lang=en] .tv0 .wh .logo{width:clamp(96px,calc((100svh/var(--z,1) - 482px)*.576),260px)}}
