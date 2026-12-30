@@ -24,7 +24,7 @@ const HeroAnim = (() => {
     'captain', 'scholar', 'ranger', 'sun', 'phoenix', 'moon', 'archer', 'healer',
     'magef', 'frost', 'cat', 'shaman', 'dancer', 'rose', 'star', 'pirate',
   ]);
-  const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const { min } = Math, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const specOf = (kit, st) => {
     if (!KITS.has(kit)) return null;
     const tbl = kit === 'dragon' ? DRAGON : STD;
@@ -32,7 +32,7 @@ const HeroAnim = (() => {
   };
 
   // แคชภาพแบบ LRU เพื่อประหยัด RAM บนมือถือ/iPad
-  const cache = new Map(), MAX_CACHE = 80;
+  const cache = new Map(), MAX_CACHE = 56; // 14 ตัว x 4 ท่า
   function load(kit, st) {
     if (!specOf(kit, st)) return null;
     const key = `${kit}:${st}`;
@@ -111,7 +111,34 @@ const HeroAnim = (() => {
     return false;
   }
 
-  function draw(x, kit, P, X, Y, s, dir = 1, t = 0, seed = 0) {
+  // ชีตที่แสงหรือควันยาวชนขอบเฟรม: ไล่จางที่ขอบ จะได้ไม่เห็นเป็นเส้นตรง [บน, ขวา, ล่าง, ซ้าย] หน่วยพิกเซลของเฟรม
+  const EDGE = { lion_victory: [34, 8, 4, 8], archer_attack: [8, 60, 4, 8], ranger_attack: [8, 46, 4, 8], star_victory: [26, 20, 22, 20], smith_victory: [8, 8, 12, 8], smith_attack: [6, 10, 10, 6], healer_attack: [10, 26, 4, 8], phoenix_attack: [8, 24, 8, 8], scholar_victory: [12, 14, 6, 14], shaman_victory: [16, 16, 6, 16], bear_attack: [8, 10, 6, 8], dragon_victory: [10, 10, 6, 10], captain_victory: [8, 10, 6, 8], frost_attack: [8, 14, 6, 8] };
+  const pad = {}, tile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  function fade(k) {
+    if (pad[k]) return pad[k]; const c = pad[k] = tile(FW, FH), g = c.getContext('2d'), [a, b, d, e] = EDGE[k]; g.fillRect(0, 0, FW, FH); g.globalCompositeOperation = 'destination-out';
+    for (const [n, x0, y0, x1, y1] of [[a, 0, 0, 0, a], [b, FW, 0, FW - b, 0], [d, 0, FH, 0, FH - d], [e, 0, 0, e, 0]]) { if (!n) continue; const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, '#000'); q.addColorStop(.45, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, FW, FH); }
+    return c;
+  }
+  // ความมอมแมม 1–4 ระดับ: คราบดินบนตัวและชายผ้า คูณสีลงบนภาพจึงยังเห็นลายผ้าและเกราะ  ท่าโจมตีไม่ทา เพราะแสงพลังบังตัวอยู่และคราบจะไปลอยบนแสง
+  const mud = {};
+  function grime(lv, seed) {
+    const id = lv + ':' + seed % 6; if (mud[id]) return mud[id]; const c = mud[id] = tile(FW, FH), g = c.getContext('2d'); let q = (seed % 6) * 97 + 31; const R = () => ((q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const blot = (u, v, r, a, col) => { g.fillStyle = `rgba(${col},${a})`; for (let i = 0; i < 9; i++) { const k = R(); g.beginPath(); g.ellipse(u + (R() - .5) * r * 2, v + (R() - .5) * r * 1.3, r * (.1 + .34 * k), r * (.08 + .24 * k), R() * 3, 0, 7); g.fill(); } };
+    const f = g.createLinearGradient(0, 200 - 12 - 13 * lv, 0, 202); f.addColorStop(0, 'rgba(150,112,74,0)'); f.addColorStop(1, `rgba(118,82,52,${.42 + .13 * lv})`); g.fillStyle = f; g.fillRect(0, 120, FW, 84);
+    for (let i = 0; i < 2 + lv * 4; i++) blot(142 + R() * 68, 126 + R() * 66, 5 + 1.4 * lv, .4 + .07 * lv, '118,82,52'); // ชุดและผ้าคลุม
+    for (let i = 0; i < lv * 2; i++) blot(150 + R() * 52, 78 + R() * 34, 3 + .7 * lv, .4 + .06 * lv, '150,102,70'); // แก้มและผม
+    return c;
+  }
+  let buf, bx;
+  function cell(entry, st, kit, sx, sy, lv, seed) {
+    const e = `${kit}_${st}`; if (st === 'attack') lv = 0; if (!EDGE[e] && !lv) return null; if (!buf) { buf = tile(FW, FH); bx = buf.getContext('2d'); }
+    const put = () => bx.drawImage(entry.img, sx, sy, FW, FH, 0, 0, FW, FH); bx.globalCompositeOperation = 'copy'; put();
+    if (lv) { bx.globalCompositeOperation = 'multiply'; bx.drawImage(grime(min(4, lv), seed), 0, 0); bx.globalCompositeOperation = 'destination-in'; put(); }
+    if (EDGE[e]) { bx.globalCompositeOperation = 'destination-in'; bx.drawImage(fade(e), 0, 0); }
+    return buf;
+  }
+
+  function draw(x, kit, P, X, Y, s, dir = 1, t = 0, seed = 0, lv = 0) {
     if (!KITS.has(kit)) return false;
     const p = pick(kit, P);
     let st = p.st, entry = load(kit, st);
@@ -157,7 +184,8 @@ const HeroAnim = (() => {
       x.translate(0, DRAW_H * 0.35);
     }
     x.imageSmoothingQuality = 'high';
-    x.drawImage(entry.img, col * FW, row * FH, FW, FH, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H);
+    const own = cell(entry, st, kit, col * FW, row * FH, lv, seed);
+    if (own) x.drawImage(own, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H); else x.drawImage(entry.img, col * FW, row * FH, FW, FH, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H);
     x.restore();
     return true;
   }

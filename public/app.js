@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.6.0';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.7.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,7 +45,6 @@
   const S = { scr: 'home', mode: '', G: null, n: 7, o: null, auto: true, story: load('story') !== false, name: load('name') || '', g: load('sex') || '', code: '', tv: false };
   const U = { q: -1, sel: [], pick: null, ov: null, cut: null, seen: null, until: 0, tg: [], news: 0, line: [], pass: -1, dn: 0, dl: 0, arm: 0, st: -1, ask: -1, res: false };
   const N = { ws: null, on: false, url: '', st: null, try: 0, ready: null, at: 0, heard: 0, lost: 0, tried: false, pend: null };
-  const BOTS = ['ทองอิน', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา', 'กะทิ', 'ต้นกล้า', 'ฟ้าใส', 'ลูกหว้า', 'ปลาวาฬ', 'น้ำหวาน', 'ไม้เอก', 'ข้าวตู', 'ดาวเหนือ', 'มะยม', 'สายฟ้า', 'ปุยฝ้าย', 'แก้วตา', 'หมอก', 'ชบา', 'ทานตะวัน', 'กล้วยไม้', 'หิ่งห้อย', 'ลำธาร', 'มะตูม', 'บุหงา', 'เพชร'];
   let cid = load('cid');
   if (!cid) { const a = new Uint8Array(15); crypto.getRandomValues(a); cid = [...a].map(b => b.toString(16).padStart(2, '0')).join(''); save('cid', cid); }
 
@@ -117,7 +116,7 @@
   // ---------- โหมดซ้อม ----------
   let botT;
   function soloStart() {
-    const P = [{ n: S.name.trim().slice(0, 12) || 'คุณ', b: 0, g: S.g }, ...BOTS.slice(0, S.n - 1).map(n => ({ n, b: 1 }))];
+    const P = [{ n: S.name.trim().slice(0, 12) || 'คุณ', b: 0, g: S.g }, ...E.bots(S.n - 1, [S.name.trim()])];
     S.G = E.create(P, { ...S.o, story: S.story }); S.mode = 'solo'; S.scr = 'game'; resetUi(); soloBots(); keep(); render();
   }
   function soloBots() {
@@ -272,7 +271,9 @@
 
   // ห้องล่าสุดของเครื่องนี้ ถ้าออกจากหน้าไปโดยไม่ได้กดออก จะกลับเข้าได้ทันที
   const back = () => { const r = load('room'); return r && r.at && Date.now() - r.at < 3 * 3600e3 ? r : null; };
-  const home = () => `<main><section class="hero">${live('arthur,merlin,mordred')}<div class="ttl"><h1><span>Oaths</span> <span>Before Dawn</span></h1><p>เกมจับคนทรยศสำหรับ 5–30 คน นั่งล้อมวง แล้วใช้มือถือคนละเครื่อง</p></div>
+  // ตราชื่อเกม: ตัวอักษรและดาบแบบเดียวกับตอนจบของหนังเปิดเรื่อง (logo.svg วาดตามภาพในวิดีโอ)
+  const logo = (full = 0) => `<img class="logo" src="logo${full ? '-full' : ''}.svg" alt="${NAME}" width="408" height="${full ? 860 : 692}" draggable="false">`;
+  const home = () => `<main><section class="hero">${live('arthur,merlin,mordred')}<div class="ttl"><h1>${logo()}</h1><p>เกมจับคนทรยศสำหรับ 5–30 คน นั่งล้อมวง แล้วใช้มือถือคนละเครื่อง</p></div>
 <div class="go">${back() ? `<button class="btn" id="b-back2" data-a="back">กลับเข้าห้อง ${esc(back().code)}</button>` : ''}<button class="btn ${back() ? 'alt' : ''}" id="b-new" data-a="new">สร้างห้อง</button><div class="hcode"><input type="text" id="hcode" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="รหัสห้อง 4 ตัว" placeholder="รหัสห้อง 4 ตัว" value="${esc(U.code || '')}"><button class="btn" id="b-join" data-a="joinh" ${U.busy ? 'disabled' : ''}>เข้าห้อง</button></div><button class="btn alt" id="b-solo" data-a="solo">ซ้อมกับบอท</button><button class="link" id="b-demo0" data-a="demo">ดูตัวอย่างการเล่น</button><button class="link" id="b-tale0" data-a="tale">เรื่องราว</button></div></section>
 <section class="band tour"><button id="b-demo" data-a="demo"><span class="mini-ph" aria-hidden="true">${figure('nimue')}<i></i><i></i><i></i></span><span><b>ดูตัวอย่างการเล่น</b>สาธิตทีละขั้น มีเสียงอธิบาย ราว 2 นาที</span></button><button id="b-tale" data-a="tale"><span class="mini-st" aria-hidden="true">${['morgana', 'arthur', 'mordred'].map(r => figure(r)).join('')}</span><span><b>เรื่องราวก่อนคืนนี้</b>ดาบ บัลลังก์ และคนที่เคยทรยศกัน</span></button></section>
 <section class="band"><h2>25 ตัวละคร สุ่มใหม่ทุกเกม</h2>${[['ฝ่ายดี', E.GOOD], ['ฝ่ายร้าย', E.BAD]].map(([t, l]) => `<h3 class="${l === E.GOOD ? 'good' : 'evil'}">${t}</h3><div class="cast">${l.map(r => `<article><button class="peek" id="c-${r}" data-a="show" data-v="${r}" aria-label="ดู ${ROLE[r].n} เคลื่อนไหว">${figure(r)}</button><h3>${ROLE[r].n}</h3><p><b class="pn">${ROLE[r].pw[0]}</b>${ROLE[r].pw[1]}</p></article>`).join('')}</div>`).join('')}</section>
@@ -295,7 +296,7 @@
     const b = (k, pic, t, sub, lock) => `<button class="opt" id="o-${k}" data-a="opt" data-v="${k}" aria-pressed="${!!o[k]}" ${!edit || lock ? 'disabled' : ''}>${pic}<span>${t}<small>${sub}</small></span></button>`;
     return `<h3 class="lvh">ตัวละครและเรื่องราว</h3><p>ฝ่ายดี ${n - max - 1} คน ฝ่ายร้าย ${max + 1} คน ${o.classic ? 'มีเมอร์ลินและมือสังหารเสมอ เลือกตัวละครพิเศษเพิ่มได้' : 'มีเมอร์ลินและมือสังหารเสมอ ที่เหลือสุ่มโดยคุมแต้มพลังของสองฝ่ายให้สูสี'}</p><div class="opts">
 ${o.classic ? b('percival', figure('percival'), 'เพอร์ซิวัล', 'ฝ่ายดี') + ['morgana', 'mordred', 'oberon'].map(k => b(k, figure(k), ROLE[k].n, 'ฝ่ายร้าย', !o[k] && used >= max)).join('') + (n >= 7 ? b('lady', icon('mirror'), 'กระจกแห่งทะเลสาบ', 'ส่องดูฝ่าย') : '') : ''}
-${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'เล่าสั้น ๆ ราว 1 นาทีก่อนเริ่ม ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
+${n >= 11 ? b('hard', icon('sword'), 'ฝ่ายร้าย +1', 'ยากขึ้นสำหรับฝ่ายดี') : ''}${b('story', figure('arthur'), 'เรื่องราว', 'หนังสั้นราวครึ่งนาทีก่อนเริ่ม ข้ามได้')}${b('rp', icon('crown'), 'สวมบท', 'แจกฉายาให้ทุกคน')}</div>`;
   }
   const top = t => `<div class="page"><button class="link" id="b-home" data-a="home">‹ หน้าแรก</button><h1>${t}</h1>`;
   // เลือกเพศของจิบิก่อนเริ่มเกม แล้วระบบสุ่มอาชีพให้จากเพศนั้น (ไม่เกี่ยวกับบทบาทลับ)
@@ -407,7 +408,7 @@ ${p.P.map((x, i) => {
   const fullBtn = () => canFull() ? `<button id="h-full" data-a="full">${isFull() ? 'ย่อจอ' : 'เต็มจอ'}</button>` : '';
   // แผนที่มีชีวิตเฉย ๆ สำหรับหน้าแรกของจอกลางและห้องรอ
   const calmMap = team => `<div class="wmap">${tkBox('wallhome', { mode: 'map', r: 'lake', end: 1, team })}</div>`;
-  const wallHome = () => `<main class="wall hall"><div class="wl">${calmMap([])}</div><div class="wr"><div class="wh"><h1>Oaths Before Dawn</h1><p>จอกลางของวง ไม่มีข้อมูลลับของใคร</p></div><div class="sheet"><h2>เปิดห้องใหม่บนจอนี้</h2><p>จอจะขึ้น QR ให้ทุกคนสแกนเข้ามาเล่นด้วยมือถือ</p><button class="btn wide" id="b-c2" data-a="createtv" ${U.busy ? 'disabled' : ''}>เปิดห้อง</button></div><div class="sheet"><h2>ต่อกับห้องที่มีอยู่แล้ว</h2><label class="f" for="code">รหัสห้อง 4 ตัว<input type="text" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(U.code || '')}"></label><button class="btn alt wide" id="b-j2" data-a="entertv" ${U.busy ? 'disabled' : ''}>ต่อจอกลาง</button></div><a class="link" href="./">ไปหน้าเล่นปกติ</a></div></main>`;
+  const wallHome = () => `<main class="wall hall"><div class="wl">${calmMap([])}</div><div class="wr"><div class="wh"><h1>${logo()}</h1><p>จอกลางของวง ไม่มีข้อมูลลับของใคร</p></div><div class="sheet"><h2>เปิดห้องใหม่บนจอนี้</h2><p>จอจะขึ้น QR ให้ทุกคนสแกนเข้ามาเล่นด้วยมือถือ</p><button class="btn wide" id="b-c2" data-a="createtv" ${U.busy ? 'disabled' : ''}>เปิดห้อง</button></div><div class="sheet"><h2>ต่อกับห้องที่มีอยู่แล้ว</h2><label class="f" for="code">รหัสห้อง 4 ตัว<input type="text" id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(U.code || '')}"></label><button class="btn alt wide" id="b-j2" data-a="entertv" ${U.busy ? 'disabled' : ''}>ต่อจอกลาง</button></div><a class="link" href="./">ไปหน้าเล่นปกติ</a></div></main>`;
   function wallLobby(v) {
     const P = v.lobby.P, n = P.length, few = n < E.MIN, [M, F] = E.SUITS, look = P.map((x, i) => (x.g === 'm' ? (i * 5 + 1) % M : x.g === 'f' ? M + (i * 5) % F : (i * 7 + 3) % (M + F)));
     Trek.dress(look);
@@ -664,7 +665,7 @@ ${p.P.map((x, i) => {
   function filmEnd() { if (!U.film) return; clearTimeout(filmT); U.film = null; Sound.stop(); const v = view(); if (v?.p?.ph === 'story' && !v.p.D.includes(v.me)) tale(0); else if (v?.p?.ph === 'reveal') sfx('gong'); render(); hintNow(); }
   function filmView(p, l) {
     const e = l[l.length - 1], cap = (s, d, h, c = '') => `<p class="${c}" style="--s:${s.toFixed(2)}s;--d:${d.toFixed(2)}s">${h}</p>`;
-    return `<button class="film" id="film" data-a="filmEnd" data-k="film" aria-label="ข้ามหนังเปิดเกม"><span class="gl scn" data-k="f" data-gl="${filmSpec(l)}"></span><i class="bar2 t"></i><i class="bar2 b"></i>${l.map(([k, s, d]) => k === 'lake' ? '' : k === 'faces' ? cap(s + 1.05, d - 1.05, `<b>${p.ne} ใน ${p.P.length} คน</b> คือคนทรยศ`, 'who') : cap(s + .55, d - .55, Story.nb(SHOT[k][1]), ['light', 'forest', 'throne', 'bridge'].includes(k) ? 'hi' : '')).join('')}<span class="ttl2" style="--s:${(e[1] + 2.05 * e[3]).toFixed(2)}s"><b>Oaths</b><b>Before Dawn</b><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></span><small>แตะเพื่อข้าม</small></button>`;
+    return `<button class="film" id="film" data-a="filmEnd" data-k="film" aria-label="ข้ามหนังเปิดเกม"><span class="gl scn" data-k="f" data-gl="${filmSpec(l)}"></span><i class="bar2 t"></i><i class="bar2 b"></i>${l.map(([k, s, d]) => k === 'lake' ? '' : k === 'faces' ? cap(s + 1.05, d - 1.05, `<b>${p.ne} ใน ${p.P.length} คน</b> คือคนทรยศ`, 'who') : cap(s + .55, d - .55, Story.nb(SHOT[k][1]), ['light', 'forest', 'throne', 'bridge'].includes(k) ? 'hi' : '')).join('')}<span class="ttl2" style="--s:${(e[1] + 2.05 * e[3]).toFixed(2)}s"><b>${logo(1)}</b><em>ก่อนรุ่งสาง ใครจะได้ดาบ</em></span><small>แตะเพื่อข้าม</small></button>`;
   }
 
   // ---------- เรื่องราวเปิดเกม ----------
@@ -773,13 +774,13 @@ ${p.P.map((x, i) => {
     let F = [], i = 0, late = false, run = true, tm;
     const copy = x => JSON.parse(JSON.stringify(x));
     function film() {
-      const P = ['คุณ', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา'].map(n => ({ n })), cast = ['merlin', 'percival', 'nimue', 'gawain', 'assassin', 'morgana', 'mordred'];
+      const P = ['คุณ', 'Hera', 'Zeus', 'Apollo', 'Athena', 'Ares', 'Artemis'].map(n => ({ n })), cast = ['merlin', 'percival', 'nimue', 'gawain', 'assassin', 'morgana', 'mordred'];
       let G, z = 1; const o = { ...E.recommend(7), story: false, road: false, len: 10 };
       do { let a = z++ * 7919; G = E.create(P, o, () => { a = a * 16807 % 2147483647; return (a - 1) / 2147483646; }, cast); } while (z < 4000 && !(G.roles[0] === 'nimue' && G.L === 0 && !E.isGood(G.roles[2]) && E.isGood(G.roles[1])));
       const N7 = P.map((_, j) => j), foe = N7.find(j => j !== 2 && !E.isGood(G.roles[j])), shot = x => ({ me: 0, host: true, off: [], sub: [], cov: [], asks: [], left: 0, d: [], code: 'DEMO', p: copy(E.pub(G)), pv: copy(E.priv(G, 0)), ...x }), all = (k, v) => N7.forEach(j => E.apply(G, j, k, typeof v === 'function' ? v(j) : v));
       const out = [], add = (t, x, ms, v, a, b, tap, kind) => out.push({ t, x, ms, v, a, b, tap, kind, id: 't' + out.length });
       add('สแกนเข้าห้อง', 'หัวห้องกดสร้างห้อง ทุกคนสแกน QR หรือใส่รหัส 4 ตัว ไม่ต้องสมัคร เล่นได้ 5–30 คน', 6500, { me: 0, host: true, off: [], hostSeat: 0, lobby: { P: P.map(x => ({ ...x, b: 0 })), o } }, {}, {}, '.invite .qr');
-      add('ฟังเรื่องราวก่อนคืนนี้', 'ทุกเครื่องเล่าเรื่องพร้อมกัน ราว 1 นาที กดข้ามได้', 6500, shot(), {}, {}, '', 'story'); out[out.length - 1].id = 't1b';
+      add('ฟังเรื่องราวก่อนคืนนี้', 'ทุกเครื่องเปิดหนังเรื่องเดียวกันพร้อมกัน ราวครึ่งนาที กดข้ามได้', 6500, shot(), {}, {}, '', 'story'); out[out.length - 1].id = 't1b';
       add('เปิดบทบาทลับ', 'บังจอแล้วแตะการ์ด แต่ละคนเห็นเฉพาะบทบาทของตัวเอง', 4200, shot(), { ov: 'role', open: false }, {}, '#flip');
       add('คุณได้นิมูเอ ฝ่ายดี', 'อ่านพลัง วิธีเล่น และสายสัมพันธ์ของตัวละคร แล้วปิดการ์ดเก็บเป็นความลับ', 7000, shot(), { ov: 'role', open: true }, {}, '');
       all('ready', 1);

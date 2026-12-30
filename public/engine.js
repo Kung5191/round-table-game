@@ -64,6 +64,10 @@
   // ชุดการ์ดตามระดับ (o.pack): 0 ง่าย รู้จักการ์ดอย่างละนิด  1 ปานกลาง เพิ่มใบแก้ทางและขัดขวาง  2 ครบทุกใบ
   const PACK = [['shield', 'bread', 'pit', 'fog', 'wind'], ['shield', 'key', 'bread', 'pit', 'fog', 'net', 'wind', 'mirror'], Object.keys(ROAD)], LOOT = [['grail', 'blade'], ['grail', 'lamp', 'blade'], ['grail', 'lamp', 'blade', 'crown']];
   // ระดับง่ายไม่มีแต้มพลังให้ปรับ จึงคุมสมดุลที่กองการ์ด แยกตามจำนวนรอบ: [โต๊ะเล็กกว่ากี่คน, โล่, หลุมพราง, ตัวคูณ]
+  // ชื่อบอท: เทพกรีกและโรมัน [ชื่อ, เพศของจิบิ] ไม่ซ้ำกับชื่อตัวละครในเกม
+  const BOTS = 'Zeus Hera- Apollo Athena- Ares Artemis- Hermes Aphrodite- Poseidon Demeter- Hades Persephone- Dionysus Hestia- Helios Selene- Eros Nike- Triton Iris- Atlas Gaia- Chronos Eos- Jupiter Juno- Mars Minerva- Neptune Venus- Vulcan Diana- Janus Aurora-'.split(' ').map(n => [n.replace('-', ''), n.endsWith('-') ? 'f' : 'm']);
+  // เลือกบอท n ตัวแบบสุ่ม ไม่ซ้ำกับชื่อที่ใช้แล้ว
+  const bots = (n, used = []) => { const u = new Set(used.map(x => x.toLowerCase())), l = BOTS.filter(b => !u.has(b[0].toLowerCase())); for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l.slice(0, n).map(([n, g]) => ({ n, b: 1, g })); };
   // ช่องที่ 4 = ตัวคูณของการ์ดใบอื่น (เสบียง หมอก ลม) ยิ่งมากหลุมพรางยิ่งจั่วเจอยาก โต๊ะ 5–15 คนล้มด้วยใบเดียว ทีมที่ไม่มีคนทรยศจึงไม่ควรล้มบ่อย
   const EASY = { 5: [[6, 10, 1, 2], [7, 4, 1, 2], [8, 3, 1, 2], [9, 2, 1, 2], [10, 1, 1, 2], [11, 4, 1, 2], [13, 2, 1, 2], [14, 3, 1, 2], [15, 2, 1, 2], [16, 1, 1, 2], [20, 3, 6, 2], [24, 2, 3, 2], [99, 2, 4, 2]], 10: [[6, 12, 1, 2], [7, 1, 1, 2], [8, 4, 1, 2], [9, 3, 1, 2], [10, 1, 1, 2], [13, 4, 1, 2], [15, 5, 1, 2], [16, 3, 1, 2], [20, 8, 3, 2], [25, 5, 3, 2], [99, 4, 3, 2]] };
   const mix = (n, pack = 2, len = 5) => { const m = { ...ROAD, ...BIG.find(x => n < x[0])[1] }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); for (const k in m) m[k] = Math.round(m[k] * e[3]); m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
@@ -783,5 +787,5 @@
     return { i, k, v };
   }
 
-  return { CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
+  return { BOTS, bots, CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
 });

@@ -19,6 +19,21 @@ const DEAD = { story: Number(process.env.STORY_MS) || 85000, power: Number(proce
 const OWN = ['stab', 'lady', 'ladysee']; // ขั้นตัดสินสำคัญ บอทไม่เล่นแทนเอง ต้องให้หัวห้องกด
 
 // ---------------- ไฟล์หน้าเว็บ ----------------
+const TAGS = new Map(), MEDIA = new Set(['.webp', '.mp3', '.mp4', '.woff2', '.svg']);
+function serve(req, res, file, total, tag) {
+  const ext = path.extname(file), head = { 'cache-control': MEDIA.has(ext) ? 'public, max-age=3600' : 'no-cache', etag: tag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' };
+  if (String(req.headers['if-none-match'] || '').includes(tag)) { res.writeHead(304, head).end(); return; }
+  head['content-type'] = TYPES[ext] || 'application/octet-stream';
+  let start = 0, end = total - 1, code = 200; const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+  if (r && (r[1] || r[2])) { // Safari ขอวิดีโอทีละช่วงเสมอ
+    start = r[1] ? Number(r[1]) : Math.max(0, total - Number(r[2])); end = r[1] && r[2] ? Math.min(end, Number(r[2])) : end;
+    if (start > end) { res.writeHead(416, { ...head, 'content-range': `bytes */${total}` }).end(); return; }
+    code = 206; head['content-range'] = `bytes ${start}-${end}/${total}`;
+  }
+  head['content-length'] = total ? end - start + 1 : 0; res.writeHead(code, head);
+  if (req.method === 'HEAD' || !total) { res.end(); return; }
+  const f = fs.createReadStream(file, { start, end }); f.on('error', () => res.destroy()); res.on('close', () => f.destroy()); f.pipe(res);
+}
 const server = http.createServer((req, res) => {
   let p;
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
@@ -27,25 +42,12 @@ const server = http.createServer((req, res) => {
   if (p === '/tv/') { res.writeHead(302, { location: '/tv' }).end(); return; }
   const file = path.join(PUB, p);
   if (!file.startsWith(PUB + path.sep)) { res.writeHead(404).end(); return; }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('ไม่พบหน้านี้'); return; }
-    // ป้ายตามเนื้อไฟล์: ไฟล์ไม่เปลี่ยน เครื่องผู้เล่นใช้ของที่โหลดไว้แล้วได้เลย ไม่ต้องโหลดซ้ำทุกครั้งที่เปิดเกม
-    const tag = `"${crypto.createHash('sha1').update(data).digest('hex').slice(0, 20)}"`, ct = TYPES[path.extname(file)] || 'application/octet-stream';
-    const head = { 'cache-control': 'no-cache', etag: tag, 'accept-ranges': 'bytes', 'x-content-type-options': 'nosniff' };
-    if (String(req.headers['if-none-match'] || '').includes(tag)) { res.writeHead(304, head).end(); return; }
-    const rng = req.headers.range;
-    if (rng && /^bytes=\d*-\d*$/.test(rng)) {
-      const [, a, b] = rng.match(/^bytes=(\d*)-(\d*)$/), total = data.length;
-      const start = a === '' ? Math.max(0, total - Number(b)) : Number(a);
-      const end = b === '' ? total - 1 : Math.min(total - 1, Number(b));
-      if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {
-        res.writeHead(416, { ...head, 'content-range': `bytes */${total}` }).end(); return;
-      }
-      const chunk = data.subarray(start, end + 1);
-      res.writeHead(206, { ...head, 'content-type': ct, 'content-range': `bytes ${start}-${end}/${total}`, 'content-length': chunk.length }).end(req.method === 'HEAD' ? undefined : chunk);
-      return;
-    }
-    res.writeHead(200, { ...head, 'content-type': ct, 'content-length': data.length }).end(req.method === 'HEAD' ? undefined : data);
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found'); return; }
+    // ป้ายตามเนื้อไฟล์: ไฟล์ไม่เปลี่ยน เครื่องผู้เล่นใช้ของที่โหลดไว้แล้วได้เลย  จำป้ายไว้ จะได้ไม่ต้องอ่านวิดีโอทั้งไฟล์ใหม่ทุกครั้งที่ขอบางช่วง
+    const key = file + st.mtimeMs + st.size, tag = TAGS.get(key);
+    if (tag) return serve(req, res, file, st.size, tag);
+    const h = crypto.createHash('sha1'); fs.createReadStream(file).on('data', d => h.update(d)).on('error', () => res.writeHead(500).end()).on('end', () => { const t = `"${h.digest('hex').slice(0, 20)}"`; TAGS.set(key, t); serve(req, res, file, st.size, t); });
   });
 });
 
@@ -58,7 +60,6 @@ function lanUrl() {
 // ---------------- ห้อง ----------------
 const rooms = new Map();
 const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // ไม่มีตัวที่อ่านสับสน
-const BOTS = ['ทองอิน', 'มะลิ', 'ก้อนเมฆ', 'ขนุน', 'ตะวัน', 'ใบบัว', 'ภูผา', 'กะทิ', 'ต้นกล้า', 'ฟ้าใส', 'ลูกหว้า', 'ปลาวาฬ', 'น้ำหวาน', 'ไม้เอก', 'ข้าวตู', 'ดาวเหนือ', 'มะยม', 'สายฟ้า', 'ปุยฝ้าย', 'แก้วตา', 'หมอก', 'ชบา', 'ทานตะวัน', 'กล้วยไม้', 'หิ่งห้อย', 'ลำธาร', 'มะตูม', 'บุหงา', 'เพชร'];
 
 function newCode() {
   for (;;) {
@@ -308,7 +309,7 @@ const handlers = {
     if (!room || room.G || !isHost(room, ws)) return;
     for (let k = Math.min(5, Math.max(1, m.k | 0)); k > 0 && room.seats.length < E.MAX; k--) {
       const used = new Set(room.seats.map(s => s.n));
-      room.seats.push({ cid: null, n: BOTS.find(b => !used.has(b)) || freeName(room, 'บอท'), b: 1 });
+      room.seats.push({ cid: null, ...(E.bots(1, [...used])[0] || { n: freeName(room, 'Bot'), b: 1 }) });
     }
     refit(room); push(room);
   },

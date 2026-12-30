@@ -17,12 +17,13 @@ const Trek = (() => {
   let grime = []; const dirt = l => { grime = l; };
   const src = u => u; // ไฟล์รวมหน้าเดียวเปลี่ยนที่อยู่ภาพตรงนี้
   const kitOf = i => ORDER[look[i] ?? ((i * 7 + 3) % ORDER.length)] || ORDER[0];
-  // ย้อมผ้าเป็นสีโล่ของผู้เล่น แล้วเก็บไว้ใช้ซ้ำ
+  // สีผ้าของหัวจิบิรอบโต๊ะ สติกเกอร์ และหุ่นสำรอง: เทาเข้มแบบเดียวกับภาพเคลื่อนไหวชุดใหม่ (HeroAnim) คนเดียวกันจะได้หน้าตาเหมือนกันทุกจอ
+  const CLOTH = '#6d6b70';
   const worn = new Map();
   async function wear(i) {
     const lv = grime[i] || 0, id = i + ':' + lv; if (worn.has(id)) return worn.get(id);
     const k = kitOf(i), im = await pic(`map/k-${k}.webp`), h = KIT[k].h, w = im.naturalWidth, a = cv2(w, h), t = cv2(w, h), x = a.getContext('2d'), y = t.getContext('2d');
-    y.drawImage(im, 0, h, w, h, 0, 0, w, h); y.globalCompositeOperation = 'multiply'; y.fillStyle = Art.dye(i); y.fillRect(0, 0, w, h); y.globalCompositeOperation = 'destination-in'; y.drawImage(im, 0, h, w, h, 0, 0, w, h);
+    y.drawImage(im, 0, h, w, h, 0, 0, w, h); y.globalCompositeOperation = 'multiply'; y.fillStyle = CLOTH; y.fillRect(0, 0, w, h); y.globalCompositeOperation = 'destination-in'; y.drawImage(im, 0, h, w, h, 0, 0, w, h);
     x.drawImage(im, 0, 0, w, h, 0, 0, w, h); x.drawImage(t, 0, 0); if (lv) soil(x, KIT[k], lv, i);
     const o = { k, im: a, K: KIT[k], ls: LS[k], prop: PROP[k] }; // ชุดเดิมที่สะอาดกว่าของที่นั่งนี้ไม่ใช้แล้ว ทิ้งเพื่อประหยัดหน่วยความจำของมือถือ
     for (const q of worn.keys()) if (q !== id && q.startsWith(i + ':')) worn.delete(q); if (worn.size > 34) worn.delete(worn.keys().next().value); worn.set(id, o); return o;
@@ -226,7 +227,7 @@ const Trek = (() => {
       const D = q.a || me.kit[q.i]; q.A = null;
       if (hasAnim && !q.P.bare && HeroAnim.ready(D.k, q.P)) {
         const seed = q.m?.i ?? q.i;
-        q.show = x => HeroAnim.draw(x, D.k, q.P, q.X, q.Y, q.sc, q.dir, t, seed);
+        q.show = x => HeroAnim.draw(x, D.k, q.P, q.X, q.Y, q.sc, q.dir, t, seed, grime[seed] || 0);
         continue;
       }
       if (hasAnim && !q.P.bare) HeroAnim.warm(D.k);

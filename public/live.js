@@ -268,9 +268,9 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
 
   // ---------- การแบ่งช่องแบบหน้าเว็บตูน ----------
   // คืนรายการ [รูปหลายเหลี่ยม 4 มุม] หน่วยพิกเซลหน้าจอ ช่องแรกคือตัวเอก
-  function split(n, w, h) {
+  function split(n, w, h, row) { // row = เรียงข้างกันเสมอ (หน้าแรก: เว้นกลางจอไว้ให้ตราชื่อเกม)
     if (n < 2) return [[[0, 0], [w, 0], [w, h], [0, h]]];
-    const g = Math.max(3, Math.min(w, h) * .009), tall = w < h * 1.02;
+    const g = Math.max(3, Math.min(w, h) * .009), tall = !row && w < h * 1.02;
     const rows = tall ? ({ 2: [[1.12, [0]], [1, [1]]], 3: [[1.25, [0]], [1, [1, 2]]], 4: [[1.3, [0]], [1, [1, 2, 3]]], 5: [[.9, [1, 2]], [1.2, [0]], [.9, [3, 4]]] })[n] : [[1, n === 2 ? [0, 1] : n === 3 ? [1, 0, 2] : n === 4 ? [2, 0, 1, 3] : [3, 1, 0, 2, 4]]];
     const out = [], H = rows.reduce((s, r) => s + r[0], 0), sl = w * .035; let y = 0;
     rows.forEach(([k, ids], i) => {
@@ -473,7 +473,7 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     if (sc && sc[2]) me.res = [sc[2], Number(sc[3]) || 0];
     me.pan = ids.map((r, i) => sc ? { r, sc: sc[1], bits: brood(r, 1, SCENE[sc[1]].p), gold: brood(r, 1, [['dust', 'rise', 'ffe6a8 fff6dc ffcf70', 34, .006, 1], ['star', 'rise', 'fff0c0', 8, .016, 1]]), poly: null, gain: 1, tx: null, at: 0 } : ({ r, bits: brood(r, n > 1 ? .55 : 1), poly: null, bk: 1.3 + i * .8 + Math.random() * .6, gain: o.even ? gain(r) : 1, tx: null, at: 0 }));
     cv.style.opacity = 0; el.append(cv);
-    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); split(n, me.w, me.h).forEach((p, i) => { me.pan[i].poly = p; }); if (me.pan[0].tx) draw(me, performance.now(), still); };
+    const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); split(n, me.w, me.h, !!el.closest('.hero')).forEach((p, i) => { me.pan[i].poly = p; }); if (me.pan[0].tx) draw(me, performance.now(), still); };
     const keep = new Set(ids.flatMap(r => [src(r, big), msk(r), cutt(r)]));
     me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null]).then(([a, b, c]) => { if (live !== me) return; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) { me.t0 = performance.now(); me.chk = me.t0 + 1800; } cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
     let slow = 0, cnt = 0, prev = 0;
