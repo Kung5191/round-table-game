@@ -355,7 +355,7 @@ const Sound = (() => {
       if (!api.ready()) return false;
       const bus = ctx.createGain(); bus.connect(ch.out);
       if (SCENE.includes(name)) { api.stop(); scene = bus; }
-      try { S[name](kit(ctx, bus, ch.wet, ctx.currentTime + .03), arg); } catch (e) { console.warn('เสียง', name, e); }
+      try { S[name](kit(ctx, bus, ch.wet, ctx.currentTime + .03), arg); } catch (e) { console.warn(_t('เสียง'), name, e); }
       return true;
     },
     // เสียงเล่าเรื่อง: เล่นไฟล์ต่อกันตามลำดับ เสียงอื่นเบาลงระหว่างพูด  wait = หน่วงกี่วินาที
@@ -365,7 +365,7 @@ const Sound = (() => {
       if (!raws.has(u)) raws.set(u, get().catch(() => new Promise(y => setTimeout(y, 900)).then(get)).catch(e => { raws.delete(u); throw e; }));
       return raws.get(u);
     },
-    clip(u) { if (!ctx) return Promise.reject(Error('ยังไม่มีเครื่องเสียง')); if (!clips.has(u)) { if (clips.size > 24) clips.delete(clips.keys().next().value); clips.set(u, api.raw(u).then(b => new Promise((y, n) => ctx.decodeAudioData(b.slice(0), y, n))).catch(e => { clips.delete(u); throw e; })); } return clips.get(u); },
+    clip(u) { if (!ctx) return Promise.reject(Error(_t('ยังไม่มีเครื่องเสียง'))); if (!clips.has(u)) { if (clips.size > 24) clips.delete(clips.keys().next().value); clips.set(u, api.raw(u).then(b => new Promise((y, n) => ctx.decodeAudioData(b.slice(0), y, n))).catch(e => { clips.delete(u); throw e; })); } return clips.get(u); },
     load: u => (ctx ? api.clip(u) : api.raw(u)),
     // opt.start(วินาทีที่เหลือจนพูดจบ) เรียกตอนเสียงเริ่มจริง  opt.fail() เรียกเมื่อโหลดไฟล์ไม่ได้  opt.force = ผู้เล่นกดฟังเอง แม้เครื่องนี้ปิดเสียงเกมไว้
     say(list, wait = 0, opt = {}) {

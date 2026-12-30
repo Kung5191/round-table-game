@@ -15,7 +15,7 @@ const Trek = (() => {
   let look = []; const dress = l => { if (String(l) !== String(look)) { look = l; worn.clear(); } };
   // ความมอมแมม 0–4 ของแต่ละที่นั่ง นับจากจำนวนภารกิจที่คนนั้นไปมาแล้ว ซึ่งทุกคนเห็นอยู่แล้ว ห้ามผูกกับบทบาท
   let grime = []; const dirt = l => { grime = l; };
-  const src = u => u; // ไฟล์รวมหน้าเดียวเปลี่ยนที่อยู่ภาพตรงนี้
+  const src = u => (/^map\/(world|beast|road|b-)/.test(u) ? u + '?19' : u); // ไฟล์รวมหน้าเดียวเปลี่ยนที่อยู่ภาพตรงนี้
   const kitOf = i => ORDER[look[i] ?? ((i * 7 + 3) % ORDER.length)] || ORDER[0];
   // สีผ้าของหัวจิบิรอบโต๊ะ สติกเกอร์ และหุ่นสำรอง: เทาเข้มแบบเดียวกับภาพเคลื่อนไหวชุดใหม่ (HeroAnim) คนเดียวกันจะได้หน้าตาเหมือนกันทุกจอ
   const CLOTH = '#6d6b70';
@@ -248,7 +248,7 @@ const Trek = (() => {
   }
   // ---------- สติกเกอร์บนโต๊ะ ----------
   // จิบิของที่นั่ง i ทำท่า k บนผืนผ้าใบเล็ก มีขอบขาวแบบสติกเกอร์  sec = ขยับนานกี่วินาที (0 = ภาพนิ่ง)
-  const MARK = { think: ['?', '#ffd75e'], hear: ['…?', '#8fd8ff'], idea: ['!', '#ffd75e'], deny: ['!!', '#ff8a7a'], laugh: ['ฮ่า', '#ffd75e'] };
+  const MARK = { think: ['?', '#ffd75e'], hear: ['…?', '#8fd8ff'], idea: ['!', '#ffd75e'], deny: ['!!', '#ff8a7a'], laugh: [_t('ฮ่า'), '#ffd75e'] };
   async function sticker(c, i, k, sec = 0) {
     let D; try { D = await wear(i); await suit(D); } catch { return; } const me = {}, x = c.getContext('2d'), W = c.width, o = cv2(W, W), y = o.getContext('2d'), z = W / 458, m = MARK[k]; x.imageSmoothingQuality = y.imageSmoothingQuality = 'high';
     const draw = t => {
@@ -317,14 +317,14 @@ const Trek = (() => {
       cx = mix(cx, dest[0] * .55 + S[0] * .45, z1); cy = mix(cy, dest[1] * .5 + S[1] * .5 + (A > 1.3 ? near * .8 / A * .13 : 0), z1); vw = mix(vw, near * .8, z1);
     } else if (wall) { cx = cy = W / 2; vw = full; } else { const a = sm((t - .55) / 1.35), a2 = sm((t - 2.05) / 1.1); cx = mix(HUB[0], S[0] * .7 + dest[0] * .3, a); cy = mix(HUB[1], S[1] * .6 + dest[1] * .4, a) + 30 * a; vw = mix(full, near * 1.12, a) * (1 - .32 * a2); }
     vw = min(vw, full); const vh = vw / A, k = w / vw, shake = go ? cl(1 - abs(t - G.flash - .12) * 4) * 7 : 0, X0 = cl(cx - vw / 2, 0, W - vw) + shake * sin(t * 90), Y0 = cl(cy - vh / 2, 0, W - vh) + shake * cos(t * 77), M = world.naturalWidth / W;
-    x.setTransform(me.q, 0, 0, me.q, 0, 0); x.fillStyle = '#04101a'; x.fillRect(0, 0, w, h);
+    x.setTransform(me.q, 0, 0, me.q, 0, 0); x.fillStyle = '#0d0705'; x.fillRect(0, 0, w, h);
     x.save(); x.scale(k, k); x.translate(-X0, -Y0); x.imageSmoothingQuality = 'high';
     x.drawImage(world, max(0, X0 * M - 8), max(0, Y0 * M - 8), min(world.naturalWidth, vw * M + 16), min(world.naturalHeight, vh * M + 16), max(0, X0 * M - 8) / M, max(0, Y0 * M - 8) / M, min(world.naturalWidth, vw * M + 16) / M, min(world.naturalHeight, vh * M + 16) / M);
     // ----- ของที่มีชีวิตบนแผนที่ -----
     x.globalCompositeOperation = 'lighter';
     { const a = sin(t * .8) * .5 + .15, L = 520, X = 294, Y = 84; x.globalAlpha = .34 + .1 * sin(t * 5); const g = x.createLinearGradient(X, Y, X + L, Y); g.addColorStop(0, 'rgba(255,206,120,.85)'); g.addColorStop(1, 'rgba(255,206,120,0)'); x.fillStyle = g; x.save(); x.translate(X, Y); x.rotate(a * .35 + .06); x.translate(-X, -Y); x.beginPath(); x.moveTo(X, Y - 5); x.lineTo(X + L, Y - 62); x.lineTo(X + L, Y + 62); x.lineTo(X, Y + 5); x.fill(); x.restore(); x.globalAlpha = 1; glow(x, '255,206,120', X, Y, 70, .7); }
     LAMP.forEach(([a, b], i) => glow(x, '255,176,84', a, b, 30, .5 + .28 * sin(t * 7 + i * 2.1) * sin(t * 3.3 + i)));
-    glow(x, '255,92,24', 1612, 700, 150, .42 + .2 * sin(t * 2.3)); glow(x, '255,120,30', 1580, 740, 80, .3 + .2 * sin(t * 3.1 + 1)); glow(x, '200,110,255', 1420, 1125, 170, .3 + .08 * sin(t * 1.7)); glow(x, '150,255,226', 1504, 1590, 130, .34 + .14 * sin(t * 1.9)); glow(x, '255,190,90', 1465, 180, 60, .4 + .08 * sin(t * 6)); glow(x, '255,214,130', 1130, 540, 70, .25 + .1 * sin(t * 2.7));
+    glow(x, '255,92,24', 1612, 700, 150, .42 + .2 * sin(t * 2.3)); glow(x, '255,120,30', 1580, 740, 80, .3 + .2 * sin(t * 3.1 + 1)); glow(x, '200,110,255', 1420, 1125, 170, .3 + .08 * sin(t * 1.7)); glow(x, '170,196,255', 1504, 1590, 130, .34 + .14 * sin(t * 1.9)); glow(x, '255,190,90', 1465, 180, 60, .4 + .08 * sin(t * 6)); glow(x, '255,214,130', 1130, 540, 70, .25 + .1 * sin(t * 2.7));
     for (let i = 0; i < 16; i++) { const a = i * 2.4, tw = .5 + .5 * sin(t * (1.6 + i % 3 * .5) + i * 1.9); glow(x, '110,226,255', 480 + 235 * cos(a) * (.55 + .45 * (i % 4) / 3), 790 + 75 * sin(a), 14 + 10 * tw, .55 * tw); }
     x.globalCompositeOperation = 'source-over';
     // ----- เส้นทางเรืองแสง -----
@@ -398,7 +398,7 @@ const Trek = (() => {
     const { d } = me, tall = d.run === 'act' && me.w <= me.h, h = tall ? me.h * (me.h < 700 ? .64 : .72) : me.h, w = d.run === 'act' && !tall ? me.w * .54 : me.w, n = d.team.length, two = n > 6, // จอแนวนอนตอนเผยผล: ทีมอยู่ซ้าย การ์ดอยู่ขวา
       F = d.foe && me.img.foe ? { F: Duel.FOE[d.foe.k], key: d.foe.k, glow, star4 } : null, per = two ? Math.ceil(n / 2) : n, as = w / h, wide = d.run === 'act' && as > .8, z = min(h * (d.big || (wide ? min(.62, .3 + .28 * as) : .42)) / TALL * (F && d.run === 'act' ? wide ? (h < 480 ? .6 : .72) : .74 : 1), w * .94 / (per * (two ? 250 : 300))), gy = h * (d.gy || (d.run === 'act' ? wide ? .82 : .75 : .84)), sp = min(w * .94 / (per + (two && n % per === 0 ? .5 : 0)), 330 * z), L = []; x.setTransform(me.q, 0, 0, me.q, 0, 0); x.clearRect(0, 0, me.w, me.h);
     const act = d.run === 'act', flips = act ? d.flips : [], end = act ? d.end : 1e9, r = t - end, last = flips.filter(f => f <= t).pop(), jolt = last === undefined ? 0 : max(0, 1 - (t - last) / .32), B0 = F && act ? battle(me, F, t, { w, h, gy, z, two, r, flips, end }) : null, sh = act && !d.ok ? cl(1 - r / .55) * (r > 0 ? 1 : 0) * 11 || (B0 ? B0.bang * 7 : jolt * 2.4) : B0 ? B0.bang * 7 : jolt * 2.4; x.save(); x.translate(sh * sin(t * 88), sh * cos(t * 73));
-    if (F && !act) { const a = sm((t - .25) / .9), H = h * .74; Duel.foe(x, me, F, w * .71, gy - TALL * z * .22, H, t, { a, dy: (1 - a) * H * .25 }); } else if (B0) Duel.foe(x, me, F, B0.x, B0.y, B0.H, t, B0.s);
+    if (F && !act) { const a = sm((t - .25) / .9), H = h * .74; Duel.foe(x, me, F, w * .71, gy - TALL * z * .22, H, t, { a, pose: [0, 1, sm((t - 1.1) / .25) * (1 - sm((t - 2.2) / .25))], dy: (1 - a) * H * .25 }); } else if (B0) Duel.foe(x, me, F, B0.x, B0.y, B0.H, t, B0.s);
     d.team.forEach((m, i) => { const row = two ? floor(i / per) : 0, c = i % per, cnt = two && row ? n - per : per, X = w / 2 + (c - (cnt - 1) / 2) * sp + (two && n - per === per ? sp * (row ? .25 : -.25) : 0), Y = gy - (two && !row ? 86 * z * 1.5 : 0) + (i % 2 && !two ? 10 * z * 2 : 0), mid = (n - 1) / 2, dir = d.face || 1, T0 = (d.enter ?? 1) ? .05 + i * .12 : -9, a = cl((t - T0) / (act ? .8 : 1.25)); let P;
       const from = -sp * 1.2 - w * .1; let XX = mix(from, X, 1 - (1 - a) ** 1.6);
       if (a < 1) P = POSE.walk(t, i, 2.5, .72); else if (!act) P = fresh(t, i);
@@ -423,21 +423,25 @@ const Trek = (() => {
   }
   // จังหวะการต่อสู้ ณ เวลา t: ใครกำลังโจมตี ศัตรูกำลังทำอะไร
   function battle(me, F, t, g) {
-    const { d } = me, { w, h, gy, z, two, r, end } = g, ev = d.foe.ev, at = d.foe.at, n = d.team.length, im = me.img.foe, asp = im.naturalWidth / im.naturalHeight, TH = TALL * z * (two ? 1.22 : 1), top = w > h ? 18 : max(18, h * .035), god = (d.fx || []).find(f => /^god/.test(f.k) && t > f.t), sh = god ? sm((t - god.t) / .9) : 0;
+    const { d } = me, { w, h, gy, z, two, r, end } = g, ev = d.foe.ev, at = d.foe.at, n = d.team.length, asp = Duel.size(d.foe.k), TH = TALL * z * (two ? 1.22 : 1), top = w > h ? 18 : max(18, h * .035), god = (d.fx || []).find(f => /^god/.test(f.k) && t > f.t), sh = god ? sm((t - god.t) / .9) : 0;
     const y = gy - TH * (w > h ? .5 : .66), H = min(y - top - 34, w * (god ? mix(.86, .56, sh) : .86) / asp), X = mix(w / 2, w * .7, sh), W = H * asp; me.cast ||= Duel.cast(n, ev, d.foe.q || 0);
     const act = [], hits = []; let hurt = 0, lunge = 0, blow = -1, bang = 0, kick = 0; const see = T => { if (t >= T) { hurt = max(hurt, cl(1 - (t - T) / .3)); } };
     d.team.forEach((m, i) => { const k = me.kit[i].k, mv0 = Duel.MOVE[k] || 'fire', near = Duel.NEAR.includes(mv0), B = { x: X + (((i * .618) % 1) - .5) * W * .34, y: y - H * (.4 + .24 * ((i * .37) % 1)), gy: y + 6 }, go = (T, n) => { see(T); const u = t - (T - Duel.HIT); if (u < 0 || u >= Duel.LONG) return; const w = canRig() ? Moves.style({ k }, mv0, n) : '', poke = w === 'stab' || w === 'jab'; act[i] = { u, v: t - T, m: mv0 === 'spear' && !poke ? 'gale' : mv0, near, poke, twice: w === 'jab' && mv0 === 'spear' ? .18 : 0, n, B, dir: 1 }; }; if (me.cast[i]) go(at[me.cast[i][0]] + me.cast[i][1], (d.foe.q || 0) % 3); if (d.ok) go(end + i % 4 * .05, (d.foe.q || 0) % 3 + 1); });
     const foe = (T, hold) => { const u = t - (T - .3); if (u > -.24 && u < .62) { kick = u < .12 ? -.62 * sm((u + .24) / .3) : u < .3 ? mix(-.62, 1.15, sm((u - .12) / .17)) : 1.15 * (1 - sm((u - .34) / .28)); if (u > 0) lunge = max(lunge, sin(PI * u / .62)); } if (t > T - .35 && t < T + .7) hits.push([T, hold]); if (t >= T) { bang = max(bang, cl(1 - (t - T) / .35) * (hold ? .4 : 1)); if (!hold && t - T < .55) blow = t - T; } };
     ev.forEach((e, i) => { if (e === 'f' || e === 'w') foe(at[i], e === 'w'); }); if (!d.ok) foe(end, false);
+    // ท่าของบอส ณ เวลา T: 0 ยืนรอ 1 ขู่ 2 ตั้งท่า 3 โจมตี 4 โดนตี 5 ล้ม แล้วหาจุดเปลี่ยนท่าล่าสุดเพื่อเฟดสั้น ๆ
+    const blows = ev.map((e, i) => e === 'f' || e === 'w' ? at[i] : -9).concat(d.ok ? -9 : end), hurts = me.cast.map(c => c ? at[c[0]] + c[1] : -9).concat(d.ok ? end : -9), mad = (d.fx || []).filter(f => !f.off && (f.k === 'pit' || f.k === 'blade')).map(f => f.t + .3);
+    const pose = T => { if (d.ok && T > end) return T < end + .16 ? 4 : 5; const b = blows.find(A => T > A - .62 && T < A + .28); if (b !== undefined) return T < b - .17 ? 2 : 3; if (hurts.some(A => T >= A && T < A + .24)) return 4; return T > .35 && T < 1.25 || mad.some(A => T > A && T < A + .8) || T % 3.1 > 2.2 ? 1 : 0; };
+    const p1 = pose(t), FD = .1, p0 = pose(t - FD); let pm = 1; if (p0 !== p1) { let a = t - FD, b = t; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (pose(m) === p1) b = m; else a = m; } pm = (t - b) / FD; }
     const en = sm(t / .55), dive = F.F[6] === 'dive' ? .95 : F.F[6] === 'slam' ? .5 : .28, rage = (d.fx || []).some(f => !f.off && (f.k === 'pit' || f.k === 'blade') && t > f.t + .3);
-    return { x: X, x0: w / 2, y, H, top, act, hits, blow, bang, god: god ? [w * .28, gy - TH * 1.25] : null, s: { a: en, dy: (1 - en) * H * .2 + lunge * TH * dive + min(0, kick) * H * .05, lunge, hurt, k: kick || (t < 1.15 ? -.45 * sin(PI * cl((t - .3) / .85)) : 0), rage: rage || (!d.ok && r > 0), die: d.ok && r > 0 ? cl(r / 1.5) : 0, rot: lunge * -.05 + min(0, kick) * -.05 } };
+    return { x: X, x0: w / 2, y, H, top, act, hits, blow, bang, god: god ? [w * .28, gy - TH * 1.25] : null, s: { pose: [p0, p1, pm], a: en, dy: (1 - en) * H * .2 + lunge * TH * dive + min(0, kick) * H * .05, lunge, hurt, k: kick || (t < 1.15 ? -.45 * sin(PI * cl((t - .3) / .85)) : 0), rage: rage || (!d.ok && r > 0), die: d.ok && r > 0 ? cl(r / 1.9) : 0, rot: lunge * -.05 + min(0, kick) * -.05 } };
   }
   // แย่งกันเข้าดินแดนสัตว์เทพ: team เรียงจากคนยื่นมากไปน้อย m คนแรกได้เข้า  วิ่งเบียดกัน 0–3.1 วิ แล้วกระโจน ที่เหลือชนม่านแสงล้ม
   const RUN = 3.1;
   function drawRace(me, x, t) {
     const { w, h, d } = me, n = d.team.length, z = min(h * (w > h ? .37 : .27), w * (n > 3 ? .42 : .5)) / TALL, gy = h * (w > h ? .72 : .69), C = d.col, L = [], in0 = sm((t - 1.7) / 1.1), px = mix(w * 1.35, w * (w > h ? .74 : .82), in0), shut = sm((t - RUN - .3 - d.m * .22) / .3), R = min(h * .24, w * .3) * (1 - shut) * (.96 + .04 * sin(t * 9)), py = gy - TALL * z * .52;
     x.setTransform(me.q, 0, 0, me.q, 0, 0); x.clearRect(0, 0, w, h); const jolt = cl(1 - abs(t - RUN - .75) * 4) * 6; x.save(); x.translate(jolt * sin(t * 90), jolt * cos(t * 70));
-    { const g = x.createLinearGradient(0, gy - h * .1, 0, h); g.addColorStop(0, 'rgba(4,24,27,0)'); g.addColorStop(.5, 'rgba(4,24,27,.72)'); g.addColorStop(1, 'rgba(4,24,27,.96)'); x.fillStyle = g; x.fillRect(0, gy - h * .1, w, h); }
+    { const g = x.createLinearGradient(0, gy - h * .1, 0, h); g.addColorStop(0, 'rgba(15,8,6,0)'); g.addColorStop(.5, 'rgba(15,8,6,.72)'); g.addColorStop(1, 'rgba(15,8,6,.96)'); x.fillStyle = g; x.fillRect(0, gy - h * .1, w, h); }
     const go = 1 - sm((t - RUN + .25) / .3); x.lineCap = 'round'; for (let i = 0; i < 20; i++) { const v = 1.5 + i % 4 * .35, u = 1 - ((t * v + i * .173) % 1), Y = gy + (i % 5 - 1.4) * 21 * z * 2.2; x.globalAlpha = .4 * go; x.strokeStyle = i % 3 ? '#cbb793' : `rgb(${C})`; x.lineWidth = 2 + i % 3; x.beginPath(); x.moveTo(u * w * 1.3 - w * .15, Y); x.lineTo(u * w * 1.3 - w * .15 + w * .12, Y); x.stroke(); } x.globalAlpha = 1;
     if (in0 > 0) { x.save(); x.globalCompositeOperation = 'lighter'; glow(x, C, px, py, R * 2.6, .75); glow(x, '255,255,240', px, py, R * 1.1, .8); for (let k = 0; k < 3; k++) { x.save(); x.translate(px, py); x.scale(.62, 1); x.rotate(t * (k % 2 ? -1.4 : 1.1) + k); x.strokeStyle = `rgba(${C},${.95 - k * .22})`; x.lineWidth = 7 - k * 2; x.setLineDash([R * (.5 + k * .2), R * .16]); x.beginPath(); x.arc(0, 0, max(1, R * (1 - k * .16)), 0, 7); x.stroke(); x.restore(); } x.restore(); if (me.img.beast && R > 6) beastAt(me, x, 0, px, py, R * 1.05, .8 + .2 * sin(t * 6)); }
     d.team.forEach((m, i) => {
@@ -449,7 +453,7 @@ const Trek = (() => {
     });
     L.sort((a, b) => a.Y - b.Y); stage(me, L, t, me.q); for (const q of L) { if (q.run) dust(x, { X: q.X, Y: q.Y, dir: 1, sc: q.sc, i: q.i }, t, 3.4); x.globalAlpha = q.al; q.show(x); x.globalAlpha = 1; }
     for (let i = 0; i < d.m; i++) { const u = (t - RUN - i * .22 - .5) / .5; if (u > 0 && u < 1) { x.globalCompositeOperation = 'lighter'; glow(x, '255,255,230', px, py, w * .5 * out(u), 1 - u); x.globalCompositeOperation = 'source-over'; } }
-    for (const q of L) if (q.al > .6 && t > .8) { tag(x, `${q.m.n} ${q.m.v} ใบ`, q.X, q.Y - TALL * .98 * q.sc - (q.P.lift || 0) * q.sc - (q.i % 2) * 21, cl(z * 3.3, .8, 1.2), me); if (!q.run && t > RUN + 1) for (let k = 0; k < 3; k++) star(x, q.X + 70 * z * cos(t * 3.4 + k * 2.1), q.Y - TALL * .82 * z + 16 * z * sin(t * 3.4 + k * 2.1), 15 * z, '#ffd86a', t * 3); }
+    for (const q of L) if (q.al > .6 && t > .8) { tag(x, _t`${q.m.n} ${q.m.v} ใบ`, q.X, q.Y - TALL * .98 * q.sc - (q.P.lift || 0) * q.sc - (q.i % 2) * 21, cl(z * 3.3, .8, 1.2), me); if (!q.run && t > RUN + 1) for (let k = 0; k < 3; k++) star(x, q.X + 70 * z * cos(t * 3.4 + k * 2.1), q.Y - TALL * .82 * z + 16 * z * sin(t * 3.4 + k * 2.1), 15 * z, '#ffd86a', t * 3); }
     x.restore();
   }
   // จิบิยืนรอบของสำคัญ (หีบ ไข่) act: show ผู้นำยื่นมือให้ดูหีบ | joy ได้ของ | awe ล้อมดูไข่ | wow วิวัฒนาการ | sad รังว่าง
@@ -523,7 +527,7 @@ const Trek = (() => {
     // เปลี่ยนรายชื่อโดยไม่เริ่มฉากใหม่ (จอกลางตอนผู้นำกำลังเลือกทีม)
     me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(async k => { await soon(k); return k; }).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
-    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.img(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(m.i)); return wear(m.i).then(k => { me.kit[i] = k; }); })]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
+    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, d.foe ? pic(Duel.sheet(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(m.i)); return wear(m.i).then(k => { me.kit[i] = k; }); })]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
       if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); let slow = 0, cnt = 0, prev = 0;
       const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
