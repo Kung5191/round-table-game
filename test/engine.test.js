@@ -94,6 +94,10 @@ assert.equal(E.cleanOptions(7, {}).len, 10); assert.equal(E.cleanOptions(7, { le
   assert(G.res.length <= 5);
 }
 assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบบต้องเคยถูกเปิด');
+{ // ชื่อท่าเคลื่อนไหวใน CSS ต้องไม่ซ้ำข้ามไฟล์ ไม่งั้นไฟล์ที่โหลดทีหลังจะทับ (เคยทำให้การ์ดเฉลยผลไม่พลิก)
+  const names = ['index.html', 'theme.css', 'awe.css'].flatMap(f => [...require('fs').readFileSync(__dirname + '/../public/' + f, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1])), dup = names.filter((k, i) => names.indexOf(k) !== i);
+  assert.deepEqual(dup, [], 'ชื่อท่าเคลื่อนไหวซ้ำ');
+}
 { // ชุดจิบิมาจากเพศที่เลือก ไม่ผูกกับบทบาท
   const by = {}; for (let g = 0; g < 4000; g++) { const G = E.create(Array.from({ length: 7 }, (_, i) => ({ n: 'P' + i, b: 0, g: i % 2 ? 'm' : 'f' })), { len: 10, road: true }); G.P.forEach((p, i) => { assert(i % 2 ? p.k < E.SUITS[0] : p.k >= E.SUITS[0] && p.k < E.SUITS[0] + E.SUITS[1]); if (G.roles[i] === 'merlin') by[p.k] = (by[p.k] || 0) + 1; }); }
   const v = Object.values(by); assert(v.length === E.SUITS[0] + E.SUITS[1] && Math.min(...v) > 95, 'เมอร์ลินต้องได้ทุกชุดเท่า ๆ กัน ' + JSON.stringify(by)); console.log('เมอร์ลินได้ชุดละ', v.join(' '));

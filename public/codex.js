@@ -164,7 +164,7 @@ const Codex = (() => {
 
   function lands(n, len, pack) {
     const sz = E.sizes(n, len);
-    return `${head(_t`แมพ ${sz.length} ภารกิจ`, _t`โต๊ะ ${n} คน เกม ${len} รอบ ภารกิจเดินทางตามคืนเดียว ตั้งแต่หัวค่ำถึงรุ่งสาง`)}<img class="cxmap" src="map/world.webp?19" alt=""><div class="cxl">${sz.map((k, r) => {
+    return `${head(_t`แมพ ${sz.length} ภารกิจ`, _t`โต๊ะ ${n} คน เกม ${len} รอบ ภารกิจเดินทางตามคืนเดียว ตั้งแต่หัวค่ำถึงรุ่งสาง`)}<img class="cxmap" src="map/world.webp?21" alt=""><div class="cxl">${sz.map((k, r) => {
       const s = Art.sceneAt(r, len), q = QUEST[s], f = Duel.FOE[q.k], need = E.failsNeeded(n, r, len), deep = pack > 2;
       return _t`<section data-k="ld${r}"><div class="cxp">${Live.still(q.k)}<img src="${Trek.src(Duel.img(q.k))}" alt=""><i>${r + 1}</i></div><div><h3>${q.n}</h3><p>${q.d}</p><p><b>${f[0]}</b> ${f[1]}</p><p class="cxm">ไป ${k} คน ล้มเมื่อมีการ์ดล้มเหลว ${need} ใบ${deep && E.shopOpen(r, len) ? _t(' มีร้านค้าเปิดก่อนภารกิจนี้') : ''}${deep && len === 10 && r in E.LAND ? _t` เป็นดินแดนสัตว์เทพ (${Road.LAND[r][0]})` : ''}</p>${Road.drops(s) || _t('<p class="cxm">ภารกิจตัดสิน ไม่มีของดรอป</p>')}</div></section>`;
     }).join('')}</div>`;

@@ -1,7 +1,7 @@
 // ภาพตัวละครมีชีวิต: ภาพวาด 1 ใบ + แผนที่การเคลื่อนไหว 1 ใบ ต่อตัวละคร วาดด้วย WebGL (ไม่ใช้ไลบรารี)
 // ภาพอยู่ใน live/<ชื่อ>.webp (1200×1800) แผนที่อยู่ใน live/<ชื่อ>-m.webp: แดง=ตัวคน เขียว=ส่วนที่พลิ้ว น้ำเงิน=ส่วนที่เรืองแสง
 // ปรับเอฟเฟกต์ที่ตาราง FX ด้านล่าง ส่วนแผนที่สร้างใหม่ได้ด้วย tools/portraits
-// ฉากภารกิจใช้วิธีเดียวกัน: live/q-<ฉาก>.webp (1800×1200) แผนที่ แดง=ใกล้ไกล เขียว=ผิวน้ำ (หรือระฆังที่แกว่ง) น้ำเงิน=แสงไฟ ปรับที่ตาราง SCENE
+// ฉากภารกิจใช้วิธีเดียวกัน: live/q-<ฉาก>.webp (2700×1800) แผนที่ แดง=ใกล้ไกล เขียว=ผิวน้ำ (หรือระฆังที่แกว่ง) น้ำเงิน=แสงไฟ ปรับที่ตาราง SCENE
 const Live = (() => {
   'use strict';
   // ใบหน้า: [ตาซ้าย, ตาขวา, คาง, แสงที่ภาพเปล่งออกจากจอ]  ตา = [x, y, ครึ่งกว้าง, มุมเอียง, เปลือกบน, เปลือกล่าง] เป็นสัดส่วนของภาพ
@@ -252,7 +252,7 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
 
   // ---------- ภาพ ----------
   // ฉากเปลี่ยนภาพแล้ว เลขต่อท้ายกันเครื่องที่จำภาพชุดเก่าไว้
-  const NEW = r => (r[1] === '-' ? '?19' : ''), src = (r, big) => `${big ? 'live' : 'story'}/${r}.webp${NEW(r)}`, msk = r => `live/${r}-m.webp${NEW(r)}`, cutt = r => `live/${r}-s.webp${NEW(r)}`;
+  const NEW = r => (r[1] === '-' ? '?19' : ''), src = (r, big) => `${big ? 'live' : 'story'}/${r}.webp${r[1] === '-' ? '?21' : ''}`, msk = r => `live/${r}-m.webp${NEW(r)}`, cutt = r => `live/${r}-s.webp${NEW(r)}`;
   const pics = new Map(), tex = new Map();
   const pic = u => { if (!pics.has(u)) pics.set(u, new Promise((y, n) => { const i = new Image(); i.decoding = 'async'; i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => y(i)); i.onerror = () => { pics.delete(u); n(Error(u)); }; i.src = u; })); return pics.get(u); };
   const warm = (r, big = true) => { if (FACE[r]) { pic(src(r, big)).catch(() => {}); pic(msk(r)).catch(() => {}); } };
@@ -381,7 +381,7 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
   // วางฉากหลังกับชิ้นส่วนที่ขยับลงภาพเดียวก่อน แล้วค่อยใส่แสง น้ำ หมอก ทับทั้งภาพ
   const SB = new Float32Array(24 * 6 * 7);
   function compose(o, c, px) {
-    const w = min(1800, max(600, px)), q = (w > 1500 ? 1800 : w > 1050 ? 1350 : 900);
+    const w = min(2700, max(600, px)), q = (w > 2050 ? 2700 : w > 1500 ? 1800 : w > 1050 ? 1350 : 900);
     if (!fb || fb.w !== q) {
       if (fb) { gl.deleteFramebuffer(fb.f); gl.deleteTexture(fb.t); }
       const t = gl.createTexture(), f = gl.createFramebuffer(), h = q / 1.5; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, q, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -475,21 +475,19 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     if (spec.startsWith('f:')) return mountFilm(el, spec, o);
     const sc = spec.startsWith('s:') ? spec.split(':') : null, pow = spec.endsWith('!'), ids = sc ? ['q-' + sc[1]] : spec.replace('!', '').split(',').filter(r => FACE[r]), n = ids.length; if (!n || sc && !SCENE[sc[1]]) return false;
     const still = o.still ?? (calm() ? 2.4 : undefined), big = n < 2;
-    const me = live = { el, spec, o, see: true, w: 1, h: 1, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, pow, shut: o.shut, zoom: n > 3 ? 1.75 : n > 1 ? 1.45 : 1.07, raf: 0, q: Math.min(devicePixelRatio || 1, 2) };
+    const me = live = { el, spec, o, see: true, w: 1, h: 1, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, pow, shut: o.shut, zoom: n > 3 ? 1.75 : n > 1 ? 1.45 : 1.07, raf: 0, q: Crisp.start('gl', 2.5) };
     if (sc && sc[2]) me.res = [sc[2], Number(sc[3]) || 0];
     me.pan = ids.map((r, i) => sc ? { r, sc: sc[1], bits: brood(r, 1, SCENE[sc[1]].p), gold: brood(r, 1, [['dust', 'rise', 'ffe6a8 fff6dc ffcf70', 34, .006, 1], ['star', 'rise', 'fff0c0', 8, .016, 1]]), poly: null, gain: 1, tx: null, at: 0 } : ({ r, bits: brood(r, n > 1 ? .55 : 1), poly: null, bk: 1.3 + i * .8 + Math.random() * .6, gain: o.even ? gain(r) : 1, tx: null, at: 0 }));
     cv.style.opacity = 0; el.append(cv);
     const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); split(n, me.w, me.h, !!el.closest('.hero')).forEach((p, i) => { me.pan[i].poly = p; }); if (me.pan[0].tx) draw(me, performance.now(), still); };
     const keep = new Set(ids.flatMap(r => [src(r, big), msk(r), cutt(r)]).concat('ui/runes.webp'));
     me.ready = Promise.all(me.pan.map((p, i) => Promise.all([need(src(p.r, big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null, p.sc && SCENE[p.sc].ring ? need('ui/runes.webp') : null]).then(([a, b, c, d]) => { if (live !== me) return; p.rg = d; p.tx = a; p.mk = b; p.cu = c; p.at = performance.now() + i * 170; if (!i) { me.t0 = performance.now(); me.chk = me.t0 + 1800; } cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) { draw(me, performance.now(), still); if (me.res) setTimeout(() => { me.fin = 1; if (live === me) draw(me, performance.now(), still); }, me.res[1] * 1000); } }))).then(() => { if (live === me) trim(keep); }).catch(() => {});
-    let slow = 0, cnt = 0, prev = 0;
-    const loop = now => {
+    const tune = Crisp.watch(me, 'gl', size), loop = now => {
       if (live !== me) return;
       if (!el.isConnected) return stop();
       if (!document.hidden && me.see) {
         draw(me, now); if (now > me.chk) { me.chk = Infinity; if (blank()) return fell(); }
-        // เครื่องช้าลดความละเอียดให้เอง
-        const d = now - prev; prev = now; if (d < 200) { slow += d > 26 ? 1 : 0; if (++cnt >= 50) { if (slow > 30 && me.q > .8) { me.q = Math.max(.8, me.q * .78); size(); } slow = cnt = 0; } }
+        tune(now);
       }
       me.raf = requestAnimationFrame(loop);
     };
@@ -502,7 +500,7 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
   }
   function mountFilm(el, spec, o = {}) {
     let s = 0; const shots = spec.slice(2).split(',').map(x => { const [k0, d] = x.split('-'), pow = k0.endsWith('!'), k = k0.replace('!', ''), who = k.split('+').filter(r => FACE[r]), y = who.length ? { k, d: +d, g: 1, s, on: false, cast: 1, pow, pan: who.map(r => ({ r, big: who.length < 3, bits: brood(r, who.length > 1 ? .5 : .9), bk: 1.2, gain: 1, tx: null })) } : { k, d: +d, g: +d / BEAT[k], s, on: false, pan: (k === 'faces' ? CAST : ['q-' + k]).map(r => k === 'faces' ? { r, bits: brood(r, .4), bk: 1, gain: 1, tx: null } : { r, sc: k, bits: brood(r, 1, SCENE[k].p), gold: [], gain: 1, tx: null }) }; s += +d; return y; });
-    const me = live = { el, spec, o, see: true, w: 1, h: 1, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, raf: 0, q: Math.min(devicePixelRatio || 1, 2), pan: [], zoom: 1, film: { shots, end: s } }, still = o.still;
+    const me = live = { el, spec, o, see: true, w: 1, h: 1, t0: performance.now(), px: 0, py: 0, tx: 0, ty: 0, raf: 0, q: Crisp.start('gl', 2.5), pan: [], zoom: 1, film: { shots, end: s } }, still = o.still;
     // โหลดภาพล่วงหน้า 2 ช็อต แล้วคืนหน่วยความจำของช็อตที่ผ่านไปแล้ว
     let got = -1; const get = i => { const x = shots[i]; if (!x || x.p) return x?.p; return x.p = Promise.all(x.pan.map(p => Promise.all([need(src(p.r, !!p.sc || p.big)), need(msk(p.r), true), p.sc && SPR[p.sc] ? need(cutt(p.r), 's') : null]).then(([a, b, c]) => { p.tx = a; p.mk = b; p.cu = c; }))).then(() => { x.on = true; }); };
     me.film.load = i => { if (i <= got) return; got = i; get(i + 1)?.catch(() => {}); get(i + 2)?.catch(() => {}); if (still === undefined) { const keep = new Set(shots.slice(Math.max(0, i - 1), i + 3).flatMap(x => x.pan.flatMap(p => [src(p.r, !!p.sc || p.big), msk(p.r), cutt(p.r)]))); trim(keep, 0); shots.forEach((x, j) => { if (j < i - 1 || j > i + 2) { x.on = false; x.p = null; } }); } };
@@ -511,7 +509,7 @@ float m=texture2D(uMask,vec2(q.x,q.y/1.5)).r;a*=vc.a*(1.-(1.-vk.y)*m);gl_FragCol
     cv.style.opacity = 0; el.append(cv);
     const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; fit(me); if (me.up && still === undefined) draw(me, performance.now()); };
     me.at = T => draw(me, 0, T); me.all = () => Promise.all(shots.map((_, i) => get(i)));
-    me.ready = Promise.all([get(0), get(1)]).then(() => { if (live !== me) return; me.up = true; me.t0 = performance.now(); cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) return; let slow = 0, cnt = 0, prev = 0; const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); draw(me, now); if (now > me.chk) { me.chk = Infinity; if (gl.isContextLost()) return fell(); } const d = now - prev; prev = now; if (d < 200) { slow += d > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .8) { me.q = Math.max(.8, me.q * .75); size(); } slow = cnt = 0; } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop); });
+    me.ready = Promise.all([get(0), get(1)]).then(() => { if (live !== me) return; me.up = true; me.t0 = performance.now(); cv.style.opacity = 1; el.classList.add('on'); if (still !== undefined) return; const tune = Crisp.watch(me, 'gl', size), loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); draw(me, now); if (now > me.chk) { me.chk = Infinity; if (gl.isContextLost()) return fell(); } tune(now); me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop); });
     me.ro = new ResizeObserver(size); me.ro.observe(el); size(); return true;
   }
   const warmScene = k => { if (SCENE[k]) { pic(src('q-' + k, true)).catch(() => {}); pic(msk('q-' + k)).catch(() => {}); if (SPR[k]) pic(cutt('q-' + k)).catch(() => {}); } };

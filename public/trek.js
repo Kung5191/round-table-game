@@ -15,7 +15,7 @@ const Trek = (() => {
   let look = []; const dress = l => { if (String(l) !== String(look)) { look = l; worn.clear(); } };
   // ความมอมแมม 0–4 ของแต่ละที่นั่ง นับจากจำนวนภารกิจที่คนนั้นไปมาแล้ว ซึ่งทุกคนเห็นอยู่แล้ว ห้ามผูกกับบทบาท
   let grime = []; const dirt = l => { grime = l; };
-  const src = u => (/^map\/(world|beast|road|b-)/.test(u) ? u + '?19' : u); // ไฟล์รวมหน้าเดียวเปลี่ยนที่อยู่ภาพตรงนี้
+  const src = u => (/^map\/(world|kf-)/.test(u) ? u + '?21' : /^map\/(beast|road|b-)/.test(u) ? u + '?19' : u); // ไฟล์รวมหน้าเดียวเปลี่ยนที่อยู่ภาพตรงนี้
   const kitOf = i => ORDER[look[i] ?? ((i * 7 + 3) % ORDER.length)] || ORDER[0];
   // สีผ้าของหัวจิบิรอบโต๊ะ สติกเกอร์ และหุ่นสำรอง: เทาเข้มแบบเดียวกับภาพเคลื่อนไหวชุดใหม่ (HeroAnim) คนเดียวกันจะได้หน้าตาเหมือนกันทุกจอ
   const CLOTH = '#6d6b70';
@@ -66,14 +66,15 @@ const Trek = (() => {
   // ลำดับช่องต้องตรงกับ background-position ใน index.html
   const FACES = ['h0', 'hb', 'h1', 'h2', 'ang', 'cry', 'star', 'zzz'];
   let faceEl = null, faceN = 0, faceOf = '', faceLook = '', faceUrl = [];
+  const HD = (globalThis.devicePixelRatio || 1) > 1.5 ? 192 : 132; // ขนาดหน้าจิบิต่อช่อง (พิกเซล)
   function faces(n, done) {
     const lk = n + ':' + look.join(), id = lk + ':' + grime.join(); if (faceOf === id) return faceN >= n; faceOf = id;
     if (faceLook !== lk) { faceN = 0; faceEl?.remove(); faceEl = null; faceLook = lk; } // แค่เลอะขึ้น: ใช้หน้าเดิมไปก่อนจนกว่าชุดใหม่จะเสร็จ
     const urls = [];
     (async () => {
       let css = ''; for (let i = 0; i < n; i++) {
-        const D = await wear(i); if (faceOf !== id) return; const c = cv2(132 * FACES.length, 132), x = c.getContext('2d'), h = D.K.p.h0; x.imageSmoothingQuality = 'high';
-        FACES.forEach((k, j) => { const q = D.K.p[k] || h, z = 130 / Math.max(q[2], q[3]); x.save(); x.beginPath(); x.rect(j * 132, 0, 132, 132); x.clip(); x.translate(j * 132 + (132 - q[2] * z) / 2 + q[4] * z, 131 - q[3] * z + q[5] * z); x.scale(z, z); headOn(x, D, k, 1.1); x.restore(); });
+        const D = await wear(i); if (faceOf !== id) return; const c = cv2(HD * FACES.length, HD), x = c.getContext('2d'), h = D.K.p.h0; x.imageSmoothingQuality = 'high';
+        FACES.forEach((k, j) => { const q = D.K.p[k] || h, z = (HD - 2) / Math.max(q[2], q[3]); x.save(); x.beginPath(); x.rect(j * HD, 0, HD, HD); x.clip(); x.translate(j * HD + (HD - q[2] * z) / 2 + q[4] * z, HD - 1 - q[3] * z + q[5] * z); x.scale(z, z); headOn(x, D, k, 1.1); x.restore(); });
         const u = URL.createObjectURL(await new Promise((y, no) => c.toBlob(b => (b ? y(b) : no()), 'image/webp', .85))); urls.push(u); css += `.fz${i}{background-image:url(${u})}`; if (i % 4 === 3) await new Promise(y => setTimeout(y)); if (faceOf !== id) return urls.forEach(u => URL.revokeObjectURL(u));
       }
       const el = document.createElement('style'); el.textContent = css; document.head.append(el); faceEl?.remove(); faceEl = el; faceUrl.forEach(u => URL.revokeObjectURL(u)); faceUrl = urls; const first = faceN < n; faceN = n; if (first) done();
@@ -529,7 +530,7 @@ const Trek = (() => {
   const stop = () => { if (!live) return; cancelAnimationFrame(live.raf); live.ro?.disconnect(); live.el.tk = null; live = null; if (canRig()) Rig.rest(); };
   // d.mode: 'go' เดินทาง  'see' เผยจุดหมาย  'in' อยู่ในฉาก
   function mount(el, d) {
-    stop(); const c = cv2(1, 1), me = live = el.tk = { el, d, cv: c, img: {}, kit: [], w: 1, h: 1, q: min(devicePixelRatio || 1, 2), t0: 0, raf: 0 }; c.className = 'tkc'; c.setAttribute('aria-hidden', 'true'); el.append(c); const x = c.getContext('2d');
+    stop(); const c = cv2(1, 1), me = live = el.tk = { el, d, cv: c, img: {}, kit: [], w: 1, h: 1, q: Crisp.start('2d'), t0: 0, raf: 0 }; c.className = 'tkc'; c.setAttribute('aria-hidden', 'true'); el.append(c); const x = c.getContext('2d');
     if (d.mode === 'go' || d.mode === 'see' || d.mode === 'map') me.R = route(d.r); if (d.mode === 'go') { me.plan = plan(d.r, d.quick); me.R = me.plan.R; }
     const size = () => { me.w = el.clientWidth || 300; me.h = el.clientHeight || 300; c.width = Math.round(me.w * me.q); c.height = Math.round(me.h * me.q); if (me.on) me.at(me.last || 0); };
     const paint = { in: drawScene, race: drawRace, meet: drawMeet }[d.mode] || drawMap, flat = !['go', 'see', 'map'].includes(d.mode);
@@ -538,8 +539,8 @@ const Trek = (() => {
     me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(async k => { await soon(k); return k; }).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
     me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, ...[...new Set((d.fx || []).filter(f => /^(cub|god)/.test(f.k)).map(f => 'kb-' + Duel.KBN(f.k)))].map(n => pic(`map/${n}.webp`).then(i => { me.img[n] = i; })), d.foe ? pic(Duel.sheet(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(m.i)); return wear(m.i).then(k => { me.kit[i] = k; }); })]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
-      if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); let slow = 0, cnt = 0, prev = 0;
-      const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ const g = now - prev; prev = now; if (g < 200) { slow += g > 26 ? 1 : 0; if (++cnt >= 40) { if (slow > 24 && me.q > .9) { me.q = max(.9, me.q * .78); size(); } slow = cnt = 0; } } } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
+      if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); const tune = Crisp.watch(me, '2d', size);
+      const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ tune(now); } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
     return me;
   }

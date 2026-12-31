@@ -1390,4 +1390,6 @@ Lang.D = {
   "ผู้นำต้องมอบสมบัติให้คนอื่น เก็บไว้เองไม่ได้": "the leader must give the treasure to someone else, and may not keep it",
   "ฝ่ายดีใกล้ชนะกว่า ภารกิจนี้ ทีมใหญ่ขึ้นหนึ่งคน": "Good is closer to winning. This team has one more person",
   "ฝ่ายร้ายใกล้ชนะกว่า ภารกิจนี้ ทีมเล็กลงหนึ่งคน": "Evil is closer to winning. This team has one fewer person",
+  "ดูเต็มจอ": "Full screen",
+  "ย่อกลับ": "Smaller",
 };

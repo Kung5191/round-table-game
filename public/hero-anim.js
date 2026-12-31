@@ -57,10 +57,35 @@ const HeroAnim = (() => {
     return entry;
   }
 
+  // ---------- ชุดคมชัด ----------
+  // จอความหนาแน่นสูง (มือถือ iPad) ใช้ชุดนี้เป็นหลัก จอธรรมดาใช้เมื่อตัวละครถูกวาดใหญ่กว่าชีตเดิม  ระหว่างรอโหลดใช้ชีตเดิมไปก่อน
+  // hd.json: "<ตัว>_<ท่า>": [เท่าของชีตเดิม, [[x, y, กว้าง, สูง, เลื่อนขวา, เลื่อนลง], ...ทีละเฟรม]]  สร้างด้วย tools/heroes-hd.py
+  const hd = new Map(), MAX_HD = 16, SHARP = 1.4, dense = () => (globalThis.devicePixelRatio || 1) >= 2, at = f => (typeof Trek !== 'undefined' && Trek.src ? Trek.src(f) : f);
+  let HD = null, ask = null;
+  const table = () => ask ||= fetch(at('anim/hd.json')).then(r => (r.ok ? r.json() : {})).then(j => { HD = j; }).catch(() => { HD = {}; });
+  // คืนชีตที่พร้อมใช้  'wait' = กำลังโหลด  null = ไม่มีหรือที่เก็บเต็ม ให้ใช้ชีตเดิม
+  function sharp(name) {
+    if (!HD) { table(); return 'wait'; } if (!HD[name]) return null;
+    const now = performance.now(); let e = hd.get(name); if (e) { e.used = now; return e.ok ? e : e.bad ? null : 'wait'; }
+    if (hd.size >= MAX_HD) { let k = null, t = Infinity; for (const [n, v] of hd) if (v.used < t) { t = v.used; k = n; } if (now - t < 1500) return null; hd.get(k).img.src = ''; hd.delete(k); }
+    const img = new Image(); e = { img, ok: false, bad: false, used: now }; hd.set(name, e); img.src = at(`anim/hd/${name}.webp`);
+    (img.decode ? img.decode() : new Promise((y, n) => { img.onload = y; img.onerror = n; })).then(() => { e.ok = true; }, () => { e.bad = hd.get(name) === e; });
+    return 'wait';
+  }
+  // ชีตที่ใช้วาดท่านี้ได้ตอนนี้: [ชนิด, ชีต, ท่า]
+  function best(kit, st, big) {
+    const f = big ? sharp(`${kit}_${st}`) : null; if (f && f !== 'wait') return ['hd', f, st];
+    const l = f === 'wait' && dense() ? cache.get(`${kit}:${st}`) : load(kit, st); if (l?.ok) { l.used = performance.now(); return ['lite', l, st]; }
+    if (st === 'idle') { const q = load(kit, 'idle'); return q?.ok ? ['lite', q, st] : null; }
+    const h = hd.get(`${kit}_idle`); if (big && h?.ok) { h.used = performance.now(); return ['hd', h, 'idle']; }
+    const q = load(kit, 'idle'); return q?.ok ? ['lite', q, 'idle'] : null;
+  }
+
   function warm(kit, states) {
-    if (!KITS.has(kit)) return;
+    if (!KITS.has(kit)) return; if (dense() && !HD) { table().then(() => warm(kit, states)); load(kit, 'idle'); return; }
     const list = states || (kit === 'dragon' ? ['idle', 'walk', 'sprint', 'attack', 'flinch', 'victory'] : ['idle', 'walk', 'attack', 'victory']);
-    for (const st of list) load(kit, st);
+    for (const st of list) if (!dense() || st === 'idle' || sharp(`${kit}_${st}`) === null) load(kit, st);
+    if (dense()) sharp(`${kit}_idle`);
   }
 
   // แปลง POSE.kind ของ Trek เป็นท่าใน Sprite Sheet
@@ -98,18 +123,7 @@ const HeroAnim = (() => {
     return { st: 'idle', prog: null, speed: 1, lean: 0 };
   }
 
-  function ready(kit, P) {
-    if (!KITS.has(kit)) return false;
-    const { st } = pick(kit, P);
-    const e = load(kit, st);
-    if (e?.ok) return true;
-    // ถ้าท่าเป้าหมายยังโหลดไม่เสร็จ ลองใช้ idle เป็นตัวสำรองก่อนถ้าโหลดไว้แล้ว
-    if (st !== 'idle') {
-      const fb = load(kit, 'idle');
-      if (fb?.ok) return true;
-    }
-    return false;
-  }
+  const ready = (kit, P) => KITS.has(kit) && !!best(kit, pick(kit, P).st, dense());
 
   // ชีตที่แสงหรือควันยาวชนขอบเฟรม: ไล่จางที่ขอบ จะได้ไม่เห็นเป็นเส้นตรง [บน, ขวา, ล่าง, ซ้าย] หน่วยพิกเซลของเฟรม
   const EDGE = { lion_victory: [34, 8, 4, 8], archer_attack: [8, 60, 4, 8], ranger_attack: [8, 46, 4, 8], star_victory: [26, 20, 22, 20], smith_victory: [8, 8, 12, 8], smith_attack: [6, 10, 10, 6], healer_attack: [10, 26, 4, 8], phoenix_attack: [8, 24, 8, 8], scholar_victory: [12, 14, 6, 14], shaman_victory: [16, 16, 6, 16], bear_attack: [8, 10, 6, 8], dragon_victory: [10, 10, 6, 10], captain_victory: [8, 10, 6, 8], frost_attack: [8, 14, 6, 8] };
@@ -129,6 +143,12 @@ const HeroAnim = (() => {
     for (let i = 0; i < lv * 2; i++) blot(150 + R() * 52, 78 + R() * 34, 3 + .7 * lv, .4 + .06 * lv, '150,102,70'); // แก้มและผม
     return c;
   }
+  let hbuf, hx; // คราบดินบนชุดคมชัด (ขอบที่ไล่จางทำไว้ในชีตแล้ว)
+  function muddy(img, F, K, st, lv, seed) {
+    if (!lv || st === 'attack') return null; const w = F[2], h = F[3]; if (!hbuf) { hbuf = tile(8, 8); hx = hbuf.getContext('2d'); } if (hbuf.width < w) hbuf.width = w; if (hbuf.height < h) hbuf.height = h;
+    hx.setTransform(1, 0, 0, 1, 0, 0); hx.globalCompositeOperation = 'source-over'; hx.clearRect(0, 0, hbuf.width, hbuf.height); hx.drawImage(img, F[0], F[1], w, h, 0, 0, w, h);
+    hx.globalCompositeOperation = 'multiply'; hx.drawImage(grime(min(4, lv), seed), F[4], F[5], w / K, h / K, 0, 0, w, h); hx.globalCompositeOperation = 'destination-in'; hx.drawImage(img, F[0], F[1], w, h, 0, 0, w, h); return hbuf;
+  }
   let buf, bx;
   function cell(entry, st, kit, sx, sy, lv, seed) {
     const e = `${kit}_${st}`; if (st === 'attack') lv = 0; if (!EDGE[e] && !lv) return null; if (!buf) { buf = tile(FW, FH); bx = buf.getContext('2d'); }
@@ -140,13 +160,8 @@ const HeroAnim = (() => {
 
   function draw(x, kit, P, X, Y, s, dir = 1, t = 0, seed = 0, lv = 0) {
     if (!KITS.has(kit)) return false;
-    const p = pick(kit, P);
-    let st = p.st, entry = load(kit, st);
-    if (!entry?.ok && st !== 'idle') {
-      st = 'idle';
-      entry = load(kit, 'idle');
-    }
-    if (!entry?.ok) return false;
+    const p = pick(kit, P), M = x.getTransform(), src = best(kit, p.st, dense() || Math.hypot(M.a, M.b) * s * DRAW_W / FW > SHARP); if (!src) return false;
+    const [type, entry, st] = src;
 
     const spec = specOf(kit, st);
     let fi;
@@ -184,6 +199,11 @@ const HeroAnim = (() => {
       x.translate(0, DRAW_H * 0.35);
     }
     x.imageSmoothingQuality = 'high';
+    if (type === 'hd') {
+      const [K, L] = HD[`${kit}_${st}`], F = L[fi] || L[0], u = DRAW_W / FW;
+      if (F[2]) { const c = muddy(entry.img, F, K, st, lv, seed), dx = -DRAW_W * AX + F[4] * u, dy = -DRAW_H * AY + F[5] * u, dw = F[2] / K * u, dh = F[3] / K * u; if (c) x.drawImage(c, 0, 0, F[2], F[3], dx, dy, dw, dh); else x.drawImage(entry.img, F[0], F[1], F[2], F[3], dx, dy, dw, dh); }
+      x.restore(); return true;
+    }
     const own = cell(entry, st, kit, col * FW, row * FH, lv, seed);
     if (own) x.drawImage(own, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H); else x.drawImage(entry.img, col * FW, row * FH, FW, FH, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H);
     x.restore();

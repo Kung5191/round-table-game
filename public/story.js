@@ -988,6 +988,19 @@ const Story = (() => {
     cv.addEventListener('pointercancel', () => { down = false; });
   }
 
+  // แสงฟุ้งรอบหนัง: ย่อเฟรมปัจจุบันเหลือจิ๋วแล้วให้ CSS เบลอ วาดวินาทีละ 8 ครั้งพอ
+  let ambAt = 0;
+  function ambient(vid, now) {
+    if (now - ambAt < 125 || vid.readyState < 2) return; ambAt = now;
+    const c = vid.closest('.story.st3d')?.querySelector('.st3d-amb'); if (!c) return;
+    try { c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height); } catch { /* */ }
+  }
+  // หมุนหนังให้เต็มจอมือถือแนวตั้ง (เครื่องที่ล็อกการหมุนไว้ก็ดูแนวนอนได้)
+  function bindRot(btn) {
+    if (!btn || btn._stBound) return; btn._stBound = true;
+    btn.addEventListener('click', e => { e.stopPropagation(); RT.rot = !RT.rot; const r = btn.closest('.story'); r.classList.toggle('rot', RT.rot); btn.querySelector('span').textContent = RT.rot ? _t('ย่อกลับ') : _t('ดูเต็มจอ'); });
+  }
+
   function bindVideo(vid, umBtn) {
     if (vid._stBound) return;
     vid._stBound = true;
@@ -1000,12 +1013,6 @@ const Story = (() => {
       const u = cl(t / d);
       const bar = root?.querySelector('.st3d-bar i');
       if (bar) bar.style.width = `${(((RT.idx + u) / N) * 100).toFixed(2)}%`;
-      // โฟกัสหน้าตัวละครแต่ละฉากอัตโนมัติบนจอมือถือแนวตั้ง
-      if (cue.camPos?.length) {
-        let pos = cue.camPos[0][1];
-        for (let k = 0; k < cue.camPos.length; k++) if (t >= cue.camPos[k][0]) pos = cue.camPos[k][1];
-        if (vid.style.objectPosition !== pos) vid.style.objectPosition = pos;
-      }
       // ท้ายหนัง: วางตราเกมเล่มใหม่และคำโปรยตามภาษาทับตราเดิมที่ฝังในวิดีโอ (จอมืดตั้งแต่วินาทีที่ 30.05)
       root?.querySelector('.st3d-end')?.classList.toggle('on', t > 30.06);
       // ซับไทยจับเวลาอัตโนมัติสำหรับวิดีโอยาวเรื่องเดียว
@@ -1040,7 +1047,7 @@ const Story = (() => {
     const vid = RT.vidEl, fx = RT.fxCv, vw = RT.vwEl;
     if (!vid || !fx || !vw || !vid.isConnected || !SCENES[RT.idx]?.video) { RT.fxRaf = 0; return; }
     RT.fxRaf = requestAnimationFrame(drawVfx);
-    const cue = SCENES[RT.idx], t = vid.currentTime || 0, rt = now * .001;
+    const cue = SCENES[RT.idx], t = vid.currentTime || 0, rt = now * .001; ambient(vid, now);
     const dpr = min(devicePixelRatio || 1, 2), w = fx.clientWidth || 480, h = fx.clientHeight || 270;
     if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
     const ctx = fx.getContext('2d');
@@ -1060,10 +1067,8 @@ const Story = (() => {
     const starts = [0, 4.4, 8.6, 14.5, 18.2, 22.0, 30.45], ends = [4.4, 8.6, 14.5, 18.2, 22.0, 30.45, 34.4];
     const u = cl((t - starts[seg]) / max(.1, ends[seg] - starts[seg]));
 
-    let sc = seg === 6 ? 1 : seg <= 4 ? 1.015 + u * .035 : 1.02 + u * .05;
-    let tx = seg === 6 ? 0 : sin(rt * .75 + seg) * 2.2;
-    let ty = seg === 6 ? 0 : cos(rt * .58 + seg) * 1.6;
-    let rot = seg === 6 ? 0 : sin(rt * .45) * .22, shake = 0, flash = 0, pulse = 0;
+    // ภาพนิ่งเต็มเฟรม ขยับเฉพาะจังหวะกระแทก จะได้ไม่มีขอบภาพหาย
+    let sc = 1, tx = 0, ty = 0, shake = 0, flash = 0, pulse = 0;
 
     if (seg === 1 && t >= 5.15 && t <= 5.85) { const k = 1 - (t - 5.15) / .7; shake = k * 5.0; flash = k * .22; }
     else if (seg === 2 && t >= 11.0 && t <= 12.1) { flash = sin(((t - 11.0) / 1.1) * PI) * .18; }
@@ -1071,7 +1076,7 @@ const Story = (() => {
     else if (seg === 4 && t >= 18.5 && t <= 19.6) { const k = sin(((t - 18.5) / 1.1) * PI); shake = k * 3.2; flash = k * .20; }
     else if (seg === 5) {
       const beat = (t - 22.4) % 1.25;
-      if (beat >= 0 && beat < .28) { pulse = sin((beat / .28) * PI); sc += pulse * .016; }
+      if (beat >= 0 && beat < .28) { pulse = sin((beat / .28) * PI); sc += pulse * .01; }
     } else if (seg === 6 && t >= 30.50 && t <= 31.35) {
       flash = Math.pow(1 - (t - 30.50) / .85, 2) * .28;
     }
@@ -1080,7 +1085,7 @@ const Story = (() => {
       tx += (sin(now * .09) + cos(now * .17)) * shake;
       ty += (cos(now * .11) - sin(now * .19)) * shake * .7;
     }
-    vw.style.transform = seg === 6 ? 'none' : `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)}) rotate(${rot.toFixed(2)}deg)`;
+    vw.style.transform = shake > .05 || sc > 1.0005 ? `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${sc.toFixed(4)})` : 'none';
 
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1279,6 +1284,7 @@ const Story = (() => {
     const cue = SCENES[idx] || SCENES[0], demo = !!root.closest('.scr');
     if (!cue.video) { loadAll(); bindOrbit(cv); }
     if (vid) bindVideo(vid, um);
+    bindRot(root.querySelector('.st3d-rot'));
     if (!demo && SCENES[idx + 1]?.video) preloadVideo(SCENES[idx + 1].video);
 
     if (RT.cv !== cv) {
@@ -1299,7 +1305,6 @@ const Story = (() => {
       if (RT.vidEl !== vid || RT.vidSrc !== cue.video || isNew) {
         RT.vidEl = vid; RT.vidSrc = cue.video;
         vid.poster = cue.poster || '';
-        vid.style.objectPosition = cue.vPos || '50% 30%';
         vid.loop = demo;
         vid.muted = demo || !RT.soundOn;
         if (um) um.hidden = true;
@@ -1330,8 +1335,9 @@ const Story = (() => {
     const idx = cl(i | 0, 0, N - 1), s = SCENES[idx], T = pace(idx, g);
     const pct = ((idx / N) * 100).toFixed(2);
     const curSub = s.subs?.length ? RT.subTxt : s.line;
-    return _t`<div class="story st3d${s.video ? ' has-vid' : ''} tolling" data-k="st" data-i="${idx}" data-d="${T.d.toFixed(2)}" role="dialog" aria-modal="true" aria-label="เรื่องราว">
+    return _t`<div class="story st3d${s.video ? ' has-vid' : ''}${s.video && RT.rot ? ' rot' : ''} tolling" data-k="st" data-i="${idx}" data-d="${T.d.toFixed(2)}" role="dialog" aria-modal="true" aria-label="เรื่องราว">
   <canvas class="st3d-cv" data-k="st3d-cv"></canvas>
+  <canvas class="st3d-amb" data-k="st3d-amb" width="32" height="18" aria-hidden="true"></canvas>
   <div class="st3d-vw" data-k="st3d-vw"><video class="st3d-vid" data-k="st3d-vid" playsinline webkit-playsinline preload="auto"></video></div>
   <canvas class="st3d-fx" data-k="st3d-fx" aria-hidden="true"></canvas>
   <div class="st3d-vig" aria-hidden="true"></div>
@@ -1340,6 +1346,7 @@ const Story = (() => {
   <div class="st3d-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
   <div class="st3d-sub" aria-live="polite"><p data-k="ln-${idx}"${curSub ? '' : ' class="off"'}>${curSub ? nb(curSub) : ''}</p></div>
   ${ctrl}
+  <button class="st3d-rot" data-k="st3d-rot" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.500" y="9" width="14" height="9.500" rx="1.500"/><path d="M13 4.500c4.200 0 7.500 2.600 7.500 7M18 10l2.500 2.200L22.600 9.600"/></svg><span>${RT.rot ? _t('ย่อกลับ') : _t('ดูเต็มจอ')}</span></button>
 </div>`;
   }
 
