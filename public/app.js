@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.9.6';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.9.7';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -95,7 +95,7 @@
     const k = p && S.mode + S.code + p.R + p.o.road; if (!p || S.mode === 'demo' || k === stocked || !wantVoice()) return; stocked = k;
     const q = p.o.road ? 'quest' : 'questc', n = LEN(p), a = sceneAt(p.R, n), b = p.R + 1 < n ? sceneAt(p.R + 1, n) : -1;
     const l = p.R ? [] : ['d' + a, 'c-reveal', 'c-power', 'c-propose', 'c-vote', 'pass', 'deny', 'c-' + q, 'ok', 'bad', 'c-result', ...(p.o.road ? ['chest', 'c-gift'] : []), ...(p.o.deep ? ['c-shop'] : []), 'power', 'propose', 'vote', q];
-    if (b >= 0) l.push(`l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.deep) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.o.step && p.R === 1) l.push('chest', 'c-quest', 'c-gift', 'quest'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
+    if (b >= 0) l.push(`l${a}-${b}-1`, `l${a}-${b}-0`); if (p.R === 1 && p.o.deep) l.push('shop', 'land', 'c-land', 'egg', 'none', 'evo'); if (p.o.step) l.push(...([['new1'], ['new2', 'chest', 'c-quest', 'c-gift', 'quest']][p.R] || [])); else if (!p.R && p.o.grit) l.push('grit1', 'grit2'); if (p.R === 2) l.push('last', 'stab', 'c-aim', 'good', 'evil');
     l.filter(Voice.has).reduce((w, x) => w.then(() => Sound.raw(Voice.url(x)).catch(() => {})), Promise.resolve());
   }
   // วิธีเล่น: ฟังทีละข้อหรือทั้งหมด ข้อที่กำลังพูดจะสว่างขึ้น
@@ -630,10 +630,12 @@ ${p.P.map((x, i) => {
   // พูดคำอธิบายของช่วงนี้เมื่อไม่มีฉากเล่นอยู่
   const hintNow = () => { const k = U.hint; if (!k || U.cut || U.film || U.st >= 0 || U.line.length || U.how) return; U.hint = null; guide(k, .35, ['voted', 'pass', 'deny', 'last'].includes(k) ? 99 : 2); };
   // เสียงเล่าประจำฉาก
+  // แรงฮึด: พูดครั้งแรกของแต่ละทางในเกมนั้น ครั้งต่อไปอ่านจากข้อความพอ จะได้ไม่ยืดฉาก
+  const gritSay = p => { const k = p.gr > 0 ? 'grit1' : p.gr < 0 ? 'grit2' : ''; if (!k || (U.said ||= {})[k]) return []; U.said[k] = 1; return [k]; };
   const introIds = (p, r) => { const a = r ? sceneAt(r - 1, LEN(p)) : -1, b = sceneAt(r, LEN(p)), x = p.res[r - 1]; return r && x ? [`l${a}-${b}-${x.ok ? 1 : 0}`] : ['d' + b]; };
   // ฉากต้องอยู่จนเสียงพูดจบ เปลี่ยนไฟล์เสียงให้ยาวขึ้นหรือสั้นลง เวลาฉากจะตามเอง
   const nestLine = x => x.evo ? 'evo' : x.egg ? 'egg' : 'none', hold = (ms, k, wait) => Math.max(ms, wantVoice() ? (wait + Voice.len(k) + .4) * 1000 : 0);
-  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(introIds(p, c.r), .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(nestLine(c.x), .7); else if (c.k === 'chest') guide('chest', .5, 1); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
+  const cutVoice = c => { const p = view()?.p; if (!p) return; if (c.k === 'quest') speak(c.vo || introIds(p, c.r), .5); else if (c.k === 'new') speak('new' + c.r, .5); else if (c.k === 'result') speak(c.x.ok ? 'ok' : 'bad', Road.lead(c.x) + 1.7 + c.x.t.length * Sound.per(c.x.t.length)); else if (c.k === 'nest') speak(nestLine(c.x), .7); else if (c.k === 'chest') guide('chest', .5, 1); else if (c.k === 'stab') speak('stab', .6); else if (c.k === 'over') speak(c.win, 1.6); };
   function playCut(c, ms) { if (U.cut || U.ov === 'pow') U.line.push([c, ms]); else { U.cut = c; cutSound(c); cutVoice(c); clearTimeout(cutT); cutT = setTimeout(endCut, ms); } }
   function endCut() { clearTimeout(cutT); U.cut = null; Sound.stop(); Sound.hush(); const n = U.line.shift(); if (n) playCut(...n); render(); hintNow(); }
 
@@ -670,7 +672,7 @@ ${p.P.map((x, i) => {
     if (p.ph === 'ladysee') sfx('mirror');
     if (p.ph === 'propose' && was?.ph === 'power' && p.gate?.run) { if (p.gate.run.length && !Live.calm()) playCut({ k: 'race', r: p.R, g: p.gate, q: p.q }, 7600); else toast(p.gate.run.length ? _t`${names(p, p.must)} ชนะสิทธิ์เข้า` : _t('ไม่มีใครกล้าแย่งเข้าไป')); }
     if (p.ph === 'gift') playCut({ k: 'chest', i: p.giver, q: p.q }, U.said?.chest ? 2300 : wantVoice() ? 3400 + Voice.len('chest') * 500 : 3400);
-    if (['power', 'propose'].includes(p.ph) && (was.R !== p.R || ['story', 'reveal'].includes(was.ph))) { if (!Live.calm() && !brief(p.R)) playCut({ k: 'see', r: p.R, q: p.q }, 12000); playCut({ k: 'quest', r: p.R, s: sceneAt(p.R, LEN(p)), q: p.q }, Math.max(brief(p.R) ? 4600 : 6400, wantVoice() ? (Voice.len(introIds(p, p.R)) + 1.1) * 1000 : 0)); if (p.o.step && [1, 2].includes(p.R) && was.R !== p.R) playCut({ k: 'new', r: p.R, q: p.q }, 9000); }
+    if (['power', 'propose'].includes(p.ph) && (was.R !== p.R || ['story', 'reveal'].includes(was.ph))) { if (!Live.calm() && !brief(p.R)) playCut({ k: 'see', r: p.R, q: p.q }, 12000); const vo = [...introIds(p, p.R), ...gritSay(p)]; playCut({ k: 'quest', r: p.R, s: sceneAt(p.R, LEN(p)), q: p.q, vo }, Math.max(brief(p.R) ? 4600 : 6400, wantVoice() ? (Voice.len(vo) + 1.1) * 1000 : 0)); if (p.o.step && [1, 2].includes(p.R) && was.R !== p.R) playCut({ k: 'new', r: p.R, q: p.q }, hold(9000, 'new' + p.R, .5)); }
     if (p.ph === 'result') { const x = p.res[p.res.length - 1]; playCut({ k: 'result', r: p.R, s: sceneAt(p.R, LEN(p)), x, q: p.q }, (brief(p.R) ? 4700 : 6400) + (Road.lead(x) + x.t.length * Sound.per(x.t.length)) * 1000); if ('egg' in x) playCut({ k: 'nest', x, q: p.q }, hold(6200, nestLine(x), .7)); }
     if (['vote', 'voted'].includes(p.ph)) Trek.warm(p.T); if (p.gate?.run) Trek.warm(p.gate.run.slice(0, 6).map(x => x[0]));
     if (['vote', 'quest'].includes(p.ph)) Live.warmScene(questAt(p.R, LEN(p)).k); else if (p.ph === 'result' && p.R + 1 < LEN(p)) Live.warmScene(questAt(p.R + 1, LEN(p)).k); // เตรียมภาพไว้ก่อนฉากขึ้น
@@ -1003,7 +1005,7 @@ ${mute ? '' : _t`<button class="snd dms" id="dm-s" data-a="sound" aria-pressed="
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 600));
   // เสียงแรกของตัวอย่างและเรื่องราวมาก่อน แล้วค่อยโหลดภาพอินโทร
-  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 'i0', 't1b'].reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
+  const early = () => (WALL || S.scr !== 'home' || !wantSound() ? Promise.resolve() : Promise.race([['t0', 'i0', 't1b'].filter(Voice.has).reduce((w, k) => w.then(() => Sound.raw(Voice.url(k)).catch(() => {})), Promise.resolve()), new Promise(y => setTimeout(y, 8000))]));
   idle(() => { Story.warm(); early().then(() => Live.warmFilm(['light', 'bridge', 'letter', 'faces', 'gate', 'lake'])); });
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ G: S.mode === 'solo' ? S.G : null, S: { scr: ['solo', 'home'].includes(S.scr) ? S.scr : 'home', n: S.n, o: S.o } }));

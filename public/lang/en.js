@@ -1383,4 +1383,11 @@ Lang.D = {
   "ทุกคนได้การ์ดคนละ {0} ใบ ตอนที่ทีมออกเดินทาง คนที่ไม่ได้ไปแอบวางได้คนละ 1 ใบ ไม่มีใครรู้ว่าใครวาง เกมสับรวมกันแล้วเปิดทุกใบ": "Everyone gets {0} cards. While the team travels, each person who stayed behind may secretly lay 1 card. Nobody knows who laid what. The game shuffles them together and opens every one",
   "จากนี้ภารกิจสำเร็จเมื่อไร ผู้นำต้องมอบสมบัติให้คนอื่น เก็บไว้เองไม่ได้ และมีแค่คนรับที่รู้ว่าได้อะไร": "From now on, whenever a mission succeeds, the leader must give treasure to someone else and may not keep it. Only the one who receives it knows what it is",
   "ถ้าเปิดแรงฮึดไว้ จำนวนคนอาจเพิ่มหรือลด 1 คนตามคะแนนในตอนนั้น เกมบอกบนโต๊ะทุกครั้ง": "With Second Wind on, a team may have 1 more or 1 fewer person depending on the score. The table always shows it",
+  "ทุกคนได้การ์ดคนละสามใบ": "Everyone gets three cards",
+  "ตอนที่ทีมออกเดินทาง คนที่ไม่ได้ไป แอบวางได้คนละหนึ่งใบ": "While the team travels, each person who stayed behind may lay one in secret",
+  "เกมจะสับรวมกัน แล้วเปิดทุกใบ": "The game shuffles them together, and opens every one",
+  "จากนี้ ภารกิจสำเร็จเมื่อไร": "From now on, whenever a mission succeeds",
+  "ผู้นำต้องมอบสมบัติให้คนอื่น เก็บไว้เองไม่ได้": "the leader must give the treasure to someone else, and may not keep it",
+  "ฝ่ายดีใกล้ชนะกว่า ภารกิจนี้ ทีมใหญ่ขึ้นหนึ่งคน": "Good is closer to winning. This team has one more person",
+  "ฝ่ายร้ายใกล้ชนะกว่า ภารกิจนี้ ทีมเล็กลงหนึ่งคน": "Evil is closer to winning. This team has one fewer person",
 };
