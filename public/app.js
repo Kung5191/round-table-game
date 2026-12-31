@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.9.9';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.10.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,7 +50,7 @@
 
   // มุมมองเดียวกันทั้งโหมดซ้อมและโหมดห้อง
   function view() {
-    if (S.mode === 'solo' && S.G) return { p: E.pub(S.G), pv: E.priv(S.G, 0), me: 0, host: true, off: [], sub: [], cov: [], asks: [], left: 0, d: [], code: '' };
+    if (S.mode === 'solo' && S.G) return { p: E.pub(S.G), pv: E.priv(S.G, 0), me: 0, host: true, off: [], sub: [], cov: [], asks: [], left: 0, d: S.draft || [], code: '' };
     if (S.mode === 'demo') return Demo.view();
     if (S.mode === 'net' && N.st) return N.st;
     return null;
@@ -119,23 +119,26 @@
   let botT;
   function soloStart() {
     const P = [{ n: S.name.trim().slice(0, 12) || _t('คุณ'), b: 0, g: S.g }, ...E.bots(S.n - 1, [S.name.trim()])];
-    S.G = E.create(P, { ...S.o, story: S.story }); S.mode = 'solo'; S.scr = 'game'; resetUi(); soloBots(); keep(); render();
+    S.G = E.create(P, { ...S.o, story: S.story }); S.pace = null; S.draft = []; S.mode = 'solo'; S.scr = 'game'; resetUi(); keep(); render(); soloBots();
   }
   function soloBots() {
     clearTimeout(botT);
     const G = S.G;
     if (S.mode !== 'solo' || !G || G.ph === 'over') return;
-    const slow = ['propose', 'lady', 'ladysee', 'stab'].includes(G.ph) ? 1800 : G.ph === 'quest' ? 700 : 260 * Math.min(1, 9 / G.P.length);
-    botT = setTimeout(() => {
-      if (U.cut) return soloBots(); // รอฉากคั่นจบก่อน
-      if (holding()) return;
-      if (Date.now() < (U.till || 0) && ['propose', 'gift', 'stab'].includes(G.ph)) return soloBots(); // รอโค้ชอธิบายขั้นนี้จบก่อน บอทจึงค่อยเลือก
-      const a = E.step(G, G.P.map((_, i) => i).slice(1));
-      if (!a) return;
-      E.apply(G, a.i, a.k, a.v);
-      if (G.ph === 'propose' && Math.random() < .5) speech(1 + Math.floor(Math.random() * (G.P.length - 1)), Math.floor(Math.random() * 6));
-      keep(); soloBots(); render();
-    }, slow * (0.7 + Math.random() * 0.6));
+    const wait = (sec, fn) => { botT = setTimeout(() => { if (S.G === G && S.mode === 'solo') fn(); }, sec * 1000); };
+    if (U.cut) return wait(.3, soloBots); // รอฉากคั่นจบก่อน แล้วค่อยเริ่มคิด
+    if (holding()) return;
+    if (Date.now() < (U.till || 0) && ['propose', 'gift', 'stab'].includes(G.ph)) return wait(.3, soloBots); // รอโค้ชอธิบายขั้นนี้จบก่อน บอทจึงค่อยเลือก
+    // บอทคิดพร้อมกันแล้วทยอยตอบเหมือนคน (จังหวะอยู่ที่ pacer ใน engine.js)
+    const bots = G.P.map((_, i) => i).slice(1), pace = S.pace ||= E.pacer(), now = Date.now() / 1000, chat = p => { if (Math.random() < p) speech(1 + Math.floor(Math.random() * (G.P.length - 1)), Math.floor(Math.random() * 6)); };
+    const act = a => { const q = G.q; if (E.apply(G, a.i, a.k, a.v) && ['power', 'bid'].includes(a.k)) pace.again(a.i, Date.now() / 1000); if (G.q !== q) S.draft = []; if (G.ph === 'propose') chat(.5); keep(); render(); soloBots(); }; // วาดก่อน จะได้รู้ว่ามีฉากคั่นไหม แล้วค่อยเริ่มนับเวลาคิด
+    if (G.ph === 'propose' && G.L) {
+      const l = pace.lead(G, now, 0, () => E.step(G, bots)); if (!l) return;
+      if (l.act) return act(l.act);
+      if (l.pick) { S.draft = l.pick; if (l.pick.length === 1) chat(.3); render(); return soloBots(); }
+      return wait(l.wait, soloBots);
+    }
+    const n = pace.next(G, bots, now); wait(n ? n.wait : 1.2, () => { if (U.cut) return soloBots(); const a = E.step(G, n ? [n.i] : bots); if (a) act(a); });
   }
   // ซ้อมกับบอท: ถ้าคุณมีพลังที่ใช้ได้ตอนนี้ ผู้นำบอทจะรอให้คุณตัดสินใจก่อน
   const holding = () => S.mode === 'solo' && S.G.ph === 'propose' && S.G.V > 0 && S.G.L !== 0 && U.pass !== S.G.q && E.powerState(S.G, 0) === '';
@@ -218,7 +221,7 @@
   let toT;
   function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => { $('toast').className = ''; }, 3200); }
   function act(k, v) {
-    if (S.mode === 'solo') { if (E.apply(S.G, 0, k, v)) { keep(); soloBots(); } render(); }
+    if (S.mode === 'solo') { const q = S.G.q; if (E.apply(S.G, 0, k, v)) { if (S.G.q !== q) S.draft = []; keep(); render(); soloBots(); } else render(); }
     else if (S.mode === 'net') {
       const q = N.st.p.q;
       if (N.ws && N.ws.readyState === 1) return tell({ t: 'act', q, k, v });

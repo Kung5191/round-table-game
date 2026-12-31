@@ -10,7 +10,7 @@ const { WebSocketServer } = require('ws');
 const E = require('./public/engine.js');
 
 const PORT = Number(process.env.PORT) || 3000;
-const BOT_MS = Number(process.env.BOT_MS) || 900;
+const PACE = (Number(process.env.BOT_MS) || 900) / 900; // จังหวะบอท: 1 = เหมือนคน (เวลาอยู่ที่ THINK ใน public/engine.js) ชุดทดสอบใช้ค่าน้อย ๆ
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.webmanifest': 'application/manifest+json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.txt': 'text/plain; charset=utf-8' };
 const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
@@ -154,7 +154,7 @@ function hurry(room) {
   moved(room, q);
 }
 
-// บอทเล่นทีละตัว ให้คนอ่านทัน
+// บอทคิดพร้อมกันแล้วทยอยตอบเหมือนคน ผู้นำบอทหยิบคนเข้าทีมทีละคนให้โต๊ะเห็น
 function bots(room) {
   clearTimeout(room.timer);
   const G = room.G;
@@ -162,16 +162,19 @@ function bots(room) {
   const mine = room.seats.map((s, i) => (s.b || covered(room, s) ? i : -1)).filter(i => i >= 0);
   if (!mine.length) return;
   // ผู้นำเป็นบอท: เว้นเวลาให้คนที่มีพลังได้ใช้ก่อน
+  const pace = room.pace ||= E.pacer(), now = Date.now() / 1000 / PACE, wait = (s, fn) => { room.timer = setTimeout(() => { if (room.G === G) fn(); }, s * 1000 * PACE); };
+  const act = a => { const q = G.q; if (E.apply(G, a.i, a.k, a.v) && ['power', 'bid'].includes(a.k)) pace.again(a.i, Date.now() / 1000 / PACE); moved(room, q); };
   const human = G.V > 0 && room.seats.some((s, i) => !mine.includes(i) && online(room, s.cid) && E.powerState(G, i) === '');
-  const slow = G.ph === 'propose' && mine.includes(G.L) && human ? 6 : ['propose', 'lady', 'ladysee', 'stab'].includes(G.ph) ? 2 : 0.35 * Math.min(1, 9 / mine.length);
-  room.timer = setTimeout(() => {
-    if (room.G !== G) return;
-    const a = E.step(G, mine);
-    if (!a) return;
-    const q = G.q;
-    E.apply(G, a.i, a.k, a.v);
-    moved(room, q);
-  }, BOT_MS * slow * (0.7 + Math.random() * 0.6));
+  // ฉากคั่นที่ทุกเครื่องกำลังดูอยู่ บอทเริ่มคิดหลังจากนั้น
+  const lag = G.ph === 'quest' ? 3 : G.ph === 'gift' ? 2 : !G.V && (G.ph === 'power' || G.ph === 'propose' && G.o.classic) ? (G.R ? 3 : 5) : 0;
+  if (G.ph === 'propose' && mine.includes(G.L)) {
+    const l = pace.lead(G, now, lag + (human ? 3 : 0), () => E.step(G, mine)); if (!l) return;
+    if (l.act) return act(l.act);
+    if (l.pick) { room.draft = l.pick; push(room); return bots(room); }
+    return wait(l.wait, () => bots(room));
+  }
+  const n = pace.next(G, mine, now, lag);
+  wait(n ? n.wait : 1.2, () => { const a = E.step(G, n ? [n.i] : mine); if (a) act(a); });
 }
 
 function attach(room, ws) {
@@ -331,7 +334,7 @@ const handlers = {
     if (!room || room.G || !isHost(room, ws)) return;
     if (room.seats.length < E.MIN) return fail(ws, 'few');
     room.seats.forEach(s => { s.sub = false; });
-    room.G = E.create(room.seats, room.o); room.draft = []; room.snapQ = -1; room.deadQ = -1;
+    room.G = E.create(room.seats, room.o); room.pace = null; room.draft = []; room.snapQ = -1; room.deadQ = -1;
     moved(room, room.G.q);
   },
   again(ws, m) { // m.lv = ชวนขึ้นระดับถัดไปหลังจบเกม

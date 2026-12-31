@@ -94,6 +94,21 @@ assert.equal(E.cleanOptions(7, {}).len, 10); assert.equal(E.cleanOptions(7, { le
   assert(G.res.length <= 5);
 }
 assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบบต้องเคยถูกเปิด');
+{ // จังหวะคิดของบอท: ครบทุกขั้นจนจบเกม ไม่ช้าเกินไป และไม่บอกใบ้ฝ่าย
+  const by = { g: [], e: [] }, longest = {}; let flips = 0;
+  for (let g = 0; g < 160; g++) {
+    const n = [5, 7, 10, 20][g % 4], G = E.create(Array.from({ length: n }, (_, i) => ({ n: 'P' + i, b: 1 })), { ...E.fresh(n, g % 3, 5), story: g % 2 === 0 }), all = [...Array(n).keys()], pace = E.pacer(); let now = 0, q = -1, t0 = 0, guard = 0;
+    while (G.ph !== 'over' && guard++ < 9000) {
+      if (G.q !== q) { q = G.q; t0 = now; } let a = null;
+      if (G.ph === 'propose') { let held = []; for (;;) { const l = pace.lead(G, now, 0, () => E.step(G, all)); assert(l); if (l.act) { a = l.act; if (a.k === 'team') { assert.deepEqual([...a.v].sort(), [...held].sort(), 'ทีมที่หยิบตรงกับทีมที่เสนอ'); } break; } if (l.pick) { if (l.pick.length < held.length) flips++; held = l.pick; assert(held.every(i => !G.ban.includes(i))); } now += l.wait; } }
+      else { const x = pace.next(G, all, now); if (!x) a = { i: -1, k: 'next' }; else { now += x.wait; if (['vote', 'power', 'reveal'].includes(G.ph)) by[E.isGood(G.roles[x.i]) ? 'g' : 'e'].push(now - t0); a = E.step(G, [x.i]); assert(a, G.ph); } }
+      const ph = G.ph; longest[ph] = Math.max(longest[ph] || 0, now - t0); assert(E.apply(G, a.i, a.k, a.v)); if (['power', 'bid'].includes(a.k)) pace.again(a.i, now);
+    }
+    assert.equal(G.ph, 'over');
+  }
+  const avg = l => l.reduce((x, y) => x + y, 0) / l.length; assert(Math.abs(avg(by.g) - avg(by.e)) < .12, 'เวลาคิดของสองฝ่ายต้องเท่ากัน ' + avg(by.g) + ' ' + avg(by.e)); assert(flips > 20); assert(Math.max(...Object.values(longest)) < 14, JSON.stringify(longest));
+  console.log('บอทคิดเฉลี่ย ดี', avg(by.g).toFixed(2), 'ร้าย', avg(by.e).toFixed(2), 'วินาที  นานสุดต่อขั้น', Object.entries(longest).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' '));
+}
 { // ชื่อท่าเคลื่อนไหวใน CSS ต้องไม่ซ้ำข้ามไฟล์ ไม่งั้นไฟล์ที่โหลดทีหลังจะทับ (เคยทำให้การ์ดเฉลยผลไม่พลิก)
   const names = ['index.html', 'theme.css', 'awe.css'].flatMap(f => [...require('fs').readFileSync(__dirname + '/../public/' + f, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1])), dup = names.filter((k, i) => names.indexOf(k) !== i);
   assert.deepEqual(dup, [], 'ชื่อท่าเคลื่อนไหวซ้ำ');

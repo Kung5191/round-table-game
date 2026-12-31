@@ -794,5 +794,33 @@
     return { i, k, v };
   }
 
-  return { BOTS, bots, CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
+  // ---------- จังหวะคิดของบอท (วินาที) ----------
+  // ทุกตัวคิดพร้อมกันเหมือนคนนั่งล้อมวง ตอบเร็วช้าไม่เท่ากัน  สุ่มล้วน ไม่ดูบทบาท ไม่ดูว่ามีพลังไหม จังหวะจึงบอกใบ้อะไรไม่ได้
+  const THINK = { story: [1.2, 3.4], reveal: [1.4, 4.2], power: [1, 3.6], vote: [.9, 3.8], quest: [1, 4], gift: [1.8, 3.8], lady: [2.2, 4.2], ladysee: [1.8, 3.6], stab: [3.6, 6.5], propose: [1.2, 2.4] };
+  function pacer(rnd = Math.random) {
+    const tempo = {}; let q = -1, t0 = 0, due = {}, L = null;
+    const think = (ph, i) => { const [a, b] = THINK[ph] || [1, 3]; tempo[i] ||= .7 + rnd() * .6; return a + (b - a) * rnd() ** 1.4 * tempo[i] + (rnd() < .08 ? 1.1 : 0); };
+    const at = (G, now, lag) => { if (G.q !== q) { q = G.q; t0 = now + lag; due = {}; L = null; } };
+    return {
+      // บอทตัวที่จะตอบถัดไป และอีกกี่วินาที  lag = เวลาของฉากคั่นก่อนเริ่มคิด
+      next(G, bots, now, lag = 0) {
+        at(G, now, lag); let b = -1; for (const i of waiting(G)) if (bots.includes(i)) { if (!(i in due)) due[i] = Math.max(now, t0) + think(G.ph, i); if (b < 0 || due[i] < due[b]) b = i; }
+        return b < 0 ? null : { i: b, wait: Math.max(0, due[b] - now) };
+      },
+      again(i, now) { due[i] = now + .6 + rnd() * 1.4; }, // เพิ่งใช้พลังหรือยื่นราคา อีกครู่จึงกดเสร็จ
+      // ผู้นำบอท: คิดก่อน แล้วหยิบทีละคน บางครั้งเปลี่ยนใจ  คืน { wait, pick: รายชื่อบนโต๊ะ } จนถึง { wait, team }
+      lead(G, now, lag, choose) {
+        at(G, now, lag); due.L ??= Math.max(now, t0) + think('propose', G.L); if (!L && now < due.L) return { wait: due.L - now };
+        if (!L) {
+          const a = choose(); if (!a || a.k !== 'team') return a && { act: a, wait: 0 };
+          const must = (G.must || []).filter(i => a.v.includes(i)), rest = shuffle(a.v.filter(i => !must.includes(i)), rnd), alt = shuffle(seats(G).filter(i => !a.v.includes(i) && !G.ban.includes(i)), rnd)[0], turn = alt !== undefined && rnd() < .3 ? Math.floor(rnd() * rest.length) : -1, gap = Math.min(.95, 4.2 / Math.max(1, rest.length));
+          let t = now, cur = [...must]; L = { a, s: [] }; const put = v => L.s.push([t, v]);
+          rest.forEach((i, k) => { if (k === turn) { put([...cur, alt]); t += .7 + rnd() * .8; put([...cur]); t += .3 + rnd() * .3; } cur = [...cur, i]; put(cur); t += gap * (.5 + rnd()); }); t += .5 + rnd() * .8; put(null);
+        }
+        const [t, v] = L.s[0]; if (now < t - .001) return { wait: t - now }; L.s.shift(); if (v) return { wait: 0, pick: v }; const a = L.a; L = null; return { wait: 0, act: a };
+      },
+    };
+  }
+
+  return { pacer, THINK, BOTS, bots, CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
 });
