@@ -201,32 +201,73 @@ const Codex = (() => {
           : KINDS[ch] ? `${head(...KINDS[ch], ch)}<div class="cxg">${of(ch).map(k => plate(k, `${ch}:${k}`)).join('')}</div>`
             : ch === 'sys' ? _t`${head(_t('ระบบเกม'), '')}<div class="cxsys">${SYS().map(([t, d]) => `<section><h3>${t}</h3><p>${d}</p></section>`).join('')}</div><section class="cxs"><h3>ระดับความยาก</h3>${x.levels}</section>`
               : `${head(_t('วิธีเล่น'), '')}${x.how}`;
-    // เล่มหนังสือ: เนื้อหาไหลเป็นหน้า ๆ ด้วยคอลัมน์ของ CSS (จอกว้าง = สองหน้าคู่ มือถือ = หน้าเดียว) --p = กำลังเปิดคู่ไหนอยู่
-    return _t`<div class="codex" role="dialog" aria-modal="true" aria-label="ตำราแห่งรุ่งสาง"><header class="cxbar"><h1>ตำราแห่งรุ่งสาง</h1>${x.langs ? x.langs(1) : ''}<button id="b-x" data-a="close" aria-label="ปิดคู่มือ">ปิด</button></header><nav class="cxnav" aria-label="บทในคู่มือ">${L.map(([k, t]) => `<button id="cn-${k}" data-a="cx" data-v="${k}" aria-pressed="${ch === k}">${face(k)}<span>${t}</span></button>`).join('')}</nav><main class="cxbook"><i class="cxedge" aria-hidden="true"></i><div class="cxsheet"><div class="cxpage" data-k="pg-${ch}-${c.id || ''}" style="--p:${c.p || 0}">${body}</div><footer class="cxfoot"><button id="cx-l" data-a="cxt" data-v="-1" aria-label="หน้าก่อน">‹</button><span id="cxno"></span><button id="cx-r" data-a="cxt" data-v="1" aria-label="หน้าถัดไป">›</button></footer></div><div class="cxcover" data-k="cover" aria-hidden="true"></div></main></div>`;
+    // เล่มหนังสือ: lay() แบ่งเนื้อหาเป็นหน้า ๆ หลังวาด (จอกว้าง = สองหน้าคู่ มือถือ = หน้าเดียว)
+    return _t`<div class="codex" role="dialog" aria-modal="true" aria-label="ตำราแห่งรุ่งสาง"><header class="cxbar"><h1>ตำราแห่งรุ่งสาง</h1>${x.langs ? x.langs(1) : ''}<button id="b-x" data-a="close" aria-label="ปิดคู่มือ">ปิด</button></header><nav class="cxnav" aria-label="บทในคู่มือ">${L.map(([k, t]) => `<button id="cn-${k}" data-a="cx" data-v="${k}" aria-pressed="${ch === k}">${face(k)}<span>${t}</span></button>`).join('')}</nav><main class="cxbook"><i class="cxedge" aria-hidden="true"></i><div class="cxsheet"><div class="cxpage" data-k="pg-${ch}-${c.id || ''}">${body}</div><footer class="cxfoot"><button id="cx-l" data-a="cxt" data-v="-1" aria-label="หน้าก่อน">‹</button><span id="cxno"></span><button id="cx-r" data-a="cxt" data-v="1" aria-label="หน้าถัดไป">›</button></footer></div><div class="cxcover" data-k="cover" aria-hidden="true"></div></main></div>`;
   }
 
-  // ---------- พลิกหน้า ----------
-  const $ = q => document.querySelector('#ov ' + q), flat = () => { const f = $('.cxpage'); return !f || getComputedStyle(f).columnCount === 'auto' && getComputedStyle(f).columnWidth === 'auto'; };
-  const spread = f => f.clientWidth + parseFloat(getComputedStyle(f).columnGap || 0);
-  // นับจำนวนหน้าหลังวางตัวหนังสือแล้ว และปรับเลขหน้ากับปุ่ม  c.p = -1 หมายถึงหน้าสุดท้าย (ย้อนมาจากบทถัดไป)
+  // ---------- แบ่งหน้า ----------
+  // เกมแบ่งหน้าเอง ไม่ใช้คอลัมน์ของ CSS เพราะ Safari วาดการ์ดในคอลัมน์พลาด (ใบขวากระพริบหรือหาย) และบางรุ่นไม่แบ่งหน้าให้เลย
+  const $ = q => document.querySelector('#ov ' + q), mq = q => matchMedia(q).matches, flat = () => mq('(max-height:560px)'), wide = () => mq('(min-width:900px) and (min-aspect-ratio:1/1)');
+  const ATOM = '.cxh,.cxc,.cxr button,.cxl>section,.cxevo section,.cxv li,.cxtop,.two,.cxt,.cxd,.opts,.cxo nav,.cri,.crp,.rules li,img,svg,canvas,table,button,dl,summary,h1,h2,h3,h4,p', HEAD = 'h2,h3,summary,.cxcap,.cxside,.cxevo>i', WHOLE = 'img,svg,canvas,table,button,summary,h1,h2,h3,h4,p,.cxh,.cxc,.cri,.crp,details:not([open])';
+  const bot = el => el.getBoundingClientRect().bottom, top = el => el.getBoundingClientRect().top;
+  // เปลือกของกล่องเดิม สำหรับเนื้อหาส่วนที่ล้นไปหน้าใหม่
+  const shell = w => { let c = w.cloneNode(false); if (w.nodeName === 'DETAILS') { c = document.createElement('div'); c.className = w.className; } c.removeAttribute('id'); c.removeAttribute('data-k'); if (w.nodeName === 'OL') c.style.counterReset = 'r ' + (w.children.length + (+w.dataset.from || 0)); if (w.nodeName === 'OL') c.dataset.from = w.children.length + (+w.dataset.from || 0); c.classList.add('cont'); return c; };
+  // ย่อหน้ายาวที่เหลือที่ไม่พอ: ตัดตรงต้นบรรทัดแรกที่ล้น คืนส่วนที่เหลือ  ต้องเหลืออย่างน้อยสองบรรทัดทั้งสองฝั่ง
+  function slice(p, lim) {
+    const T = [], w = document.createTreeWalker(p, 4), r = document.createRange(); let n = 0; while (w.nextNode()) { T.push([w.currentNode, n]); n += w.currentNode.length; } if (!n) return null;
+    const at = k => { let i = T.length - 1; while (T[i][1] > k) i--; return [T[i][0], k - T[i][1]]; }, box = k => { const [t, o] = at(k); r.setStart(t, o); r.setEnd(t, o + 1); const q = r.getClientRects(); return q[q.length - 1] || r.getBoundingClientRect(); };
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || 28, P = p.getBoundingClientRect(); lim = Math.min(lim, P.bottom - lh * 1.6); let lo = 0, hi = n - 1; while (lo < hi) { const m = lo + hi >> 1, b = box(m); if (b.height && b.bottom > lim) hi = m; else lo = m + 1; }
+    if (box(lo).top - P.top < lh * 1.6) return null; const [t, o] = at(lo), q = shell(p); r.setStart(t, o); r.setEnd(p, p.childNodes.length); q.append(r.extractContents()); return q;
+  }
+  // ต่อเนื้อหาที่เคยแบ่งไว้กลับเป็นผืนเดียว ก่อนแบ่งใหม่ให้พอดีจอ
+  function join(f) { if (f.dataset.cut) { (f.cuts || []).reverse().forEach(([a, b]) => { a.append(...b.childNodes); b.remove(); }); [...f.children].forEach(g => g.replaceWith(...g.childNodes)); f.normalize(); } f.cuts = []; f.removeAttribute('data-cut'); }
+  function split(f) {
+    join(f); const two = wide(), kids = [...f.children]; f.replaceChildren(); let pg, lim, n = 0, st = [], end = false, pad = 0;
+    const page = () => { pg?.classList.remove('on'); pg = document.createElement('div'); pg.className = `pg on${two && n % 2 ? ' r' : ''}`; f.append(pg); n++; lim = bot(pg) + .5 - pad; return pg; };
+    const heads = el => { const l = []; for (let q = el.previousElementSibling; q && q.matches(HEAD); q = q.previousElementSibling) l.unshift(q); return l; };
+    // ของที่ต้องย้ายไปหน้าใหม่ด้วยกัน: ใบที่อยู่แถวเดียวกัน และหัวข้อที่นำหน้า
+    const mates = el => { const l = [], y = top(el); let q = el.previousElementSibling; while (q && Math.abs(top(q) - y) < 3 && el.parentNode !== pg) { l.unshift(q); q = q.previousElementSibling; } return [...heads(l[0] || el), ...l]; };
+    const first = (el, l) => { for (let x = l[0] || el; x !== pg; x = x.parentNode) { let q = x.previousElementSibling; while (q && q.matches(HEAD)) q = q.previousElementSibling; if (q) return false; } return true; };
+    function fresh(carry) {
+      const L = []; for (let i = st.length - 1; i > 0; i--) { const w = st[i]; carry.forEach(x => x.remove()); const lone = !w.children.length; L[i] = [w, lone, carry]; carry = lone ? [...heads(w), w] : []; }
+      carry.forEach(x => x.remove()); let box = page(); box.append(...carry); const S = [box];
+      for (let i = 1; i < L.length; i++) { const [w, lone, l] = L[i], c = lone ? w : shell(w); if (!lone) { f.cuts.push([w, c]); box.append(c); } c.append(...l); S.push(box = c); } st = S;
+    }
+    function put(el) {
+      const d = st.length, here = () => st[d - 1]; if (end || el.matches('.crp') && pg.children.length) { end = false; fresh([]); } here().append(el);
+      if (el.matches('.cxh.art')) { end = true; return; } if (bot(el) <= lim) return;
+      const open = () => { const ks = [...el.children], b = parseFloat(getComputedStyle(el).paddingBottom) || 0; el.replaceChildren(); st.push(el); pad += b; lim -= b; ks.forEach(put); pad -= b; lim += b; st.length = d; }, box = el.children.length && !el.matches(WHOLE) && ![...el.childNodes].some(x => x.nodeType === 3 && x.data.trim());
+      if (box && !el.matches(ATOM)) return open();
+      const cut = () => { const q = el.nodeName === 'P' && slice(el, lim); if (!q) return false; f.cuts.push([el, q]); fresh([]); put(q); return true; };
+      if (cut()) return; const l = mates(el); if (!first(el, l)) { fresh([...l, el]); if (bot(el) <= lim || cut()) return; } if (box) return open();
+      pg.classList.add('sc'); // ชิ้นเดียวสูงกว่าหน้ากระดาษ (จอเล็กมาก) ให้หน้านั้นเลื่อนได้
+    }
+    st = [page()]; kids.forEach(put);
+  }
+  // จัดหน้าให้พอดีจอ แล้วเปิดหน้าที่กำลังอ่าน  c.p = -1 หมายถึงหน้าสุดท้าย (ย้อนมาจากบทถัดไป)
   function lay(c) {
-    const f = $('.cxpage'); if (!f || !c) return 0; f.parentNode.scrollLeft = 0;
-    if (flat()) { c.n = 1; c.p = 0; f.style.setProperty('--p', 0); } else { const S = spread(f); c.n = Math.max(1, Math.ceil((f.scrollWidth + S - f.clientWidth) / S - .02)); c.p = c.p < 0 ? c.n - 1 : Math.min(c.p || 0, c.n - 1); f.style.setProperty('--p', c.p); }
+    const f = $('.cxpage'); if (!f || !c) return 0;
+    if (flat()) { join(f); c.n = 1; c.p = 0; }
+    else {
+      let on = 0; document.fonts?.forEach(x => { on += x.status === 'loaded'; }); const key = `${f.clientWidth}x${f.clientHeight}x${on}${wide() ? 'w' : ''}d${f.querySelectorAll('details[open]').length}`;
+      if (f.dataset.cut !== key) { split(f); f.dataset.cut = key; } const P = [...f.children], k = wide() ? 2 : 1; c.n = Math.max(1, Math.ceil(P.length / k)); c.p = c.p < 0 ? c.n - 1 : Math.min(c.p || 0, c.n - 1); P.forEach((g, i) => g.classList.toggle('on', Math.floor(i / k) === c.p));
+    }
     const no = $('#cxno'); if (no) no.textContent = c.n > 1 ? _t`หน้า ${c.p + 1} จาก ${c.n}` : ''; return c.n;
   }
-  // เลื่อนไปหน้าที่มี el อยู่ (ใช้ตอนอ่านออกเสียงทีละข้อ)
-  const pageOf = el => { const f = $('.cxpage'); if (!f || flat()) return -1; const a = f.getBoundingClientRect(), b = el.getBoundingClientRect(); return Math.floor((b.left - a.left + 4) / spread(f)); };
+  // หน้าที่มี el อยู่ (ใช้ตอนอ่านออกเสียงทีละข้อ และสารบัญตัวละคร)
+  const pageOf = el => { const g = el.closest('.pg'); return !g || flat() ? -1 : Math.floor([...g.parentNode.children].indexOf(g) / (wide() ? 2 : 1)); };
+  // ---------- พลิกหน้า ----------
   // แผ่นกระดาษที่พลิก: ถ่ายหน้าเดิมกับหน้าใหม่ไว้ แล้วหมุนรอบสันหนังสือ  dir 1 = ไปข้างหน้า -1 = ย้อนกลับ
   function turn(dir, change) {
     const S = $('.cxsheet'); if (!S || !dir || matchMedia('(prefers-reduced-motion:reduce)').matches || flat()) return change();
     document.querySelectorAll('.cxturn').forEach(x => x.remove());
-    const snap = () => { const k = $('.cxsheet').cloneNode(true); k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); k.querySelectorAll('button').forEach(x => { x.tabIndex = -1; }); return k; };
+    const snap = () => { const k = $('.cxsheet').cloneNode(true); k.querySelectorAll('.pg:not(.on)').forEach(x => x.remove()); k.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); k.querySelectorAll('button').forEach(x => { x.tabIndex = -1; }); return k; };
     const r = S.getBoundingClientRect(), two = r.width > 760 && r.width > r.height, a = snap(); change(); const T = $('.cxsheet'); if (!T) return; const b = snap(), box = document.createElement('div');
-    box.className = `cxturn ${two ? 'two' : 'one'} ${dir > 0 ? 'fw' : 'bk'}`; box.setAttribute('aria-hidden', 'true'); box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    box.className = `cxturn ${two ? 'sp' : 'sg'} ${dir > 0 ? 'tf' : 'tb'}`; box.setAttribute('aria-hidden', 'true'); box.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
     const side = (c, k) => { const d = document.createElement('div'); d.className = c; if (k) d.append(k); return d; }, leaf = side('leaf');
     // สองหน้าคู่: ครึ่งที่ยังไม่ถูกทับต้องเป็นหน้าเดิมจนกว่าแผ่นจะลง  หน้าเดียว: ย้อนกลับ = แผ่นใหม่พลิกมาทับแผ่นเดิม
-    if (two) { box.append(side('hold ' + (dir > 0 ? 'l' : 'r'), a.cloneNode(true))); leaf.append(side('fr ' + (dir > 0 ? 'r' : 'l'), a), side('ba ' + (dir > 0 ? 'l' : 'r'), b)); }
-    else { if (dir < 0) box.append(side('hold', a)); leaf.append(side('fr', dir > 0 ? a : b), side('ba blank')); }
+    if (two) { box.append(side('hold ' + (dir > 0 ? 'l' : 'r'), a.cloneNode(true))); leaf.append(side('lf ' + (dir > 0 ? 'r' : 'l'), a), side('lb ' + (dir > 0 ? 'l' : 'r'), b)); }
+    else { if (dir < 0) box.append(side('hold', a)); leaf.append(side('lf', dir > 0 ? a : b), side('lb blank')); }
     box.append(leaf); document.body.append(box); leaf.addEventListener('animationend', () => box.remove()); setTimeout(() => box.remove(), 1200);
   }
   return { view, lay, turn, pageOf, CH, KINDS, CARD, face, of };

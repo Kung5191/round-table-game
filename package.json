@@ -1,6 +1,6 @@
 {
   "name": "round-table-game",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "description": "เกมจับโกหกบนโต๊ะกลม 5-30 คน เล่นผ่านเบราว์เซอร์",
   "main": "server.js",
