@@ -3,3 +3,4 @@ round-table-game.html
 
 tools/portraits/*.onnx
 __pycache__/
+.wrangler/

@@ -1,6 +1,7 @@
 // เปิดเซิร์ฟเวอร์จริง แล้วให้ผู้เล่นจำลอง 30 คนเชื่อมต่อเล่นจนจบเกม
+// ตรวจแบบ Cloudflare: WRANGLER=<ที่อยู่โปรแกรม wrangler> node test/server.test.js
 const assert = require('assert'), { spawn } = require('child_process'), WebSocket = require('ws'), E = require('../public/engine.js');
-const PORT = 3999, wait = ms => new Promise(r => setTimeout(r, ms));
+const CF = process.env.WRANGLER, STATE = CF && require('fs').mkdtempSync(require('os').tmpdir() + '/oaths-'), PORT = 3999, wait = ms => new Promise(r => setTimeout(r, ms));
 const until = async (f, m, ms = 15000) => { for (let i = 0; i < ms / 10; i++) { const v = f(); if (v) return v; await wait(10); } throw new Error('รอนานเกินไป: ' + m); };
 let seen = 0;
 function client(name, first, cid = Array.from({ length: 30 }, () => '0123456789abcdef'[Math.random() * 16 | 0]).join('')) {
@@ -40,10 +41,15 @@ function play(c) {
   c.last = key;
 }
 (async () => {
-  const boot = () => spawn(process.execPath, ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, PORT, BOT_MS: 5, GRACE_MS: 900, SNAP_KEY: 'test', STORY_MS: 4000, POWER_MS: 4000, QUEST_MS: 4000, GIFT_MS: 4000 }, stdio: ['ignore', 'ignore', 'inherit'] });
+  const vars = { BOT_MS: 5, GRACE_MS: 900, STORY_MS: 4000, POWER_MS: 4000, QUEST_MS: 4000, GIFT_MS: 4000 };
+  const boot = () => (CF
+    ? spawn(CF, ['dev', '--port', PORT, '--ip', '127.0.0.1', '--persist-to', STATE, ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: __dirname + '/..', stdio: ['ignore', 'ignore', 'inherit'], detached: true })
+    : spawn(process.execPath, ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, PORT, SNAP_KEY: 'test', ...vars }, stdio: ['ignore', 'ignore', 'inherit'] }));
+  const kill = x => { try { if (CF) process.kill(-x.pid, 'SIGKILL'); else x.kill('SIGTERM'); } catch { /* ปิดไปแล้ว */ } };
+  const up = async () => { for (let i = 0; i < 300; i++) { try { if (await (await fetch(`http://127.0.0.1:${PORT}/healthz`)).text() === 'ok') return; } catch { /* ยังไม่เปิด */ } await wait(100); } throw new Error('เซิร์ฟเวอร์ไม่เปิด'); };
   let srv = boot();
   try {
-    await wait(500);
+    await up();
     const tv = client('', { t: 'create', tv: true }); const code = (await until(() => tv.st, 'สร้างห้อง')).code;
     assert.match(code, /^[A-Z]{4}$/); assert.equal(tv.st.me, -1);
     const bad = client('x', { t: 'join', code: 'ZZZZ' }); await until(() => bad.errs.includes('noroom') || bad.st, 'ห้องผิด');
@@ -98,10 +104,17 @@ function play(c) {
         const s8 = P[8].st.me, r8 = P[8].st.pv.role; P[8].ws.close(); await until(() => tv.st.cov.some(x => x[0] === s8), 'นับถอยหลัง'); await until(() => tv.st.sub.includes(s8), 'บอทแทนเอง', 4000);
         P[8] = client('คน8', { t: 'join', code }, P[8].cid); await until(() => P[8].st?.pv, 'กลับมาหลังบอทแทน'); assert.equal(P[8].st.pv.role, r8); await until(() => !tv.st.sub.includes(s8), 'เลิกแทนเอง');
         // เซิร์ฟเวอร์รีสตาร์ตกลางเกม: กู้ห้องจากสำเนาเข้ารหัสที่ผู้เล่นถือ
-        const was = P.map(c => c.st.pv.role), me0 = P.map(c => c.st.me), q0 = tv.st.p.q; srv.kill('SIGTERM'); await until(() => [tv, ...P].every(c => c.snap && c.ws.readyState === 3), 'ทุกเครื่องได้สำเนาก่อนปิด'); await wait(2600); srv = boot(); await wait(600);
+        const was = P.map(c => c.st.pv.role), me0 = P.map(c => c.st.me), q0 = tv.st.p.q; let T2;
+        if (CF) { // ปิดแบบไม่บอกล่วงหน้า แล้วเปิดใหม่: ห้องต้องกลับมาจากที่เก็บถาวร ผู้เล่นแค่ต่อใหม่ด้วยรหัสเดิม
+          await wait(4800); kill(srv); await until(() => [tv, ...P].every(c => c.ws.readyState === 3), 'สายหลุดทุกเครื่อง'); srv = boot(); await up();
+          T2 = client('', { t: 'join', code, tv: true }, tv.cid); await until(() => T2.st?.p, 'ห้องกลับมาเอง');
+        } else {
+          kill(srv); await until(() => [tv, ...P].every(c => c.snap && c.ws.readyState === 3), 'ทุกเครื่องได้สำเนาก่อนปิด'); await wait(2600); srv = boot(); await up();
         const lone = client('', { t: 'restore', d: P[0].snap.d }); await until(() => lone.errs.includes('noroom'), 'คนนอกใช้สำเนาไม่ได้');
         const bad2 = client('', { t: 'restore', d: P[0].snap.d.slice(0, -8) + 'AAAAAAA=' }, P[0].cid); await until(() => bad2.errs.includes('noroom'), 'สำเนาที่ถูกแก้ใช้ไม่ได้'); bad2.ws.close();
-        const T2 = client('', { t: 'restore', d: tv.snap.d }, tv.cid); await until(() => T2.st?.p, 'กู้ห้อง'); assert.equal(T2.st.code, code); assert.equal(T2.st.me, -1); assert.equal(T2.st.pv, null); assert(T2.st.host); assert.equal(T2.st.p.q, q0); tv.ws = T2.ws; Object.defineProperty(tv, 'st', { get: () => T2.st }); Object.defineProperty(tv, 'says', { get: () => T2.says });
+        T2 = client('', { t: 'restore', d: tv.snap.d }, tv.cid); await until(() => T2.st?.p, 'กู้ห้อง');
+        }
+        assert.equal(T2.st.code, code); assert.equal(T2.st.me, -1); assert.equal(T2.st.pv, null); assert(T2.st.host); assert.equal(T2.st.p.q, q0); tv.ws = T2.ws; Object.defineProperty(tv, 'st', { get: () => T2.st }); Object.defineProperty(tv, 'says', { get: () => T2.says });
         for (let i = 0; i < P.length; i++) { const c = client('', { t: 'join', code }, P[i].cid); P[i] = c; } await until(() => P.every(c => c.st?.pv), 'ทุกคนกลับหลังรีสตาร์ต'); assert.deepEqual(P.map(c => c.st.pv.role), was); assert.deepEqual(P.map(c => c.st.me), me0); await until(() => !T2.st.off.length, 'ครบทุกที่นั่ง');
         late.ws.close(); const L2 = client('มาช้า', { t: 'join', code }); await until(() => L2.errs.includes('started'), 'คนนอกยังเข้าไม่ได้'); Object.assign(late, { ws: L2.ws, errs: L2.errs });
         P[2].send({ t: 'say', i: 1 }); await until(() => tv.says === 1, 'คำพูด');
@@ -116,5 +129,5 @@ function play(c) {
     // หัวห้องหาย สิทธิ์ต้องส่งต่อ
     tv.ws.close(); await until(() => P.some(c => c.st.host), 'ส่งต่อหัวห้อง');
     console.log('เซิร์ฟเวอร์ผ่านทุกข้อ ข้อความสถานะที่ตรวจ', seen); process.exitCode = 0;
-  } catch (e) { console.error(e); process.exitCode = 1; } finally { srv.kill(); setTimeout(() => process.exit(), 50); }
+  } catch (e) { console.error(e); process.exitCode = 1; } finally { kill(srv); setTimeout(() => process.exit(), 50); }
 })();

@@ -1,0 +1,12 @@
+/*
+  X-Content-Type-Options: nosniff
+/*.webp
+  Cache-Control: public, max-age=3600
+/*.mp3
+  Cache-Control: public, max-age=3600
+/*.woff2
+  Cache-Control: public, max-age=3600
+/*.mp4
+  Cache-Control: public, max-age=3600
+/*.svg
+  Cache-Control: public, max-age=3600

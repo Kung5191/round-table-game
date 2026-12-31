@@ -326,6 +326,13 @@
 - เงาการ์ดในคู่มือใช้ `box-shadow` แทน `filter` และแสงเทียนหยุดนิ่งตอนเปิดคู่มือ
 - แผ่นกระดาษที่กำลังพลิกใช้ชื่อคลาสของตัวเอง (`lf`, `lb`, `sp`, `sg`) เดิมชนกับกรอบปีกทอง (`fr`) แผ่นจึงโปร่งและหดเล็ก
 
+## 1.10.2: เปิดบน Cloudflare ได้ (ฟรี ไม่หลับ)
+- ระบบห้องย้ายไปอยู่ที่ `rooms.js` ใช้ร่วมกันสองที่: `server.js` (Node / Render) และ `cloudflare/worker.js` (Cloudflare) แก้กติกาห้องที่ไฟล์เดียว
+- บน Cloudflare ไฟล์หน้าเว็บส่งจาก Static Assets ห้องทั้งหมดอยู่ใน Durable Object ตัวเดียว บันทึกห้องลงที่เก็บถาวรทุก 4 วินาทีที่มีการเปลี่ยน อัปเดตเวอร์ชันกลางเกมแล้วผู้เล่นกลับเข้าที่เดิมเอง
+- ติดตั้ง: Cloudflare > Workers & Pages > Create application > GitHub > เลือก repo นี้ ตั้งชื่อ `oaths-before-dawn` แล้วกด Save and Deploy (ตั้งค่าอยู่ใน `wrangler.jsonc`)
+- ลองบนเครื่องตัวเอง: `npx wrangler dev` ทดสอบ: `WRANGLER=<ที่อยู่ wrangler> node test/server.test.js`
+- อายุแคชของรูป เสียง และหนังบน Cloudflare อยู่ใน `public/_headers`
+
 ## ไฟล์
 
 | ไฟล์ | หน้าที่ |

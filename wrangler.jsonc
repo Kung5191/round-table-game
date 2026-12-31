@@ -1,0 +1,11 @@
+// ตั้งค่าสำหรับ Cloudflare (ฟรี): ผูก repo นี้ที่ Workers & Pages แล้วใช้คำสั่งติดตั้งเริ่มต้น npx wrangler deploy
+{
+  "name": "oaths-before-dawn",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/ws", "/healthz", "/tv", "/tv/", "/intro/story.mp4"] },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "observability": { "enabled": true }
+}
