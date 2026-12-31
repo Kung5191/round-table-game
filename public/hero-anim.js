@@ -60,15 +60,16 @@ const HeroAnim = (() => {
   // ---------- ชุดคมชัด ----------
   // จอความหนาแน่นสูง (มือถือ iPad) ใช้ชุดนี้เป็นหลัก จอธรรมดาใช้เมื่อตัวละครถูกวาดใหญ่กว่าชีตเดิม  ระหว่างรอโหลดใช้ชีตเดิมไปก่อน
   // hd.json: "<ตัว>_<ท่า>": [เท่าของชีตเดิม, [[x, y, กว้าง, สูง, เลื่อนขวา, เลื่อนลง], ...ทีละเฟรม]]  สร้างด้วย tools/heroes-hd.py
+  const HV = '?22'; // เปลี่ยนเลขทุกครั้งที่สร้างชีตใหม่ ชีตกับ hd.json ต้องเป็นรุ่นเดียวกัน
   const hd = new Map(), MAX_HD = 16, SHARP = 1.4, dense = () => (globalThis.devicePixelRatio || 1) >= 2, at = f => (typeof Trek !== 'undefined' && Trek.src ? Trek.src(f) : f);
   let HD = null, ask = null;
-  const table = () => ask ||= fetch(at('anim/hd.json')).then(r => (r.ok ? r.json() : {})).then(j => { HD = j; }).catch(() => { HD = {}; });
+  const table = () => ask ||= fetch(at('anim/hd.json') + HV).then(r => (r.ok ? r.json() : {})).then(j => { HD = j; }).catch(() => { HD = {}; });
   // คืนชีตที่พร้อมใช้  'wait' = กำลังโหลด  null = ไม่มีหรือที่เก็บเต็ม ให้ใช้ชีตเดิม
   function sharp(name) {
     if (!HD) { table(); return 'wait'; } if (!HD[name]) return null;
     const now = performance.now(); let e = hd.get(name); if (e) { e.used = now; return e.ok ? e : e.bad ? null : 'wait'; }
     if (hd.size >= MAX_HD) { let k = null, t = Infinity; for (const [n, v] of hd) if (v.used < t) { t = v.used; k = n; } if (now - t < 1500) return null; hd.get(k).img.src = ''; hd.delete(k); }
-    const img = new Image(); e = { img, ok: false, bad: false, used: now }; hd.set(name, e); img.src = at(`anim/hd/${name}.webp`);
+    const img = new Image(); e = { img, ok: false, bad: false, used: now }; hd.set(name, e); img.src = at(`anim/hd/${name}.webp`) + HV;
     (img.decode ? img.decode() : new Promise((y, n) => { img.onload = y; img.onerror = n; })).then(() => { e.ok = true; }, () => { e.bad = hd.get(name) === e; });
     return 'wait';
   }

@@ -46,6 +46,6 @@ def pack():
             P.append((i,x,y,m,X,Y)); X+=m.width+2; H=max(H,m.height)
         S=Image.new('RGBA',(W,Y+H)); M={}
         for i,x,y,m,X,Y in P: S.paste(m,(X,Y)); M[i]=[X,Y,m.width,m.height,x,y]
-        a=np.array(S); a[a[:,:,3]==0]=0; S=Image.fromarray(a); S.save(f'{A}hd/{nm}.webp',quality=55,alpha_quality=50,method=6); n=max(M)+1; J[nm]=[k,[M.get(i,[0,0,0,0,0,0]) for i in range(n)]]; z=os.path.getsize(f'{A}hd/{nm}.webp'); tot+=z; print(nm,S.size,z//1024,'KB')
+        a=np.array(S); a[a[:,:,3]==0]=0; S=Image.fromarray(a); S.save(f'{A}hd/{nm}.webp',quality={'idle':72,'walk':66}.get(st,50),alpha_quality={'idle':80,'walk':80}.get(st,60),method=6); n=max(M)+1; J[nm]=[k,[M.get(i,[0,0,0,0,0,0]) for i in range(n)]]; z=os.path.getsize(f'{A}hd/{nm}.webp'); tot+=z; print(nm,S.size,z//1024,'KB')
     json.dump(J,open(A+'hd.json','w'),separators=(',',':')); print(len(J),tot//1024,'KB json',os.path.getsize(A+'hd.json')//1024)
 up() if mode=='up' else pack()

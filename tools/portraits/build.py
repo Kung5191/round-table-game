@@ -52,9 +52,9 @@ def main(folder, names):
         l, r = FACE[n][0], FACE[n][1]; ex, ey, d = (l[0] + r[0]) / 2 * W, (l[1] + r[1]) / 2 * H, math.hypot((l[0] - r[0]) * W, (l[1] - r[1]) * H)
         sw = blur(sw, 4) * ss(1.05, 1.5, np.hypot((xx - ex) / d, (yy - ey - d * .45) / (d * 1.15)))  # ใบหน้าต้องนิ่ง
         q = (np.round(np.clip(np.stack([man, sw, blur(en, 1.3)], 2), 0, 1) * 51) * 5).astype('uint8')
-        Image.fromarray(q).save(f'{PUB}/live/{n}-m.webp', lossless=True, method=6); hi.save(f'{PUB}/live/{n}.webp', quality=80, method=6)
+        Image.fromarray(q).save(f'{PUB}/live/{n}-m.webp', lossless=True, method=6); hi.save(f'{PUB}/live/{n}.webp', quality=86, method=6)
         hi.resize((640, 960), Image.LANCZOS).save(f'{PUB}/story/{n}.webp', quality=78, method=6)
-        x, y = int(min(max(ex * 3 - 310, 0), 580)), int(max(0, ey * 3 - 282)); hi.crop((x, y, x + 620, y + 640)).resize((360, 372), Image.LANCZOS).save(f'{PUB}/cast/{n}.webp', quality=82, method=6)
+        x, y = int(min(max(ex * 3 - 310, 0), 580)), int(max(0, ey * 3 - 282)); hi.crop((x, y, x + 620, y + 640)).resize((540, 558), Image.LANCZOS).save(f'{PUB}/cast/{n}.webp', quality=84, method=6)
         print(n)
 
 

@@ -2,7 +2,7 @@
 // ลดแล้วต้องลื่นขึ้นจริงถึงจะคงไว้ ถ้าไม่ลื่นขึ้น (เช่นโหมดประหยัดแบตของ iPhone ที่ล็อกไว้ 30 ภาพต่อวินาที) จะคืนความคมให้
 const Crisp = (() => {
   'use strict';
-  const D = () => Math.min(devicePixelRatio || 1, 3), low = () => (D() >= 2 ? 1.5 : .8), know = {}, fixed = {};
+  const D = () => Math.min(devicePixelRatio || 1, 3), low = () => (D() >= 2 ? 2 : .8), know = {}, fixed = {};
   const start = (kind, cap = 3) => Math.min(D(), cap, know[kind] || 9);
   function watch(me, kind, size) {
     const F = []; let prev = 0, was = null;

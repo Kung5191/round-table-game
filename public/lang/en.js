@@ -1392,4 +1392,7 @@ Lang.D = {
   "ฝ่ายร้ายใกล้ชนะกว่า ภารกิจนี้ ทีมเล็กลงหนึ่งคน": "Evil is closer to winning. This team has one fewer person",
   "ดูเต็มจอ": "Full screen",
   "ย่อกลับ": "Smaller",
+  "เสียงออกที่จอกลาง แตะรูประฆังถ้าอยากให้เครื่องนี้ดังด้วย": "Sound is playing on the big screen. Tap the bell to hear it here too",
+  "เสียงออกที่เครื่องของ {0} แตะรูประฆังถ้าอยากให้เครื่องนี้ดังด้วย": "Sound is playing on {0}’s phone. Tap the bell to hear it here too",
+  "เปิดเสียง": "Unmute",
 };

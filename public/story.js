@@ -150,7 +150,7 @@ const Story = (() => {
       sword: 'intro/sword.webp',
       bg_throne: 'story/q-throne.webp', bg_gate: 'story/q-gate.webp', bg_lake: 'intro/bg_lake.webp',
       fl_throne: 'intro/fl_throne.webp', fl_gate: 'intro/fl_gate.webp', fl_lake: 'intro/fl_lake.webp',
-      card_sword: 'intro/card_sword.webp', card_arthur: 'story/arthur.webp', card_merlin: 'story/merlin.webp', card_mordred: 'story/mordred.webp'
+      card_sword: 'intro/card_sword.webp', card_arthur: 'live/arthur.webp?22', card_merlin: 'live/merlin.webp?22', card_mordred: 'live/mordred.webp?22'
     };
     for (const id of ['arthur', 'merlin', 'mordred']) {
       for (const k of ['head', 'body', 'armL', 'armR', 'legL', 'legR']) urls[`${id}_${k}`] = `intro/${id}_${k}.webp`;

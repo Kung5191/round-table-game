@@ -181,7 +181,7 @@ const Art = (() => {
     },
   };
   // ภาพปกถ่ายจากตัวละคร 3D ตัวเดียวกับในเกม (public/cast) สร้างใหม่ด้วย test/thumbs.py
-  const figure = (r, cls = '') => `<svg class="fig ${cls} r-${r}" viewBox="0 0 120 124" aria-hidden="true"><image href="cast/${r}.webp" width="120" height="124" preserveAspectRatio="xMidYMid slice"/></svg>`;
+  const figure = (r, cls = '') => `<svg class="fig ${cls} r-${r}" viewBox="0 0 120 124" aria-hidden="true"><image href="cast/${r}.webp?22" width="120" height="124" preserveAspectRatio="xMidYMid slice"/></svg>`;
 
   // ---------- โล่ประจำตัวผู้เล่น 30 แบบ ----------
   const SH = 'M4 3h40v25c0 14-9 21-20 26C13 49 4 42 4 28z';

@@ -1,7 +1,7 @@
 // หน้าจอและการเชื่อมต่อฝั่งผู้เล่น
 {
   'use strict';
-  const NAME = 'Oaths Before Dawn', VERSION = '1.10.3';
+  const NAME = 'Oaths Before Dawn', VERSION = '1.11.0';
   const E = Engine, { ROLE, PERSONA, SAY, figure, shield, icon, sceneAt, questAt } = Art;
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,6 +188,8 @@
       if (fresh) { resetUi(); try { history.replaceState(null, '', '#' + m.code); } catch { /* ฝังในหน้าอื่น */ } wake(); }
       if (fresh || N.at - (U.kept || 0) > 20000) { U.kept = N.at; save('room', { code: m.code, tv: S.tv, at: N.at, game: !!m.p }); }
       if (more) sfx('join');
+      // เครื่องที่เงียบเพราะเสียงออกจากเครื่องอื่นของวง: บอกครั้งเดียวต่อห้องว่าเสียงอยู่ไหน และเปิดเองได้
+      if (m.p && m.me >= 0 && U.mute !== m.code && !back) { U.mute = m.code; if (!wantSound() && load('snd.net') === null) toast(m.ears ? _t('เสียงออกที่จอกลาง แตะรูประฆังถ้าอยากให้เครื่องนี้ดังด้วย') : _t`เสียงออกที่เครื่องของ ${m.p.P[m.hostSeat]?.n || _t('หัวห้อง')} แตะรูประฆังถ้าอยากให้เครื่องนี้ดังด้วย`, 7000); }
       if (back) toast(m.p && m.me >= 0 ? _t('กลับเข้าเกมแล้ว ที่นั่งและบทบาทเดิม') : _t('กลับเข้าห้องแล้ว'));
       else if (m.p && old?.p) { const f = (a, b) => a.filter(i => !b.includes(i) && i !== m.me).map(i => m.p.P[i].n), gone = f(m.off, old.off), came = f(old.off, m.off); if (came.length) toast(came.join(', ') + _t(' กลับมาแล้ว')); else if (gone.length) toast(gone.join(', ') + _t(' หลุดการเชื่อมต่อ')); }
       // คำสั่งที่กดไว้ก่อนสายหลุด ส่งซ้ำถ้ายังอยู่ขั้นเดิม
@@ -219,7 +221,7 @@
   function resetUi() { Object.assign(U, { q: -1, sel: [], pick: null, ov: null, cut: null, seen: null, tg: [], news: 0, line: [], pass: -1, arm: 0, st: -1, ask: -1, res: false, film: null }); clearTimeout(stT); clearTimeout(filmT); }
   let stT;
   let toT;
-  function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => { $('toast').className = ''; }, 3200); }
+  function toast(t, ms = 3200) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toT); toT = setTimeout(() => { $('toast').className = ''; }, ms); }
   function act(k, v) {
     if (S.mode === 'solo') { const q = S.G.q; if (E.apply(S.G, 0, k, v)) { if (S.G.q !== q) S.draft = []; keep(); render(); soloBots(); } else render(); }
     else if (S.mode === 'net') {
@@ -510,7 +512,7 @@ ${p.P.map((x, i) => {
     }).join('') : _t('<p>ยังไม่มีการโหวต</p>')}</section>`;
   }
 
-  const sndBtn = () => wantSound() && !Sound.ready() ? _t`<button id="h-snd" class="snd sndz" data-a="sndon" aria-label="แตะเปิดเสียง"><i class="it it10" aria-hidden="true"></i><span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd ${wantSound() ? '' : 'off'}" data-a="sound" aria-pressed="${wantSound()}" aria-label="${wantSound() ? _t('ปิดเสียงเครื่องนี้') : _t('เปิดเสียงเครื่องนี้')}"><i class="it it10" aria-hidden="true"></i><span>${_t('เสียง')}</span></button>`;
+  const sndBtn = () => wantSound() && !Sound.ready() ? _t`<button id="h-snd" class="snd sndz" data-a="sndon" aria-label="แตะเปิดเสียง"><i class="it it10" aria-hidden="true"></i><span>แตะเปิดเสียง</span></button>` : `<button id="h-snd" class="snd ${wantSound() ? '' : 'off'}" data-a="${wantSound() ? 'sound' : 'sndon'}" aria-pressed="${wantSound()}" aria-label="${wantSound() ? _t('ปิดเสียงเครื่องนี้') : _t('เปิดเสียงเครื่องนี้')}"><i class="it it10" aria-hidden="true"></i><span>${wantSound() ? _t('เสียง') : _t('เปิดเสียง')}</span></button>`;
   const game = v => big(v) ? wall(v) : _t`${netBar()}<header class="bar"><b>${v.code ? _t('<span class="w">ห้อง </span>') + esc(v.code) : _t('ซ้อม')}</b>${sndBtn()}${v.me >= 0 ? _t`<button id="h-role" class="${S.mode === 'solo' && v.pv?.pw === '' ? 'dot' : ''}" data-a="role"><i class="it it8" aria-hidden="true"></i><span>บทบาท</span></button>` : _t('<button id="h-map" data-a="atlas"><i class="it it7" aria-hidden="true"></i><span>แมพ</span></button>')}<button id="h-log" class="logbtn" data-a="log"><i class="it it9" aria-hidden="true"></i><span>บันทึก</span></button><button id="h-rules" data-a="rules"><i class="it it1" aria-hidden="true"></i><span>คู่มือ</span></button><button id="h-out" data-a="ask"><i class="it it11" aria-hidden="true"></i><span>ออก</span></button></header>
 <main class="game">${v.p.ph === 'quest' && S.mode !== 'demo' ? stage(v) : table(v)}<div class="side">${v.me >= 0 && !['story', 'reveal', 'over'].includes(v.p.ph) ? _t`<div class="talk" aria-label="พูดบนโต๊ะ"><button id="t-stk" class="stkb" data-a="stk" aria-haspopup="dialog" aria-label="พูดด้วยสติกเกอร์"><i class="it it4" aria-hidden="true"></i><i class="sh1">พูด</i><i class="sh2">สติกเกอร์</i></button>${v.p.o.classic ? '' : _t('<button id="t-pow" class="mine" data-a="pow"><i class="it it5" aria-hidden="true"></i><span>พลังของฉัน</span></button>')}${v.pv?.hand ? _t('<button id="t-hand" class="mine" data-a="mine"><i class="it it6" aria-hidden="true"></i><span>การ์ดของฉัน</span></button>') : ''}<button id="t-map" class="mine" data-a="atlas"><i class="it it7" aria-hidden="true"></i><span>แมพ</span></button></div>` : ''}${panel(v)}${log(v.p)}</div></main>`;
 
