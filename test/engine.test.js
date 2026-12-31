@@ -1,13 +1,13 @@
 // จำลองเกมด้วยบอททั้งโต๊ะ ตรวจกติกาทุกจำนวนผู้เล่น ทั้งโหมดสุ่มตัวละครและโหมดคลาสสิก
 const assert = require('assert');
 const E = require('../public/engine.js');
-const base = Number(process.argv[2]) || 60; let total = 0, bids = 0, gifts = 0, laid = 0, flips = 0, evos = 0; const eggs = [0, 0]; const shown = {};
+const base = Number(process.argv[2]) || 60; let total = 0, bids = 0, gifts = 0, laid = 0, flips = 0, evos = 0; let firsts = 0; const grits = {}, eggs = [0, 0]; const shown = {};
 const row = [], used = {}, dealt = {}, lens = { 5: 0, 10: 0 };
 for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
   let evil = 0; const why = {}, N = n > E.SMALL ? Math.ceil(base / 3) : base; total += N;
   for (let g = 0; g < N; g++) {
     const R = () => Math.random() < .5;
-    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, road: g % 5 > 0, pack: g % 4 ? 2 : (g >> 2) % 2, len: g % 3 ? 10 : 5 };
+    const o = { classic: mode === 'classic', percival: R(), morgana: R(), mordred: R(), oberon: R(), lady: R(), hard: g % 4 === 3, story: g % 2 === 0, road: g % 5 > 0, step: g % 7 === 1, grit: g % 4 !== 2, pack: g % 4 ? 2 : (g >> 2) % 2, len: g % 3 ? 10 : 5 };
     const G = E.create(Array.from({ length: n }, (_, i) => ({ n: 'P' + i, b: 1 })), o);
     const len = G.o.len, sizes = E.sizes(n, len), [W, L] = E.WIN[len]; assert.equal(len, o.len); assert.equal(sizes.length, len); assert.equal(W + L, len + 1); lens[len]++;
     const ne = E.evilCount(n, G.o), has = r => G.roles.includes(r), seat = r => G.roles.indexOf(r);
@@ -27,6 +27,7 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
       else assert.equal(know.length, 0);
     });
     let steps = 0; const all = [...Array(n).keys()];
+    assert.equal(!!G.o.step, mode === 'classic' && g % 7 === 1 && !!o.road); if (G.o.step) assert(!G.hand && G.lady === -1);
     while (G.ph !== 'over') {
       if (G.hand && G.o.pack < 2) { const ok = [...E.PACK[G.o.pack], ...E.LOOT[G.o.pack]]; assert(G.hand.flat().every(c => ok.includes(c)), 'มีการ์ดเกินระดับ ' + JSON.stringify(G.hand)); assert(!G.o.deep && !G.shop && !G.gate, 'ระดับต้นต้องไม่มีร้านค้าและสัตว์เทพ'); }
       assert(++steps < 3000, 'ค้าง ' + G.ph);
@@ -63,7 +64,11 @@ for (let n = E.MIN; n <= E.MAX; n++) for (const mode of ['random', 'classic']) {
         continue;
       }
       if (out !== undefined) assert(!E.apply(G, out, a.k, a.v), 'ไม่ถึงตาแต่เล่นได้');
-      if (G.ph === 'propose') { assert(!E.apply(G, a.i, 'team', [0, 0])); assert.equal(a.v.length, sizes[G.R]); assert(!a.v.some(j => G.ban.includes(j))); }
+      if (G.ph === 'propose') { assert(!E.apply(G, a.i, 'team', [0, 0])); { // แรงฮึด: ฝ่ายที่ห่างชัยชนะกว่าได้ภารกิจง่ายขึ้น 1 คน ตรงกับที่ประกาศให้ทุกคนเห็น
+          const w = G.res.filter(x => x.ok).length, l = G.res.length - w, d = G.o.grit && !G.o.step && G.R ? Math.sign((L - l) - (W - w)) : 0, z = Math.max(2, Math.min(n - 1, sizes[G.R] + d)), p = E.pub(G);
+          assert.equal(a.v.length, z); assert.equal(p.z, z); assert.equal(p.gr, z - sizes[G.R]); grits[p.gr] = (grits[p.gr] || 0) + 1;
+          assert(!E.apply(G, a.i, 'team', a.v.slice(1))); if (G.o.step) { firsts++; assert.equal(!!G.o.road, G.R > 0, 'เกมแรกเปิดการ์ดในภารกิจที่ 2'); assert.equal(!!G.hand, G.R > 0); }
+        } assert(!a.v.some(j => G.ban.includes(j))); }
       const good = E.isGood(G.roles[a.i]), quest = G.ph === 'quest';
       assert(E.apply(G, a.i, a.k, quest && good && a.k === 'card' ? 0 : a.v), a.k + JSON.stringify(a.v));
       if (quest && good && a.k === 'card') assert.equal((a.i in G.act ? G.act : G.cards)[a.i], 1, 'ฝ่ายดีส่งล้มเหลวไม่ได้');
@@ -94,4 +99,5 @@ assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบ
   const v = Object.values(by); assert(v.length === E.SUITS[0] + E.SUITS[1] && Math.min(...v) > 95, 'เมอร์ลินต้องได้ทุกชุดเท่า ๆ กัน ' + JSON.stringify(by)); console.log('เมอร์ลินได้ชุดละ', v.join(' '));
 }
 console.log('การ์ดกลางทาง วาง', laid, 'ประมูล', bids, 'มอบสมบัติ', gifts, 'ถ้ำว่าง/ได้ไข่', eggs.join('/'), 'วิวัฒนาการ', evos, 'พลิกผล', flips);
+assert(grits[1] > 100 && grits[-1] > 100 && firsts > 50, 'แรงฮึดและเกมแรกต้องเกิดจริง'); console.log('แรงฮึด ทีมใหญ่ขึ้น', grits[1], 'ทีมเล็กลง', grits[-1], 'เลือกทีมในเกมแรก', firsts);
 console.log('กติกาผ่านทุกข้อ', total, 'เกม (10 รอบ', lens[10], '/ 5 รอบ', lens[5] + ')');

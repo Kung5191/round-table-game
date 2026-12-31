@@ -69,7 +69,7 @@
   const bots = (n, used = []) => { const u = new Set(used.map(x => x.toLowerCase())), l = BOTS.filter(b => !u.has(b[0].toLowerCase())); for (let k = l.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [l[k], l[j]] = [l[j], l[k]]; } return l.slice(0, n).map(([n, g]) => ({ n, b: 1, g })); };
   // ระดับง่ายไม่มีแต้มพลังให้ปรับ จึงคุมสมดุลที่กองการ์ด แยกตามจำนวนรอบ: [โต๊ะเล็กกว่ากี่คน, โล่, หลุมพราง, ตัวคูณ]
   // ช่องที่ 4 = ตัวคูณของการ์ดใบอื่น (เสบียง หมอก ลม) ยิ่งมากหลุมพรางยิ่งจั่วเจอยาก โต๊ะ 5–15 คนล้มด้วยใบเดียว ทีมที่ไม่มีคนทรยศจึงไม่ควรล้มบ่อย
-  const EASY = { 5: [[6, 10, 1, 2], [7, 4, 1, 2], [8, 3, 1, 2], [9, 2, 1, 2], [10, 1, 1, 2], [11, 4, 1, 2], [13, 2, 1, 2], [14, 3, 1, 2], [15, 2, 1, 2], [16, 1, 1, 2], [20, 3, 6, 2], [24, 2, 3, 2], [99, 2, 4, 2]], 10: [[6, 12, 1, 2], [7, 1, 1, 2], [8, 4, 1, 2], [9, 3, 1, 2], [10, 1, 1, 2], [13, 4, 1, 2], [15, 5, 1, 2], [16, 3, 1, 2], [20, 8, 3, 2], [25, 5, 3, 2], [99, 4, 3, 2]] };
+  const EASY = { 5: [[6, 10, 1, 2], [7, 4, 1, 2], [8, 3, 1, 2], [9, 2, 1, 2], [10, 1, 1, 2], [11, 4, 1, 2], [13, 2, 1, 2], [14, 3, 1, 2], [15, 2, 1, 2], [16, 1, 1, 2], [20, 3, 6, 2], [24, 2, 3, 2], [99, 2, 4, 2]], 10: [[6, 12, 1, 2], [7, 1, 1, 2], [8, 4, 1, 2], [9, 3, 1, 2], [10, 1, 3, 2], [13, 4, 1, 2], [15, 5, 1, 2], [16, 3, 1, 2], [20, 8, 3, 2], [25, 5, 3, 2], [99, 4, 3, 2]] };
   const mix = (n, pack = 2, len = 5) => { const m = { ...ROAD, ...BIG.find(x => n < x[0])[1] }; if (pack === 0) { const e = EASY[len].find(x => n < x[0]); for (const k in m) m[k] = Math.round(m[k] * e[3]); m.shield = e[1]; m.pit = e[2]; } return Object.fromEntries(Object.entries(m).filter(([k, w]) => w && PACK[pack].includes(k))); };
   const KIND = { shield: 'aid', key: 'aid', bread: 'aid', pit: 'trap', fog: 'trap', net: 'trap', rust: 'trap', seal: 'magic', mirror: 'magic', wind: 'magic', snare: 'magic', grail: 'gold', lamp: 'gold', blade: 'gold', crown: 'gold' };
   // สมบัติ: ภารกิจสำเร็จ ผู้นำรอบนั้นมอบให้คนอื่น วางบนเส้นทางได้เหมือนการ์ดทั่วไป แต่เปิดเสมอและผนึกไม่ได้
@@ -126,7 +126,8 @@
   });
   // โหมดคลาสสิกเลือกตัวละครเองได้: ตัดตัวเลือกที่เกินจำนวนฝ่ายร้ายออก
   function cleanOptions(n, o) {
-    const r = { classic: !!o.classic, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false, road: !!o.road, pack: packOf(o), deep: o.deep !== false && !!o.road && packOf(o) === 2, len: Number(o.len) === 5 ? 5 : 10 };
+    const step = !!o.step && !!o.classic && !!o.road; // เกมแรก: เปิดระบบทีละภารกิจ
+    const r = { classic: !!o.classic, step, grit: o.grit !== false, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false, road: !!o.road, pack: packOf(o), deep: o.deep !== false && !!o.road && packOf(o) === 2, len: Number(o.len) === 5 ? 5 : 10 };
     let room = evilCount(n, r) - 1;
     for (const k of ['morgana', 'mordred', 'oberon']) { r[k] = !!o[k] && room > 0; if (r[k]) room--; }
     return r;
@@ -136,7 +137,7 @@
   const LEVEL = [{ classic: true, road: true, pack: 0, deep: false }, { classic: false, road: true, pack: 1, deep: false }, { classic: false, road: true, pack: 2, deep: false }, { classic: false, road: true, pack: 2, deep: true }];
   const level = o => (o.classic ? 0 : packOf(o) < 2 ? 1 : o.deep === false ? 2 : 3), START = { lv: 1, len: 5 }; // START = ค่าเริ่มต้นของห้องใหม่
   // ตั้งค่าเริ่มต้นของระดับนั้น ตามจำนวนคน
-  const fresh = (n, lv = START.lv, len = START.len) => cleanOptions(n, { ...recommend(n), ...(LEVEL[lv] || LEVEL[START.lv]), len });
+  const fresh = (n, lv = START.lv, len = START.len, step = false) => cleanOptions(n, { ...recommend(n), ...(LEVEL[lv] || LEVEL[START.lv]), len, step });
 
   function shuffle(a, rnd) {
     a = a.slice();
@@ -164,7 +165,7 @@
   // โต๊ะที่ฝ่ายดีมากกว่าจำนวนตัวละคร ที่เหลือเป็นอัศวินโต๊ะกลม (ซ้ำกันได้เฉพาะตัวนี้)
   const fill = (a, k) => { while (a.length < k) a.push('knight'); return a; };
   function deal(n, o, rnd, free) {
-    const ne = evilCount(n, o), ng = n - ne, W = POWER[o.len], goal = TARGET[o.len][n] + (o.road ? (packOf(o) === 1 ? CARDS1 : CARDS)[o.len][n] || 0 : 0) + (o.road && packOf(o) === 2 && o.deep !== false && o.len === 10 && n < 10 ? 7 : 0) + (o.hard && n < 22 ? 6 : 0);
+    const ne = evilCount(n, o), ng = n - ne, W = POWER[o.len], goal = TARGET[o.len][n] + (o.road ? (packOf(o) === 1 ? CARDS1 : CARDS)[o.len][n] || 0 : 0) + (o.road && packOf(o) === 2 && o.deep !== false && o.len === 10 && n < 10 ? 7 : 0) + (o.hard && n < 22 ? 6 : 0) + (!o.grit ? 0 : o.len === 5 ? (n < 9 ? 7.5 : n < 12 ? 4 : 1.5) : n < 6 ? 6 : n < 8 ? 3 : 0); // แรงฮึดช่วยฝ่ายร้ายมากกว่าในเกม 5 รอบและโต๊ะเล็ก จึงแจกตัวละครฝ่ายดีให้แรงขึ้นชดเชย (จำลองทีละขนาดโต๊ะ)
     let best = null, gap = Infinity;
     for (let t = 0; t < 300; t++) {
       const g = fill(['merlin', ...shuffle(GOOD.slice(1), rnd).slice(0, ng - 1 > 10 ? Math.min(ng - 1, 9 + Math.floor(rnd() * 4)) : ng - 1)], ng);
@@ -187,6 +188,7 @@
       cast.push('merlin'); if (o.percival) cast.push('percival');
       while (cast.length < n) cast.push('knight');
     } else { o.lady = false; cast = forced || deal(n, o, rnd, options && options.free); }
+    if (o.step) o.road = o.lady = false; // เกมแรก: การ์ดกลางทางเปิดในภารกิจที่ 2 หีบสมบัติในภารกิจที่ 3 ยังไม่มีกระจกและแรงฮึด
     const roles = shuffle(cast, rnd), L = Math.floor(rnd() * n), persona = shuffle([...Array(MAX).keys()], rnd), suit = costumes(players, rnd);
     const G = {
       q: 1, ph: o.story ? 'story' : 'reveal', P: players.map((p, i) => ({ n: p.n, b: p.b ? 1 : 0, z: o.rp ? persona[i] : -1, k: suit[i] })), o, ne,
@@ -196,15 +198,19 @@
       ok: false, win: null, why: '', hit: -1, asked: null, pend: [],
       hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: [], gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [], w: [] },
     };
-    for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, rnd));
-    G.know = roles.map((r, i) => start(G, i, rnd));
+    if (G.hand) for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, rnd));
+    G.know = roles.map((r, i) => start(G, i, rnd)); grit(G);
     G.talk = Array.from({ length: o.len }, () => roles.reduce((m, r, j) => m | ((isGood(r) !== (rnd() < CFG.talk[o.len])) ? 1 << j : 0), 0));
     return G;
   }
 
   const seats = G => G.P.map((_, i) => i);
   const lenOf = G => G.o.len || 5; // เกมที่ค้างจากเวอร์ชันก่อนไม่มีค่านี้ = 5 รอบ
-  const sizeOf = G => SIZE[G.P.length][stair(G.P.length, lenOf(G))[G.R]], needOf = (G, r = G.R) => failsNeeded(G.P.length, r, lenOf(G));
+  // แรงฮึด: ก่อนภารกิจที่ 2 เป็นต้นไป ฝ่ายที่ห่างชัยชนะกว่าได้ภารกิจที่ง่ายขึ้น  -1 = ฝ่ายดีตาม ทีมเล็กลง 1 คน  1 = ฝ่ายร้ายตาม ทีมใหญ่ขึ้น 1 คน
+  // ทุกคนเห็นคะแนนอยู่แล้ว จึงไม่บอกใบ้บทบาท  คิดครั้งเดียวตอนเปิดภารกิจ แล้วเก็บไว้ที่ G.z (จำนวนคน) กับ G.gr
+  const baseSize = G => SIZE[G.P.length][stair(G.P.length, lenOf(G))[G.R]];
+  function grit(G) { const { won, lost, w, l } = tally(G), d = G.o.grit && !G.o.step && G.R ? Math.sign(l - lost - (w - won)) : 0, b = baseSize(G); G.z = Math.max(2, Math.min(G.P.length - 1, b + d)); G.gr = G.z - b; }
+  const sizeOf = G => G.z || baseSize(G), needOf = (G, r = G.R) => failsNeeded(G.P.length, r, lenOf(G));
   const tally = G => { const won = G.res.filter(x => x.ok).length, lost = G.res.length - won, [w, l] = WIN[lenOf(G)]; return { won, lost, w, l, last: won === w - 1 || lost === l - 1 }; };
   // กระจกแห่งทะเลสาบส่อง 3 ครั้งต่อเกม: หลังรอบ 2, 3, 4 (เกมสั้น) หรือหลังรอบ 3, 5, 7
   const MIRROR = { 5: [1, 2, 3], 10: [2, 4, 6] };
@@ -248,8 +254,9 @@
   // ต้นภารกิจ: ทุกคนได้การ์ดจังหวะพลังพร้อมกัน (ทั้งคนที่มีและไม่มีพลังให้กด) โต๊ะจึงดูไม่ออกว่าใครใช้
   const open = G => go(G, G.o.classic ? 'propose' : 'power');
   function nextRound(G) {
-    G.R++; G.V = 0; G.T = []; G.ban = []; G.road = {};
-    if (G.hand) seats(G).forEach(i => draw(G, i, Math.random));
+    G.R++; G.V = 0; G.T = []; G.ban = []; G.road = {}; grit(G);
+    if (G.o.step && !G.hand) { G.o.road = true; G.hand = G.P.map(() => []); for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, Math.random)); }
+    else if (G.hand) seats(G).forEach(i => draw(G, i, Math.random));
     for (const i of [].concat(G.hurt)) if (i >= 0 && G.P.length - G.ban.length - 1 >= sizeOf(G)) { G.ban.push(i); G.news.push({ r: G.R, v: 0, k: 'hurt', a: i }); }
     G.hurt = []; G.bids = {}; G.deal = {}; G.shop = deep(G) && shopOpen(G.R, lenOf(G)) ? { c: stock(Math.random, wild(G)), sold: null } : null;
     G.must = []; G.gate = wild(G) && G.R in LAND ? { m: gateSlots(G.P.length), run: null, p: 0 } : null;
@@ -393,7 +400,7 @@
         G.gust = false; G.heir = -1;
         if (lost >= l) finish(G, 'evil', 'quests');
         else if (won >= w) go(G, 'stab');
-        else if (G.hand && won1 && !G.res[G.res.length - 1].rd?.nb) { G.giver = was; go(G, 'gift'); }
+        else if (G.hand && won1 && !G.res[G.res.length - 1].rd?.nb && !(G.o.step && G.R < 2)) { G.giver = was; go(G, 'gift'); }
         else onward(G);
         return true;
       }
@@ -511,7 +518,7 @@
   function pub(G) {
     const end = G.ph === 'stab' || G.ph === 'over';
     return {
-      q: G.q, ph: G.ph, P: G.P, o: G.o, ne: G.ne, L: G.L, R: G.R, V: G.V, T: G.T,
+      q: G.q, ph: G.ph, P: G.P, o: G.o, ne: G.ne, L: G.L, R: G.R, V: G.V, T: G.T, z: sizeOf(G), gr: G.gr || 0,
       D: Object.keys(G.act).map(Number), res: G.res.map(pubRes), H: G.H.map(h => pubVote(G.P.length, h)), ok: G.ok,
       lady: G.lady, past: G.past, claims: G.claims, look: G.look, shop: G.shop || null, gate: G.gate ? { m: G.gate.m, run: G.gate.run, p: G.gate.p } : null, must: G.must || [], ban: G.ban, news: pubNews(G),
       cast: G.roles.slice().sort((a, b) => ALL.indexOf(a) - ALL.indexOf(b)),

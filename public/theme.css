@@ -316,3 +316,9 @@ button{transition:translate .16s,scale .16s,filter .16s,color .16s}.btn,.opt,.to
 .wall.tv0{position:relative}.tv0 .wh>.lang{position:absolute;z-index:4;top:calc(14px/var(--z,1));right:calc(16px/var(--z,1));margin:0}@media(max-aspect-ratio:21/20){.wall.tv0{padding-top:68px}}
 @media(min-width:1000px) and (min-aspect-ratio:21/20){.tv0 .wr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tv0 .wh,.tv0 .link{grid-column:1/-1}.tv0 .wh .logo{width:clamp(96px,calc((100svh/var(--z,1) - 440px)*.576),260px)}
 .tv0 .sheet{display:grid;grid-template-rows:auto 1fr auto;text-align:center}.tv0 .sheet h2{font-size:21px;text-wrap:balance}.tv0 .sheet p,.tv0 .sheet label{font-size:15.5px;align-self:center}html[lang=en] .tv0 .wh .logo{width:clamp(96px,calc((100svh/var(--z,1) - 482px)*.576),260px)}}
+/* แรงฮึด เปิดระบบทีละอย่าง และชวนขึ้นระดับ */
+.grit{font-size:15.5px;line-height:1.5;padding:6px 12px;margin:0 0 10px;border-left:3px solid var(--gold2);background:#0003;border-radius:0 4px 4px 0}.grit b{color:var(--gold2);margin-right:.3em}.grit.hrn::before{content:'';float:left;width:30px;aspect-ratio:1;margin:0 8px 0 0;background:url(ui/items.webp) 0 50%/400% 300% no-repeat}.cap2 .grit{border:0;background:none;padding:0;margin:0;color:#ffe2a4}.cap2 .grit::before{display:none}
+.coin sup{position:absolute;right:-22%;top:-20%;min-width:1.7em;padding:0 .2em;border-radius:1em;background:#24120c;color:#ffd98a;font:700 max(11px,.55em)/1.6 var(--read);text-align:center;text-shadow:none;box-shadow:0 0 0 1px var(--line)}
+.newp{display:flex;justify-content:center;gap:12px}.newp .rcx{position:relative;width:clamp(76px,24vw,116px);aspect-ratio:80/116;display:block;animation:up .5s both}.newp .rcx+.rcx{animation-delay:.15s}.newp .rcx+.rcx+.rcx{animation-delay:.3s}.newp .rf{transform:none}
+.nwi{font-style:normal;color:#ffd98a;letter-spacing:.04em;animation:up .5s .2s both}
+.upn{margin:4px 0 10px}.upn p{margin:0 0 8px}

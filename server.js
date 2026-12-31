@@ -108,7 +108,7 @@ function push(room) {
 
 const refit = room => {
   const n = room.seats.length;
-  room.o = { ...(room.auto ? E.fresh(n, E.level(room.o), room.o.len) : E.cleanOptions(n, room.o)), story: room.story }; // คนเข้าออกแล้ว ระดับความยากและจำนวนรอบยังเป็นตามที่เลือก
+  room.o = { ...(room.auto ? E.fresh(n, E.level(room.o), room.o.len, room.o.step) : E.cleanOptions(n, room.o)), grit: room.o.grit !== false, story: room.story }; // คนเข้าออกแล้ว ระดับความยากและจำนวนรอบยังเป็นตามที่เลือก
 };
 const newRoom = x => ({ host: null, seats: [], links: new Set(), o: E.fresh(E.MIN), auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
 
@@ -212,7 +212,7 @@ const handlers = {
     if (rooms.size >= MAX_ROOMS) return fail(ws, 'busy');
     if (!m.tv && !cleanName(m.name)) return fail(ws, 'name');
     if (ws.room) detach(ws);
-    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len), story: m.story !== false });
+    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len, !!m.step), story: m.story !== false });
     rooms.set(room.code, room);
     if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0, g: sex(m.g) });
     refit(room); attach(room, ws); push(room);
@@ -300,7 +300,7 @@ const handlers = {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
     const n = room.seats.length, o = E.cleanOptions(n, m.o);
-    room.story = o.story; room.auto = JSON.stringify({ ...o, story: 0 }) === JSON.stringify({ ...E.fresh(n, E.level(o), o.len), story: 0 }); // เปลี่ยนแค่ระดับความยาก จำนวนรอบ หรือเรื่องราว ไม่นับว่าเลือกตัวละครเอง
+    room.story = o.story; room.auto = JSON.stringify({ ...o, story: 0, grit: 0 }) === JSON.stringify({ ...E.fresh(n, E.level(o), o.len, o.step), story: 0, grit: 0 }); // เปลี่ยนแค่ระดับความยาก จำนวนรอบ หรือเรื่องราว ไม่นับว่าเลือกตัวละครเอง
     room.o = o; push(room);
   },
   auto(ws) { const room = ws.room; if (room && !room.G && isHost(room, ws)) { room.auto = true; refit(room); push(room); } },
@@ -334,9 +334,10 @@ const handlers = {
     room.G = E.create(room.seats, room.o); room.draft = []; room.snapQ = -1; room.deadQ = -1;
     moved(room, room.G.q);
   },
-  again(ws) {
+  again(ws, m) { // m.lv = ชวนขึ้นระดับถัดไปหลังจบเกม
     const room = ws.room;
     if (!room || !room.G || !isHost(room, ws)) return;
+    if (room.G.ph === 'over') { room.o = { ...room.o, step: false }; if (Number.isInteger(m.lv) && E.LEVEL[m.lv]) { room.o = E.fresh(room.seats.length, m.lv, room.o.len); room.auto = true; } }
     clearTimeout(room.timer); room.G = null; room.draft = []; room.asks = []; clock(room);
     room.seats = room.seats.filter(s => s.b || online(room, s.cid));
     refit(room); push(room);

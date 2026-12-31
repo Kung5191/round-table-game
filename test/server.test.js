@@ -29,7 +29,7 @@ function play(c) {
   else if (p.ph === 'power' && pv.hand?.length && !pv.bid && (p.shop && !p.shop.sold || p.gate && !p.gate.run) && c.bidQ !== q && Math.random() < .6) { // ยื่นประมูลหรือแย่งเข้ารัง แล้วค่อยตอบจังหวะพลัง
     c.bidQ = q; const pay = pv.hand.map((k, i) => i).filter(i => E.worth(pv.hand[i])).slice(0, 1 + Math.random() * 4); go('bid', { g: Math.random() * 3 | 0, pay }); c.bids = (c.bids || 0) + 1; return setTimeout(() => { if (c.st.p?.q === q) { c.last = key; go('pass'); } }, 25); }
   else if (p.ph === 'power') go('pass'); // ถ้าเพิ่งใช้พลังไป คำสั่งนี้จะถูกข้าม
-  else if (p.ph === 'propose' && p.L === me) { const must = p.must || [], free = [...must, ...[...Array(n).keys()].filter(i => !p.ban.includes(i) && !must.includes(i)).sort(() => Math.random() - .5)].slice(0, E.sizes(n, p.o.len)[p.R]); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
+  else if (p.ph === 'propose' && p.L === me) { const must = p.must || [], free = [...must, ...[...Array(n).keys()].filter(i => !p.ban.includes(i) && !must.includes(i)).sort(() => Math.random() - .5)].slice(0, p.z); c.last = key; c.send({ t: 'draft', v: free }); return setTimeout(() => { const ban = c.st.p.ban; go('team', [...free.filter(i => !ban.includes(i)), ...[...Array(n).keys()].filter(i => !free.includes(i) && !ban.includes(i))].slice(0, free.length)); }, 15); }
   else if (p.ph === 'vote') go('vote', Math.random() < .7 ? 1 : 0);
   else if (p.ph === 'quest' && p.T.includes(me)) go('card', Math.random() < .5 ? 1 : 0);
   else if (p.ph === 'quest' && pv.hand) { const i = pv.hand.findIndex(k => !k.startsWith('egg')); if (i < 0 || Math.random() < .5) go('keep'); else { go('lay', pv.hand[i].startsWith('god') ? { i, ok: 1 } : i); c.laid = (c.laid || 0) + 1; } }
@@ -55,6 +55,14 @@ function play(c) {
       const h = client('เจ้าบ้าน', { t: 'create', name: 'เจ้าบ้าน', lv: 2, len: 10 }); await until(() => h.st?.lobby, 'ห้องที่สอง'); assert.deepEqual([E.level(h.st.lobby.o), h.st.lobby.o.len], [2, 10]);
       h.send({ t: 'opt', o: { ...h.st.lobby.o, ...E.LEVEL[0], len: 5 } }); await until(() => h.st.lobby.o.classic, 'เปลี่ยนเป็นง่าย'); h.send({ t: 'bot', k: 5 }); h.send({ t: 'bot', k: 5 }); await until(() => h.st.n === 11, 'บอทเข้า');
       assert.deepEqual([E.level(h.st.lobby.o), h.st.lobby.o.len, h.st.lobby.o.mordred, h.st.lobby.o.lady], [0, 5, true, true], 'ระดับอยู่ต่อ และตัวละครพิเศษตามจำนวนคน'); h.send({ t: 'leave' });
+      { // เกมแรก: เปิดระบบทีละภารกิจ แล้วชวนขึ้นระดับหลังจบเกม
+        const f = client('มือใหม่', { t: 'create', name: 'มือใหม่', lv: 0, len: 5, step: true, story: false }); await until(() => f.st?.lobby, 'ห้องเกมแรก'); assert(f.st.lobby.o.step && f.st.lobby.o.classic);
+        f.send({ t: 'bot', k: 5 }); f.send({ t: 'bot', k: 3 }); await until(() => f.st.lobby.P.length === 9, 'เติมบอท'); assert(f.st.lobby.o.step, 'คนเข้าเพิ่มแล้วยังเป็นเกมแรก');
+        const rec = []; f.ws.on('message', () => { const s = f.st; if (s?.p && s.p.ph !== 'over') rec.push([s.p.R, s.p.ph, !!s.p.o.road, !!s.pv?.hand, s.p.lady]); }); f.auto = true; f.send({ t: 'start' });
+        await until(() => f.st.p?.ph === 'over', 'เกมแรกจบ', 60000); assert(rec.every(([r, ph, road, hand, lady]) => road === r > 0 && hand === r > 0 && !(ph === 'gift' && r < 2) && lady === -1), 'เปิดระบบตามลำดับ');
+        f.auto = false; f.send({ t: 'again', lv: 1 }); await until(() => f.st.lobby, 'กลับห้องรอ'); assert.deepEqual([E.level(f.st.lobby.o), f.st.lobby.o.len, f.st.lobby.o.step], [1, 5, false], 'เลือกระดับถัดไปให้แล้ว');
+        f.send({ t: 'opt', o: { ...f.st.lobby.o, grit: false } }); await until(() => f.st.lobby.o.grit === false, 'ปิดแรงฮึด'); f.send({ t: 'bot', k: 1 }); await until(() => f.st.lobby.P.length === 10, 'เพิ่มอีกคน'); assert(f.st.lobby.o.grit === false, 'คนเข้าเพิ่มแล้วแรงฮึดยังปิด'); f.send({ t: 'leave' });
+      }
       const x = client('ลอง', { t: 'create', name: 'ลอง', lv: 99, len: 7 }); await until(() => x.st?.lobby, 'ค่าผิด'); assert.deepEqual([E.level(x.st.lobby.o), x.st.lobby.o.len], [1, 10]); x.send({ t: 'leave' });
     }
     tv.send({ t: 'opt', o: { ...tv.st.lobby.o, ...E.LEVEL[3], len: 10 } }); await until(() => E.level(tv.st.lobby.o) === 3, 'เลือกยากมาก');
