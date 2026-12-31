@@ -58,6 +58,6 @@ const Voice = (() => {
     t13: [_t('ครั้งนี้ทายผิด ฝ่ายดีชนะ'), _t('แล้วเริ่มรอบใหม่ได้ทันที')],
   };
   const len = l => [].concat(l).reduce((a, k) => a + (T[k] ? T[k][0] + .25 : 0), 0);
-  return { LINES, has: k => !!T[k], len, time: k => (T[k] ? { d: T[k][0], at: T[k][1] } : null), url: k => `voice/${typeof Lang === 'object' && !Lang.th ? Lang.l + '/' : ''}${k}.mp3${k === 't0' ? '?19' : ''}` };
+  return { LINES, has: k => !!T[k], len, time: k => (T[k] ? { d: T[k][0], at: T[k][1] } : null), url: k => `voice/${typeof Lang === 'object' && !Lang.th ? Lang.l + '/' : ''}${k}.mp3${{ t0: '?19', h4: '?20' }[k] || ''}` };
 })();
 if (typeof module !== 'undefined') module.exports = Voice;
