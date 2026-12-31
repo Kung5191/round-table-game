@@ -2,6 +2,7 @@
 // ตัวเดียวเปิดทั้งวันก็ไม่เกินโควตาฟรี (128 MB × 24 ชม. = 10,800 จาก 13,000 GB-s ต่อวัน)  กติกาห้องอยู่ใน rooms.js ใช้ร่วมกับ server.js
 import { DurableObject } from 'cloudflare:workers';
 import hubOf from '../rooms.js';
+import check from '../selfcheck.js';
 
 const SAVE_MS = 4000, MAX_SAVES = 60000; // บันทึกห้องถี่สุดทุก 4 วินาที และหยุดก่อนถึงโควตาเขียนฟรี 100,000 ครั้งต่อวัน
 const DEAD_MS = 75000; // เครื่องผู้เล่นส่งชีพจรทุก 12 วินาที (แท็บที่ซ่อนอยู่ราวนาทีละครั้ง) เงียบเกินนี้ถือว่าสายขาด
@@ -64,14 +65,28 @@ async function video(req, env, url) {
   return new Response(new Uint8Array(film.buf, from, to - from + 1), { status: 206, headers: { ...head, 'content-range': `bytes ${from}-${to}/${n}` } });
 }
 
+// /selftest: ต่อเข้าห้องสองเครื่องผ่าน WebSocket จริงบน Cloudflare แล้วบอกผล  จำผลไว้หนึ่งนาที กันคนกดรัว
+const room = env => env.HUB.get(env.HUB.idFromName('main'), { locationHint: 'apac' });
+let last = null;
+async function selftest(env) {
+  if (last && Date.now() - last.at < 60000) return last.text;
+  const dial = async (hear, fail) => {
+    const ws = (await room(env).fetch('https://hub/ws', { headers: { upgrade: 'websocket' } })).webSocket; if (!ws) throw Error('ต่อ WebSocket ไม่ได้');
+    ws.accept(); ws.addEventListener('message', e => hear(e.data)); ws.addEventListener('error', () => fail('สายขาด')); return { send: t => ws.send(t), end: () => ws.close(1000) };
+  };
+  let text; try { text = `ผ่าน (2 เครื่อง การ์ดระดับง่าย สติกเกอร์ หลุดแล้วกลับได้, ${await check(dial)} ms)`; } catch (e) { text = `ไม่ผ่าน: ${e.message}`; }
+  last = { at: Date.now(), text }; return text;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (p === '/ws') {
       if (req.headers.get('upgrade') !== 'websocket') return new Response('ต้องต่อด้วย WebSocket', { status: 426 });
-      return env.HUB.get(env.HUB.idFromName('main'), { locationHint: 'apac' }).fetch(req); // ห้องอยู่ใกล้ผู้เล่นในเอเชีย
+      return room(env).fetch(req); // ห้องอยู่ใกล้ผู้เล่นในเอเชีย
     }
     if (p === '/healthz') return new Response('ok', { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
+    if (p === '/selftest') return new Response(await selftest(env), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
     if (p === '/tv') { url.pathname = '/'; return env.ASSETS.fetch(new Request(url, req)); } // จอกลาง ใช้หน้าเดียวกัน
     if (p === '/tv/') return Response.redirect(url.origin + '/tv', 302);
     if (p.endsWith('.mp4')) return video(req, env, url);

@@ -332,6 +332,7 @@
 - ติดตั้ง: Cloudflare > Workers & Pages > Create application > GitHub > เลือก repo นี้ ตั้งชื่อ `oaths-before-dawn` แล้วกด Save and Deploy (ตั้งค่าอยู่ใน `wrangler.jsonc`)
 - ลองบนเครื่องตัวเอง: `npx wrangler dev` ทดสอบ: `WRANGLER=<ที่อยู่ wrangler> node test/server.test.js`
 - อายุแคชของรูป เสียง และหนังบน Cloudflare อยู่ใน `public/_headers`
+- ตรวจระบบห้องบนเว็บจริง: เปิด `/selftest` บน Cloudflare (บทตรวจอยู่ใน `selfcheck.js` ใช้ร่วมกับ Render) อัปขึ้น `main` แล้ว Cloudflare ติดตั้งให้เอง
 
 ## ไฟล์
 
