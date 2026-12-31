@@ -7,14 +7,12 @@ const HeroAnim = (() => {
   const DRAW_H = 656, DRAW_W = DRAW_H * (FW / FH);
   const STD = {
     idle:    { frames: 18, cols: 6, fps: 12, loop: true },
-    walk:    { frames: 24, cols: 6, fps: 12, loop: true },
     attack:  { frames: 30, cols: 6, fps: 12, loop: false },
     victory: { frames: 24, cols: 6, fps: 12, loop: true },
   };
   const DRAGON = {
     idle:    { frames: 24, cols: 6, fps: 12, loop: true },
-    walk:    { frames: 24, cols: 6, fps: 12, loop: true },
-    sprint:  { frames: 24, cols: 6, fps: 12, loop: true },
+    sprint:  { frames: 21, cols: 6, fps: 24, loop: true }, // วิดีโอเดินของมังกรก้าวแค่ครึ่งรอบ จึงใช้ท่าวิ่งแทนทุกครั้งที่เดิน
     attack:  { frames: 32, cols: 8, fps: 12, loop: false },
     flinch:  { frames: 24, cols: 6, fps: 12, loop: false },
     victory: { frames: 36, cols: 6, fps: 12, loop: true },
@@ -24,11 +22,13 @@ const HeroAnim = (() => {
     'captain', 'scholar', 'ranger', 'sun', 'phoenix', 'moon', 'archer', 'healer',
     'magef', 'frost', 'cat', 'shaman', 'dancer', 'rose', 'star', 'pirate',
   ]);
+  // ท่าเดินและวิ่งเป็นหนึ่งรอบก้าวพอดี ครบทุกเฟรมของวิดีโอ (24 เฟรมต่อวินาที) แต่ละตัวก้าวไม่เท่ากัน  ต้องตรงกับ WALK, RUN ใน tools/heroes-video.py
+  const LOOP = { archer: 30, bard: 29, bear: 22, captain: 26, cat: 25, dancer: 27, frost: 26, griffin: 29, healer: 30, lion: 28, magef: 34, magem: 28, moon: 24, phoenix: 33, pirate: 24, ranger: 31, rogue: 31, ronin: 29, rose: 29, scholar: 30, shaman: 27, smith: 28, star: 30, sun: 30 }, CYC = {}; for (const k in LOOP) CYC[k] = { frames: LOOP[k], cols: 6, fps: 24, loop: true };
   const { min } = Math, cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const specOf = (kit, st) => {
     if (!KITS.has(kit)) return null;
-    const tbl = kit === 'dragon' ? DRAGON : STD;
-    return tbl[st] || null;
+    if (st === 'walk') return CYC[kit] || null;
+    return (kit === 'dragon' ? DRAGON : STD)[st] || null;
   };
 
   // แคชภาพแบบ LRU เพื่อประหยัด RAM บนมือถือ/iPad
@@ -46,8 +46,7 @@ const HeroAnim = (() => {
     entry = { img, ok: false, bad: false, used: performance.now() };
     img.onload = () => { entry.ok = img.naturalWidth > 0; };
     img.onerror = () => { entry.bad = true; cache.delete(key); };
-    const base = typeof Trek !== 'undefined' && Trek.src ? Trek.src(`anim/${kit}_${st}_sheet_lite.webp`) : `anim/${kit}_${st}_sheet_lite.webp`;
-    img.src = base;
+    img.src = at(`anim/${kit}_${st}_sheet_lite.webp`) + (GAIT.test(st) ? '?23' : '');
     if (cache.size >= MAX_CACHE) {
       let oldestKey = null, oldestTime = Infinity;
       for (const [k, v] of cache) if (v.used < oldestTime) { oldestTime = v.used; oldestKey = k; }
@@ -60,17 +59,22 @@ const HeroAnim = (() => {
   // ---------- ชุดคมชัด ----------
   // จอความหนาแน่นสูง (มือถือ iPad) ใช้ชุดนี้เป็นหลัก จอธรรมดาใช้เมื่อตัวละครถูกวาดใหญ่กว่าชีตเดิม  ระหว่างรอโหลดใช้ชีตเดิมไปก่อน
   // hd.json: "<ตัว>_<ท่า>": [เท่าของชีตเดิม, [[x, y, กว้าง, สูง, เลื่อนขวา, เลื่อนลง], ...ทีละเฟรม]]  สร้างด้วย tools/heroes-hd.py
-  const HV = '?22'; // เปลี่ยนเลขทุกครั้งที่สร้างชีตใหม่ ชีตกับ hd.json ต้องเป็นรุ่นเดียวกัน
-  const hd = new Map(), MAX_HD = 16, SHARP = 1.4, dense = () => (globalThis.devicePixelRatio || 1) >= 2, at = f => (typeof Trek !== 'undefined' && Trek.src ? Trek.src(f) : f);
+  const GAIT = /walk|sprint/, HV = n => (GAIT.test(n) || n === 'json' ? '?23' : '?22'); // เปลี่ยนเลขทุกครั้งที่สร้างชีตใหม่ ชีตกับ hd.json ต้องเป็นรุ่นเดียวกัน
+  // ถอดภาพเก็บเป็น ImageBitmap: ถ้าใช้ <img> ธรรมดา Safari ทิ้งภาพที่ถอดไว้เองแล้วถอดใหม่ตอนเปลี่ยนท่า ภาพจะสะดุด  ROOM = หน่วยความจำรวมของชีตที่ถอดแล้ว (ล้านพิกเซล)
+  const hd = new Map(), ROOM = 68, SHARP = 1.4, dense = () => (globalThis.devicePixelRatio || 1) >= 2, at = f => (typeof Trek !== 'undefined' && Trek.src ? Trek.src(f) : f);
   let HD = null, ask = null;
-  const table = () => ask ||= fetch(at('anim/hd.json') + HV).then(r => (r.ok ? r.json() : {})).then(j => { HD = j; }).catch(() => { HD = {}; });
+  const table = () => ask ||= fetch(at('anim/hd.json') + HV('json')).then(r => (r.ok ? r.json() : {})).then(j => { HD = j; }).catch(() => { HD = {}; });
+  const pull = async u => { if (globalThis.createImageBitmap) try { const r = await fetch(u); if (!r.ok) throw Error(u); return await createImageBitmap(await r.blob()); } catch { /* รุ่นเก่า: ใช้ <img> */ } const i = new Image(); i.src = u; await (i.decode ? i.decode() : new Promise((y, n) => { i.onload = y; i.onerror = n; })); return i; };
+  const drop = n => { const e = hd.get(n); hd.delete(n); e.gone = true; e.img?.close?.(); };
+  const heft = n => { let b = 0; for (const f of HD[n][1]) b += f[2] * f[3]; return b * 1.15 / 1e6; };
   // คืนชีตที่พร้อมใช้  'wait' = กำลังโหลด  null = ไม่มีหรือที่เก็บเต็ม ให้ใช้ชีตเดิม
   function sharp(name) {
     if (!HD) { table(); return 'wait'; } if (!HD[name]) return null;
     const now = performance.now(); let e = hd.get(name); if (e) { e.used = now; return e.ok ? e : e.bad ? null : 'wait'; }
-    if (hd.size >= MAX_HD) { let k = null, t = Infinity; for (const [n, v] of hd) if (v.used < t) { t = v.used; k = n; } if (now - t < 1500) return null; hd.get(k).img.src = ''; hd.delete(k); }
-    const img = new Image(); e = { img, ok: false, bad: false, used: now }; hd.set(name, e); img.src = at(`anim/hd/${name}.webp`) + HV;
-    (img.decode ? img.decode() : new Promise((y, n) => { img.onload = y; img.onerror = n; })).then(() => { e.ok = true; }, () => { e.bad = hd.get(name) === e; });
+    const z = heft(name); let sum = z; for (const v of hd.values()) sum += v.z;
+    while (sum > ROOM) { let k = null, t = Infinity; for (const [n, v] of hd) if (v.used < t) { t = v.used; k = n; } if (!k || now - t < 1500) return null; sum -= hd.get(k).z; drop(k); }
+    e = { img: null, ok: false, bad: false, used: now, z }; hd.set(name, e);
+    e.wait = pull(at(`anim/hd/${name}.webp`) + HV(name)).then(i => { if (e.gone) return i.close?.(); e.img = i; e.ok = true; }, () => { e.bad = true; });
     return 'wait';
   }
   // ชีตที่ใช้วาดท่านี้ได้ตอนนี้: [ชนิด, ชีต, ท่า]
@@ -82,12 +86,19 @@ const HeroAnim = (() => {
     const q = load(kit, 'idle'); return q?.ok ? ['lite', q, 'idle'] : null;
   }
 
+  const GO = kit => (kit === 'dragon' ? 'sprint' : 'walk');
   function warm(kit, states) {
     if (!KITS.has(kit)) return; if (dense() && !HD) { table().then(() => warm(kit, states)); load(kit, 'idle'); return; }
-    const list = states || (kit === 'dragon' ? ['idle', 'walk', 'sprint', 'attack', 'flinch', 'victory'] : ['idle', 'walk', 'attack', 'victory']);
-    for (const st of list) if (!dense() || st === 'idle' || sharp(`${kit}_${st}`) === null) load(kit, st);
+    for (const st of states || ['idle', GO(kit), 'attack', 'victory']) if (!dense() || st === 'idle' || sharp(`${kit}_${st}`) === null) load(kit, st);
     if (dense()) sharp(`${kit}_idle`);
   }
+  // ทั้งทีมพร้อมยืนและเดินแล้วค่อยเปิดฉาก จะได้ไม่เห็นตัวละครไถลทั้งที่ขายังไม่ก้าว (รอไม่เกิน ms)
+  async function hold(kits, ms = 2200, act = false) {
+    const L = [...new Set(kits)].filter(k => KITS.has(k)), full = (async () => {
+      if (dense()) await table(); const W = []; for (const st of act ? ['idle', 'go', 'attack', 'victory'] : ['idle', 'go', 'victory', 'attack']) for (const k of L) { const s = st === 'go' ? GO(k) : st, n = `${k}_${s}`, f = dense() ? sharp(n) : null; if (f === null) load(k, s); if (st === 'idle' || st === 'go') W.push(f === null ? seen(k, s) : hd.get(n)?.wait); } await Promise.all(W);
+    })(); await Promise.race([full.catch(() => {}), new Promise(y => setTimeout(y, ms))]);
+  }
+  const seen = (k, st) => { const e = load(k, st); return !e || e.ok || e.bad ? null : new Promise(y => { e.img.addEventListener('load', y); e.img.addEventListener('error', y); }); };
 
   // แปลง POSE.kind ของ Trek เป็นท่าใน Sprite Sheet
   function pick(kit, P) {
@@ -103,16 +114,15 @@ const HeroAnim = (() => {
       return { st: 'attack', prog: cl((args[2] || 0) / dur), speed: 1, lean: 0 };
     }
     if (name === 'walk') {
-      const f = typeof args[2] === 'number' ? args[2] : 2.2;
-      return { st: 'walk', prog: null, speed: cl(f / 2.2, 0.75, 1.75), lean: 0 };
+      const f = typeof args[2] === 'number' ? args[2] : 2.2; // ยิ่งเดินทางเร็วยิ่งซอยเท้าถี่ เท้าจะได้ไม่ไถลไปกับพื้น
+      return { st: GO(kit), prog: null, speed: kit === 'dragon' ? cl(f / 2.4, 0.75, 1.3) : cl(f / 1.4, 1.15, 2), lean: 0 };
     }
     if (name === 'sprint') {
-      if (specOf(kit, 'sprint')) return { st: 'sprint', prog: null, speed: 1.15, lean: 0 };
-      return { st: 'walk', prog: null, speed: 1.65, lean: 0.12 };
+      if (specOf(kit, 'sprint')) return { st: 'sprint', prog: null, speed: 1.35, lean: 0 };
+      return { st: 'walk', prog: null, speed: 2.2, lean: 0.12 };
     }
     if (name === 'leap') {
-      if (specOf(kit, 'sprint')) return { st: 'sprint', prog: null, speed: 1.2, lean: 0 };
-      return { st: 'walk', prog: null, speed: 1.4, lean: 0.08 };
+      return { st: GO(kit), prog: null, speed: 0.55, lean: kit === 'dragon' ? 0 : 0.08 };
     }
     if (name === 'cheer' || name === 'joy' || name === 'dance' || name === 'praise' || name === 'laugh') {
       return { st: 'victory', prog: null, speed: 1, lean: 0 };
@@ -164,18 +174,19 @@ const HeroAnim = (() => {
     const p = pick(kit, P), M = x.getTransform(), src = best(kit, p.st, dense() || Math.hypot(M.a, M.b) * s * DRAW_W / FW > SHARP); if (!src) return false;
     const [type, entry, st] = src;
 
-    const spec = specOf(kit, st);
-    let fi;
-    if (p.prog !== null && st === p.st) {
-      fi = Math.min(spec.frames - 1, Math.floor(p.prog * spec.frames));
-    } else {
-      const raw = Math.floor((t * spec.fps * p.speed) + seed * 3.7);
-      fi = spec.loop ? ((raw % spec.frames) + spec.frames) % spec.frames : Math.min(spec.frames - 1, Math.max(0, raw));
-    }
+    const spec = specOf(kit, st), N = spec.frames, id = kit + seed; let c = clock.get(id), fi, f2 = 0, w2 = 0;
+    // นาฬิกาประจำตัว: เปลี่ยนท่าแล้วเริ่มเฟรมแรกของท่านั้น และเปลี่ยนความเร็วกลางทางได้โดยเฟรมไม่กระโดด
+    if (!c || t < c.t - .001 || t - c.t > 1) { if (clock.size > 80) clock.clear(); clock.set(id, c = { st: '', t, ph: 0, fx: dir }); }
+    const dt = t - c.t; c.fx = dir > 0 ? Math.min(1, c.fx + dt * 13) : Math.max(-1, c.fx - dt * 13); // หันกลับแบบพลิกตัวเร็ว ๆ ไม่สลับข้างทันที
+    const turn = Math.abs(c.fx) < .16 ? .16 * dir : c.fx;
+    if (c.st !== st) { c.st = st; c.ph = GAIT.test(st) ? (seed * .37 % 1) * N : st === 'idle' ? seed * 3.7 : 0; }
+    c.ph += dt * spec.fps * p.speed * (st === 'idle' ? .92 + seed % 5 * .04 : 1); c.t = t;
+    if (p.prog !== null && st === p.st) fi = Math.min(N - 1, Math.floor(p.prog * N));
+    else if (GAIT.test(st)) fi = Math.floor(c.ph) % N;
+    else if (st === 'idle') { const q = N - 1, u = c.ph % (2 * q), v = u < q ? u : 2 * q - u; fi = Math.min(q, Math.floor(v)); w2 = v - fi; f2 = Math.min(q, fi + 1); } // ยืน: ไปแล้วย้อนกลับ ไม่มีรอยต่อ และผสมสองเฟรมให้ลื่น
+    else { const q = N - 1, m = 12, u = c.ph; fi = spec.loop && u > q ? q - m + Math.abs((u - q) % (2 * m) - m) : Math.min(q, u); fi = Math.max(0, Math.min(q, Math.floor(fi))); } // ฉลอง: เล่นตั้งแต่ต้นหนึ่งรอบ แล้วไปกลับอยู่ช่วงท้าย
 
-    const col = fi % spec.cols;
-    const row = Math.floor(fi / spec.cols);
-    const lift = P.lift || 0;
+    const lift = Math.max(0, (P.lift || 0) - (P.bob || 0)); // ท่าเดินในภาพมีจังหวะเด้งของตัวเองแล้ว
     const sx = P.sx || 1, sy = P.sy || 1;
     const rot = (P.rot || 0) + p.lean;
 
@@ -192,7 +203,7 @@ const HeroAnim = (() => {
       x.fill();
       x.globalAlpha = prevA;
     }
-    x.scale(s * dir * sx, s * sy);
+    x.scale(s * turn * sx, s * sy);
     x.translate(0, -lift);
     if (rot) {
       x.translate(0, -DRAW_H * 0.35);
@@ -200,16 +211,20 @@ const HeroAnim = (() => {
       x.translate(0, DRAW_H * 0.35);
     }
     x.imageSmoothingQuality = 'high';
-    if (type === 'hd') {
-      const [K, L] = HD[`${kit}_${st}`], F = L[fi] || L[0], u = DRAW_W / FW;
-      if (F[2]) { const c = muddy(entry.img, F, K, st, lv, seed), dx = -DRAW_W * AX + F[4] * u, dy = -DRAW_H * AY + F[5] * u, dw = F[2] / K * u, dh = F[3] / K * u; if (c) x.drawImage(c, 0, 0, F[2], F[3], dx, dy, dw, dh); else x.drawImage(entry.img, F[0], F[1], F[2], F[3], dx, dy, dw, dh); }
-      x.restore(); return true;
-    }
-    const own = cell(entry, st, kit, col * FW, row * FH, lv, seed);
-    if (own) x.drawImage(own, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H); else x.drawImage(entry.img, col * FW, row * FH, FW, FH, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H);
+    const put = f => {
+      if (type === 'hd') {
+        const [K, L] = HD[`${kit}_${st}`], F = L[f] || L[0], u = DRAW_W / FW; if (!F[2]) return;
+        const c = muddy(entry.img, F, K, st, lv, seed), dx = -DRAW_W * AX + F[4] * u, dy = -DRAW_H * AY + F[5] * u, dw = F[2] / K * u, dh = F[3] / K * u;
+        if (c) x.drawImage(c, 0, 0, F[2], F[3], dx, dy, dw, dh); else x.drawImage(entry.img, F[0], F[1], F[2], F[3], dx, dy, dw, dh); return;
+      }
+      const sx = f % spec.cols * FW, sy = Math.floor(f / spec.cols) * FH, own = cell(entry, st, kit, sx, sy, lv, seed);
+      if (own) x.drawImage(own, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H); else x.drawImage(entry.img, sx, sy, FW, FH, -DRAW_W * AX, -DRAW_H * AY, DRAW_W, DRAW_H);
+    };
+    put(fi); if (w2 > .04) { const a = x.globalAlpha; x.globalAlpha = a * w2; put(f2); x.globalAlpha = a; }
     x.restore();
     return true;
   }
+  const clock = new Map();
 
-  return { warm, ready, draw, pick, KITS };
+  return { warm, hold, ready, draw, pick, KITS, get held() { return [...hd].map(([n, e]) => [n, e.ok, +e.z.toFixed(1)]); } };
 })();

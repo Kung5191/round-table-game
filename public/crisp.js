@@ -10,7 +10,7 @@ const Crisp = (() => {
       const d = now - prev; prev = now; if (fixed[kind] || document.hidden || !(d > 0 && d < 200)) return; F.push(d); if (F.length < 45) return;
       const m = F.sort((a, b) => a - b)[22]; F.length = 0;
       if (was) { if (m > was.m * .86) { me.q = know[kind] = was.q; fixed[kind] = true; was = null; return size(); } was = null; }
-      if (m > 27 && me.q > low()) { was = { q: me.q, m }; me.q = know[kind] = Math.max(low(), me.q * .78); size(); }
+      if (m > 22 && me.q > low()) { was = { q: me.q, m }; me.q = know[kind] = Math.max(low(), me.q * .78); size(); }
     };
   }
   return { start, watch, get known() { return { ...know, fixed: { ...fixed } }; } };

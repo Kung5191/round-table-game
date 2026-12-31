@@ -30,7 +30,7 @@ def up():
 def pack():
     EDGE={k:[int(v) for v in s.split(',')] for k,s in re.findall(r'(\w+_\w+): \[([\d, ]+)\]',re.search(r'const EDGE = \{.*?\};',open(ROOT+'/hero-anim.js').read(),re.S).group(0))}
     os.makedirs(A+'hd',exist_ok=True); J={}; tot=0
-    for D in sorted(glob.glob(TMP+'/*_*')):
+    for D in sorted(d for d in glob.glob(TMP+'/*_*') if os.path.isdir(d)):
         nm=os.path.basename(D); st=nm.split('_')[1]; k=K(st); F=[]
         for f in glob.glob(D+'/*.png'):
             i,x,y=[int(v) for v in os.path.basename(f)[:-4].split('_')]; m=Image.open(f)

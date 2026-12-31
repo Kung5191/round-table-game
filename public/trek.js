@@ -159,7 +159,7 @@ const Trek = (() => {
   const POSE = {
     idle: (t, j) => { const u = t * 2.1 + j * 1.9, b = sin(u); return { hip: [.1, -.12], knee: [.05, .06], arm: [-.06 + .05 * b, .3 + .05 * sin(u * .7)], elb: [.25, .95], br: b, lean: .015 * sin(u * .5), head: { k: lids(t, j), r: .035 * sin(u * .5 + 1), y: -2 * b }, cape: { t, flow: .06, wave: .55, a: 0 } }; },
     // ก้าวเดิน: ขาแกว่งสลับ เข่างอตอนยกเท้า แขนสวนกับขา ตัวเด้ง ผ้าคลุมกับชายกระโปรงตามแรง
-    walk: (t, j, f = 2.2, A = .62) => { const o = (t * f + j * .37) * 2 * PI, s = sin(o), c = cos(o), z = v => max(0, v) ** 1.15; return { hip: [A * s + .06, -A * s + .06], knee: [.12 + 1.3 * A * 1.35 * z(c), .12 + 1.3 * A * 1.35 * z(-c)], arm: [-.95 * A * 1.25 * s, .42 + .16 * s], elb: [.75 + .4 * z(-s), 1.05 + .12 * c], lift: 9 * abs(c) * A * 1.6, lean: .07 + .06 * A + .025 * cos(2 * o), skirt: .10 * sin(2 * o + .8) * A * 1.4, head: { k: lids(t, j), r: -.05 + .055 * sin(2 * o + .9), y: 5 * sin(2 * o + 1.1) * A * 1.5, x: 4 }, cape: { t: t + j, flow: .42 + .5 * A + .07 * sin(2 * o), wave: 1.15, a: .06 } }; },
+    walk: (t, j, f = 2.2, A = .62) => { const o = (t * f + j * .37) * 2 * PI, s = sin(o), c = cos(o), z = v => max(0, v) ** 1.15; return { hip: [A * s + .06, -A * s + .06], knee: [.12 + 1.3 * A * 1.35 * z(c), .12 + 1.3 * A * 1.35 * z(-c)], arm: [-.95 * A * 1.25 * s, .42 + .16 * s], elb: [.75 + .4 * z(-s), 1.05 + .12 * c], lift: 9 * abs(c) * A * 1.6, bob: 9 * abs(c) * A * 1.6, lean: .07 + .06 * A + .025 * cos(2 * o), skirt: .10 * sin(2 * o + .8) * A * 1.4, head: { k: lids(t, j), r: -.05 + .055 * sin(2 * o + .9), y: 5 * sin(2 * o + 1.1) * A * 1.5, x: 4 }, cape: { t: t + j, flow: .42 + .5 * A + .07 * sin(2 * o), wave: 1.15, a: .06 } }; },
     leap: (t, j, u) => { const h = sin(PI * u); return { hip: [1.05 - .5 * u, -.75 + .5 * u], knee: [.5, 1.05 - .6 * u], arm: [-2.2 * h - .2, .9 + h], elb: [-.2, .8], lean: .16 - .22 * u, head: { k: 'h1', r: -.1 + .12 * u }, cape: { t, flow: .7, wave: 1.4, a: .25 * h } }; },
     // กลั้นใจลุ้นการ์ด: ย่อตัว กำหมัด สั่นนิด ๆ
     tense: (t, j, e = 1) => { const q = sin(t * 31 + j * 2) * e; return { hip: [.34, -.3], knee: [.42, .3], arm: [.5, .78], elb: [1.75, 1.35], lean: .07 + .006 * q, head: { k: lids(t, j), r: -.05 + .012 * q, y: 5, x: 1.2 * q }, cape: { t, flow: .1, wave: .5 } }; },
@@ -297,9 +297,11 @@ const Trek = (() => {
 
   // เวลาของการเดินทาง ใช้ร่วมกันทั้งภาพ เสียง และตัวจับเวลา
   // quick = ฉบับสั้น ใช้ตั้งแต่ภารกิจที่ 2: ออกวิ่งเร็วขึ้น ถึงแล้วเข้าฉากเลย
+  // ออกตัวและหยุดนุ่ม ๆ ช่วงกลางเดินเร็วคงที่ (RAMP = สัดส่วนเวลาที่ใช้เร่งและผ่อน)
+  const RAMP = .1, stride = u => { u = cl(u); return (u < RAMP ? u * u / (2 * RAMP) : u > 1 - RAMP ? 1 - RAMP - (1 - u) ** 2 / (2 * RAMP) : u - RAMP / 2) / (1 - RAMP); };
   function plan(k, quick) {
     const R = route(k), GO = quick ? .95 : 1.7, walk = quick ? cl(R.len / 460, 1.9, 2.8) : cl(R.len / 205, 3.8, 6.6), v = R.len / walk, f = cl(v / 92, 1.5, quick ? 3.4 : 2.5), flash = GO + walk * .46, end = GO + walk;
-    return { R, GO, walk, v, f, flash, end, iris: end + (quick ? .6 : 1.35), total: end + (quick ? 1.3 : 2.1), jumps: R.jump.map(([a, b]) => [GO + a / v, GO + b / v]) };
+    return { R, GO, walk, v, f, flash, end, iris: end + (quick ? .6 : 1.35), total: end + (quick ? 1.3 : 2.1), jumps: R.jump.map(([a, b]) => [GO + walk * ((a / R.len) * (1 - RAMP) + RAMP / 2), GO + walk * ((b / R.len) * (1 - RAMP) + RAMP / 2)]) };
   }
 
   const glowPic = (() => { const m = {}; return c => { if (m[c]) return m[c]; const g = cv2(128, 128), x = g.getContext('2d'), r = x.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, `rgba(${c},1)`); r.addColorStop(.35, `rgba(${c},.42)`); r.addColorStop(1, `rgba(${c},0)`); x.fillStyle = r; x.fillRect(0, 0, 128, 128); return m[c] = g; }; })();
@@ -313,13 +315,13 @@ const Trek = (() => {
     const full = W * min(1, A), near = cl(w * 1.16, 410, 900) * (n > 6 ? 1.18 : 1);
     let cx, cy, vw, s = 0;
     if (go) {
-      s = cl((t - G.GO) / G.walk) * R.len; const p = R.find(max(0, s - (n > 3 ? 70 : 30))), q = R.find(min(R.len, s + 60)), in0 = sm(t / 1.25), z1 = sm((t - G.end + .5) / 1.3);
+      s = stride((t - G.GO) / G.walk) * R.len; const p = R.find(max(0, s - (n > 3 ? 70 : 30))), q = R.find(min(R.len, s + 60)), in0 = sm(t / 1.25), z1 = sm((t - G.end + .5) / 1.3);
       const fx = p[0] * .6 + q[0] * .4, fy = (p[1] * .6 + q[1] * .4) - 60; cx = mix(HUB[0], fx, sm((t - .5) / 1.4)); cy = mix(HUB[1] + 20, fy, sm((t - .5) / 1.4)); vw = mix(full * .92, near, in0); vw *= 1 + .12 * sin(PI * cl((t - G.GO) / G.walk));
       cx = mix(cx, dest[0] * .55 + S[0] * .45, z1); cy = mix(cy, dest[1] * .5 + S[1] * .5 + (A > 1.3 ? near * .8 / A * .13 : 0), z1); vw = mix(vw, near * .8, z1);
     } else if (wall) { cx = cy = W / 2; vw = full; } else { const a = sm((t - .55) / 1.35), a2 = sm((t - 2.05) / 1.1); cx = mix(HUB[0], S[0] * .7 + dest[0] * .3, a); cy = mix(HUB[1], S[1] * .6 + dest[1] * .4, a) + 30 * a; vw = mix(full, near * 1.12, a) * (1 - .32 * a2); }
-    vw = min(vw, full); const vh = vw / A, k = w / vw, shake = go ? cl(1 - abs(t - G.flash - .12) * 4) * 7 : 0, X0 = cl(cx - vw / 2, 0, W - vw) + shake * sin(t * 90), Y0 = cl(cy - vh / 2, 0, W - vh) + shake * cos(t * 77), M = world.naturalWidth / W;
+    vw = min(vw, full); const vh = vw / A, k = w / vw, shake = go ? cl(1 - abs(t - G.flash - .12) * 4) ** 2 * 3.5 : 0, /* สั่นเบา ๆ ตอนฟ้าแลบ ถ้าแรงจะดูเหมือนเดินกระตุก */ X0 = cl(cx - vw / 2, 0, W - vw) + shake * sin(t * 44), Y0 = cl(cy - vh / 2, 0, W - vh) + shake * cos(t * 37), M = world.naturalWidth / W;
     x.setTransform(me.q, 0, 0, me.q, 0, 0); x.fillStyle = '#0d0705'; x.fillRect(0, 0, w, h);
-    x.save(); x.scale(k, k); x.translate(-X0, -Y0); x.imageSmoothingQuality = 'high';
+    x.save(); x.scale(k, k); x.translate(-X0, -Y0); x.imageSmoothingQuality = go && t < G.end ? 'medium' : 'high';
     x.drawImage(world, max(0, X0 * M - 8), max(0, Y0 * M - 8), min(world.naturalWidth, vw * M + 16), min(world.naturalHeight, vh * M + 16), max(0, X0 * M - 8) / M, max(0, Y0 * M - 8) / M, min(world.naturalWidth, vw * M + 16) / M, min(world.naturalHeight, vh * M + 16) / M);
     // ----- ของที่มีชีวิตบนแผนที่ -----
     x.globalCompositeOperation = 'lighter';
@@ -526,6 +528,7 @@ const Trek = (() => {
   // ---------- ติดตั้งลงหน้าเว็บ ----------
   // รอหุ่นของทั้งทีมไม่เกิน ms ถ้ายังไม่ครบก็เริ่มฉากเลย ตัวที่เสร็จทีหลังจะเปลี่ยนให้เอง
   const soon = (K, ms = 1200) => Promise.race([Promise.all(K.map(D => suit(D, K.length))), new Promise(y => setTimeout(y, ms))]);
+  const troop = (team, ms, act) => (typeof HeroAnim !== 'undefined' && team?.length ? HeroAnim.hold(team.map(m => kitOf(m.i)), ms, act) : null); // โหลดท่ายืนกับเดินของทั้งทีมก่อนเปิดฉาก
   let live = null;
   const stop = () => { if (!live) return; cancelAnimationFrame(live.raf); live.ro?.disconnect(); live.el.tk = null; live = null; if (canRig()) Rig.rest(); };
   // d.mode: 'go' เดินทาง  'see' เผยจุดหมาย  'in' อยู่ในฉาก
@@ -538,12 +541,12 @@ const Trek = (() => {
     // เปลี่ยนรายชื่อโดยไม่เริ่มฉากใหม่ (จอกลางตอนผู้นำกำลังเลือกทีม)
     me.swap = e => { const n = ++me.sw || (me.sw = 1); Promise.all((e.team || []).map(m => wear(m.i))).then(async k => { await soon(k); return k; }).then(k => { if (live !== me || me.sw !== n) return; me.d = e; me.kit = k; const B = me.born || {}; me.born = {}; for (const m of e.team || []) if (m.i in B) me.born[m.i] = B[m.i]; if (me.on) me.at(me.last || 0); }).catch(() => {}); };
     me.ro = new ResizeObserver(size); me.ro.observe(el); size();
-    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, ...[...new Set((d.fx || []).filter(f => /^(cub|god)/.test(f.k)).map(f => 'kb-' + Duel.KBN(f.k)))].map(n => pic(`map/${n}.webp`).then(i => { me.img[n] = i; })), d.foe ? pic(Duel.sheet(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, ...(d.team || []).map((m, i) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(m.i)); return wear(m.i).then(k => { me.kit[i] = k; }); })]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
+    me.ready = Promise.all([flat ? null : pic('map/world.webp').then(i => { me.img.world = i; }), d.fx?.length ? pic('map/road.webp').then(i => { me.img.road = i; }) : null, d.mode === 'race' || d.fx?.some(f => /^(cub|god)/.test(f.k)) ? pic('map/beast.webp').then(i => { me.img.beast = i; }) : null, ...[...new Set((d.fx || []).filter(f => /^(cub|god)/.test(f.k)).map(f => 'kb-' + Duel.KBN(f.k)))].map(n => pic(`map/${n}.webp`).then(i => { me.img[n] = i; })), d.foe ? pic(Duel.sheet(d.foe.k)).then(i => { me.img.foe = i; }).catch(() => {}) : null, troop(d.team, d.run === 'act' ? 900 : 2200, d.run === 'act'), ...(d.team || []).map((m, i) => wear(m.i).then(k => { me.kit[i] = k; }))]).then(() => soon(me.kit, d.run === 'act' ? 250 : 1600)).then(() => {
       if (live !== me) return; me.on = true; me.t0 = performance.now(); el.classList.add('on'); const tune = Crisp.watch(me, '2d', size);
       const loop = now => { if (live !== me) return; if (!el.isConnected) return stop(); if (!document.hidden) { me.at(max(0, now - me.t0) / 1000); /* เฟรมแรกบนเครื่องช้า เวลาติดลบได้ ถ้าไม่กันไว้ฉากจะค้าง */ tune(now); } me.raf = requestAnimationFrame(loop); }; me.raf = requestAnimationFrame(loop);
     });
     return me;
   }
-  const warm = team => { pic('map/world.webp').catch(() => {}); (team || []).forEach((i, _, T) => { if (typeof HeroAnim !== 'undefined') HeroAnim.warm(kitOf(i)); wear(i).then(D => suit(D, T.length)).catch(() => {}); }); };
+  const warm = team => { pic('map/world.webp').catch(() => {}); troop((team || []).map(i => ({ i }))); (team || []).forEach((i, _, T) => { wear(i).then(D => suit(D, T.length)).catch(() => {}); }); };
   return { mount, stop, warm, suit, stage, kitOf, dress, dirt, sticker, faces, pic, src, ORDER, SUIT, plan, route, wear, knight, headOn, MOOD, POSE, SPOT, get now() { return live; } };
 })();
