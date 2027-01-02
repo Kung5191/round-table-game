@@ -110,7 +110,7 @@ assert(Object.keys(E.KIND).every(k => shown[k]), 'การ์ดทุกแบ
   console.log('บอทคิดเฉลี่ย ดี', avg(by.g).toFixed(2), 'ร้าย', avg(by.e).toFixed(2), 'วินาที  นานสุดต่อขั้น', Object.entries(longest).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' '));
 }
 { // ชื่อท่าเคลื่อนไหวใน CSS ต้องไม่ซ้ำข้ามไฟล์ ไม่งั้นไฟล์ที่โหลดทีหลังจะทับ (เคยทำให้การ์ดเฉลยผลไม่พลิก)
-  const names = ['index.html', 'theme.css', 'awe.css'].flatMap(f => [...require('fs').readFileSync(__dirname + '/../public/' + f, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1])), dup = names.filter((k, i) => names.indexOf(k) !== i);
+  const names = ['index.html', 'theme.css', 'awe.css', 'lobby.css'].flatMap(f => [...require('fs').readFileSync(__dirname + '/../public/' + f, 'utf8').matchAll(/@keyframes\s+([\w-]+)/g)].map(m => m[1])), dup = names.filter((k, i) => names.indexOf(k) !== i);
   assert.deepEqual(dup, [], 'ชื่อท่าเคลื่อนไหวซ้ำ');
 }
 { // ชุดจิบิมาจากเพศที่เลือก ไม่ผูกกับบทบาท

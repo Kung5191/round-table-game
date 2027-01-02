@@ -8,7 +8,10 @@ module.exports = function hub({ env = {}, uid, seal, unseal, store = null }) {
 const PACE = (Number(env.BOT_MS) || 900) / 900; // จังหวะบอท: 1 = เหมือนคน (เวลาอยู่ที่ THINK ใน public/engine.js) ชุดทดสอบใช้ค่าน้อย ๆ
 const MAX_ROOMS = 300, MAX_LINKS = E.MAX + 12;
 const GRACE_MS = Number(env.GRACE_MS) || 60000; // หลุดนานเท่านี้ บอทเล่นแทนชั่วคราว และส่งต่อสิทธิ์หัวห้อง
-const DEAD = { story: Number(env.STORY_MS) || 85000, power: Number(env.POWER_MS) || 40000, quest: Number(env.QUEST_MS) || 60000, gift: Number(env.GIFT_MS) || 45000 }; // ขั้นที่ต้องรอทุกคน มีเวลาจำกัด
+// ขั้นที่ต้องรอทุกคน มีเวลาจำกัด (เวลาอ่านการ์ดคิดที่ E.allow)  ค่าใน env ใช้ตอนทดสอบเท่านั้น
+const STORY_MS = Number(env.STORY_MS) || 85000, FIX = { power: Number(env.POWER_MS), quest: Number(env.QUEST_MS), gift: Number(env.GIFT_MS) };
+// เวลาเริ่มนับเมื่อทุกคนที่ต่ออยู่ดูฉากคั่นจบแล้ว (เครื่องส่ง 'seen' มาบอก) แต่รอไม่เกินค่านี้
+const LEAD = { power: 45000, quest: 30000, gift: 12000 }, EXTRA_MS = 30000, EXTRAS = 3; // ขอเวลาเพิ่มได้ขั้นละ 3 ครั้งรวมทั้งโต๊ะ ไม่บอกว่าใครขอ
 const OWN = ['stab', 'lady', 'ladysee']; // ขั้นตัดสินสำคัญ บอทไม่เล่นแทนเอง ต้องให้หัวห้องกด
 
 // ---------------- ห้อง ----------------
@@ -50,11 +53,11 @@ function push(room) {
     off: room.seats.map((s, i) => (!s.b && !online(room, s.cid) ? i : -1)).filter(i => i >= 0),
     sub: room.seats.map((s, i) => (covered(room, s) ? i : -1)).filter(i => i >= 0),
     cov: room.G ? room.seats.map((s, i) => [i, s.gone && !s.sub && !s.b ? Math.max(0, s.gone + GRACE_MS - now) : -1]).filter(x => x[1] >= 0) : [],
-    left: room.dead ? Math.max(0, room.dead - now) : 0,
+    left: room.dead ? Math.max(0, room.dead - now) : 0, hold: room.hold ? 1 : 0, mo: room.more,
     hostSeat: lead(room),
   };
   if (room.G) { base.p = E.pub(room.G); base.d = room.draft; }
-  else base.lobby = { P: room.seats.map(s => ({ n: s.n, b: s.b, g: s.g })), o: room.o };
+  else base.lobby = { P: room.seats.map(s => ({ n: s.n, b: s.b, g: s.g, r: s.b || s.rdy ? 1 : 0 })), o: room.o };
   for (const ws of room.links) {
     const me = room.seats.findIndex(s => s.cid === ws.cid);
     send(ws, { ...base, me, host: isHost(room, ws), asks: room.asks.length && canGrant(room, ws) ? room.asks.map(a => ({ id: a.id, i: a.i, n: room.seats[a.i].n })) : [], pv: room.G && me >= 0 ? E.priv(room.G, me) : null });
@@ -63,9 +66,9 @@ function push(room) {
 
 const refit = room => {
   const n = room.seats.length;
-  room.o = { ...(room.auto ? E.fresh(n, E.level(room.o), room.o.len, room.o.step) : E.cleanOptions(n, room.o)), grit: room.o.grit !== false, story: room.story }; // คนเข้าออกแล้ว ระดับความยากและจำนวนรอบยังเป็นตามที่เลือก
+  room.o = { ...(room.auto ? E.fresh(n, E.level(room.o), room.o.len, room.o.step) : E.cleanOptions(n, room.o)), grit: room.o.grit !== false, tm: room.o.tm || 0, story: room.story }; // คนเข้าออกแล้ว ระดับความยากและจำนวนรอบยังเป็นตามที่เลือก
 };
-const newRoom = x => ({ host: null, seats: [], links: new Set(), o: E.fresh(E.MIN), auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, asks: [], snapQ: -1, ...x });
+const newRoom = x => ({ host: null, seats: [], links: new Set(), o: E.fresh(E.MIN), auto: true, story: true, G: null, draft: [], timer: null, at: Date.now(), dead: 0, deadQ: -1, deadT: null, hold: false, more: 0, eyes: new Set(), asks: [], snapQ: -1, ...x });
 
 // ---------------- กู้ห้องหลังเซิร์ฟเวอร์รีสตาร์ต ----------------
 // มี store (Cloudflare): เก็บห้องลงที่เก็บถาวรเอง  ไม่มี store (Node): ฝากสำเนาเข้ารหัสไว้กับผู้เล่นไม่กี่เครื่อง (เปิดอ่านไม่ได้) เมื่อเซิร์ฟเวอร์กลับมา เครื่องเหล่านั้นส่งคืนให้
@@ -93,10 +96,18 @@ function moved(room, q) {
   clock(room); push(room); snap(room); bots(room);
 }
 function clock(room) {
-  const G = room.G, ms = G && (G.ph !== 'quest' || G.hand) && DEAD[G.ph];
-  if (!ms) { clearTimeout(room.deadT); room.dead = 0; room.deadQ = -1; return; }
-  if (room.deadQ === G.q) return;
-  clearTimeout(room.deadT); room.deadQ = G.q; room.dead = Date.now() + ms;
+  const G = room.G, ms = limit(G);
+  if (!ms) { clearTimeout(room.deadT); room.dead = 0; room.deadQ = -1; room.hold = false; return; }
+  if (room.deadQ === G.q) { if (room.hold && ready(room)) run(room, ms); return; }
+  clearTimeout(room.deadT); room.deadQ = G.q; room.dead = 0; room.more = 0; room.eyes = new Set();
+  if (G.ph === 'story' || FIX[G.ph]) return run(room, ms);
+  room.hold = true; room.deadT = setTimeout(() => { if (room.G === G && room.deadQ === G.q && room.hold) { run(room, ms); push(room); } }, LEAD[G.ph]);
+}
+const limit = G => (!G ? 0 : G.ph === 'story' ? STORY_MS : E.allow(G) && (FIX[G.ph] || E.allow(G) * 1000));
+// ทุกคนที่ยังต้องตอบและต่ออยู่ เห็นหน้าการ์ดแล้ว
+const ready = room => E.waiting(room.G).every(i => { const s = room.seats[i]; return s.b || covered(room, s) || !online(room, s.cid) || room.eyes.has(s.cid); });
+function run(room, ms) {
+  const G = room.G; clearTimeout(room.deadT); room.hold = false; room.dead = Date.now() + ms;
   room.deadT = setTimeout(() => { if (room.G === G && room.deadQ === G.q) hurry(room); }, ms);
 }
 // หมดเวลา: คนที่ยังไม่ตอบถือว่าดูจบแล้ว หรือยังไม่ใช้พลัง
@@ -158,6 +169,7 @@ function detach(ws) {
   ws.room = null; room.links.delete(ws);
   const cid = ws.cid, seat = room.seats.find(s => s.cid === cid), t = Date.now();
   if (seat && !online(room, cid)) seat.gone = t;
+  if (room.hold) clock(room); // ไม่รอคนที่เพิ่งหลุด
   push(room);
   lapse(room, cid, seat, t);
 }
@@ -167,7 +179,7 @@ const handlers = {
     if (rooms.size >= MAX_ROOMS) return fail(ws, 'busy');
     if (!m.tv && !cleanName(m.name)) return fail(ws, 'name');
     if (ws.room) detach(ws);
-    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len, !!m.step), story: m.story !== false });
+    const room = newRoom({ code: newCode(), host: ws.cid, o: E.fresh(E.MIN, m.lv, m.len, !!m.step), story: m.story !== false }); room.o.tm = m.tm === 1 || m.tm === 2 ? m.tm : 0;
     rooms.set(room.code, room);
     if (!m.tv) room.seats.push({ cid: ws.cid, n: cleanName(m.name), b: 0, g: sex(m.g) });
     refit(room); attach(room, ws); push(room);
@@ -244,13 +256,27 @@ const handlers = {
     ws.said = now;
     for (const w of room.links) send(w, { t: 'say', seat, i: m.i });
   },
+  seen(ws, m) { // เครื่องนี้ดูฉากคั่นจบและเห็นหน้าการ์ดแล้ว
+    const room = ws.room; if (!room || !room.G || !room.hold || m.q !== room.G.q || room.eyes.has(ws.cid)) return;
+    room.eyes.add(ws.cid); clock(room); if (!room.hold) push(room);
+  },
+  more(ws) { // ขอเวลาอ่านเพิ่ม: ใครที่ยังไม่ตอบก็ขอได้ โต๊ะเห็นแค่ว่ามีคนขอ
+    const room = ws.room, G = room && room.G; if (!G || !room.dead || G.ph === 'story' || room.more >= EXTRAS) return;
+    const me = room.seats.findIndex(s => s.cid === ws.cid); if (!E.waiting(G).includes(me)) return;
+    room.more++; run(room, room.dead - Date.now() + EXTRA_MS); push(room);
+  },
+  rush(ws) { // ห้องที่ไม่จับเวลา: หัวห้องกดไปต่อได้ เมื่อตัวเองตอบแล้ว
+    const room = ws.room, G = room && room.G; if (!G || G.o.tm !== 2 || !['power', 'quest', 'gift'].includes(G.ph) || !isHost(room, ws)) return;
+    if (!E.waiting(G).includes(room.seats.findIndex(s => s.cid === ws.cid))) hurry(room);
+  },
+  rdy(ws, m) { const room = ws.room, s = room && !room.G && room.seats.find(x => x.cid === ws.cid); if (s) { s.rdy = !!m.v; push(room); } }, // ห้องรอ: อ่านกติกาแล้ว พร้อมเล่น
   look(ws, m) { const room = ws.room, s = room && !room.G && room.seats.find(x => x.cid === ws.cid); if (s) { s.g = sex(m.g); push(room); } },
   ear(ws, m) { const room = ws.room, on = m.v === 1; if (ws.ear === on) return; ws.ear = on; if (room) push(room); }, // จอกลางบอกว่าเสียงดังอยู่หรือไม่
   opt(ws, m) {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws) || !m.o) return;
     const n = room.seats.length, o = E.cleanOptions(n, m.o);
-    room.story = o.story; room.auto = JSON.stringify({ ...o, story: 0, grit: 0 }) === JSON.stringify({ ...E.fresh(n, E.level(o), o.len, o.step), story: 0, grit: 0 }); // เปลี่ยนแค่ระดับความยาก จำนวนรอบ หรือเรื่องราว ไม่นับว่าเลือกตัวละครเอง
+    room.story = o.story; room.auto = JSON.stringify({ ...o, story: 0, grit: 0, tm: 0 }) === JSON.stringify({ ...E.fresh(n, E.level(o), o.len, o.step), story: 0, grit: 0, tm: 0 }); // เปลี่ยนแค่ระดับความยาก จำนวนรอบ หรือเรื่องราว ไม่นับว่าเลือกตัวละครเอง
     room.o = o; push(room);
   },
   auto(ws) { const room = ws.room; if (room && !room.G && isHost(room, ws)) { room.auto = true; refit(room); push(room); } },
@@ -280,7 +306,7 @@ const handlers = {
     const room = ws.room;
     if (!room || room.G || !isHost(room, ws)) return;
     if (room.seats.length < E.MIN) return fail(ws, 'few');
-    room.seats.forEach(s => { s.sub = false; });
+    room.seats.forEach(s => { s.sub = false; s.rdy = false; });
     room.G = E.create(room.seats, room.o); room.pace = null; room.draft = []; room.snapQ = -1; room.deadQ = -1;
     moved(room, room.G.q);
   },

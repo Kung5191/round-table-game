@@ -127,7 +127,7 @@
   // โหมดคลาสสิกเลือกตัวละครเองได้: ตัดตัวเลือกที่เกินจำนวนฝ่ายร้ายออก
   function cleanOptions(n, o) {
     const step = !!o.step && !!o.classic && !!o.road; // เกมแรก: เปิดระบบทีละภารกิจ
-    const r = { classic: !!o.classic, step, grit: o.grit !== false, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false, road: !!o.road, pack: packOf(o), deep: o.deep !== false && !!o.road && packOf(o) === 2, len: Number(o.len) === 5 ? 5 : 10 };
+    const r = { classic: !!o.classic, step, grit: o.grit !== false, percival: !!o.percival, lady: !!o.lady && n >= 7, hard: !!o.hard && n >= 11, rp: o.rp !== false, story: o.story !== false, road: !!o.road, pack: packOf(o), deep: o.deep !== false && !!o.road && packOf(o) === 2, len: Number(o.len) === 5 ? 5 : 10, tm: o.tm === 1 || o.tm === 2 ? o.tm : 0 }; // tm = เวลาอ่านการ์ด 0 ปกติ 1 นานขึ้น 2 ไม่จับเวลา
     let room = evilCount(n, r) - 1;
     for (const k of ['morgana', 'mordred', 'oberon']) { r[k] = !!o[k] && room > 0; if (r[k]) room--; }
     return r;
@@ -199,7 +199,7 @@
       hand: o.road ? players.map(() => []) : null, road: {}, got: {}, hurt: [], gust: false, heir: -1, giver: -1, shop: null, bids: {}, deal: {}, gate: null, must: [], snag: {}, saga: { m: [], g: [], s: [], w: [] },
     };
     if (G.hand) for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, rnd));
-    G.know = roles.map((r, i) => start(G, i, rnd)); grit(G);
+    G.know = roles.map((r, i) => start(G, i, rnd)); grit(G); G.nx = ahead(G);
     G.talk = Array.from({ length: o.len }, () => roles.reduce((m, r, j) => m | ((isGood(r) !== (rnd() < CFG.talk[o.len])) ? 1 << j : 0), 0));
     return G;
   }
@@ -253,12 +253,20 @@
 
   // ต้นภารกิจ: ทุกคนได้การ์ดจังหวะพลังพร้อมกัน (ทั้งคนที่มีและไม่มีพลังให้กด) โต๊ะจึงดูไม่ออกว่าใครใช้
   const open = G => go(G, G.o.classic ? 'propose' : 'power');
+  // ของที่รออยู่ในภารกิจถัดไป บอกทั้งโต๊ะล่วงหน้า จะได้อ่านการ์ดและเก็บการ์ดไว้จ่ายทัน: c = ของในร้าน  g = เปิดดินแดนสัตว์เทพ
+  function ahead(G) { const r = G.R + 1, len = lenOf(G); return r >= len || !deep(G) ? null : shopOpen(r, len) ? { c: stock(Math.random, wild(G)) } : wild(G) && r in LAND ? { g: 1 } : null; }
+  // เวลาอ่านและตัดสินใจของขั้นนี้ (วินาที) เริ่มนับหลังทุกคนดูฉากคั่นจบ  คิดจากสิ่งที่ทุกคนเห็นเหมือนกันเท่านั้น เวลาจึงไม่บอกใบ้อะไร  0 = ไม่จับเวลา
+  function allow(G) {
+    const ph = G.ph, early = G.hand && G.R < 2 ? 15 : 0, buy = G.shop && !G.shop.sold || G.gate && !G.gate.run;
+    const s = ph === 'power' ? 40 + (G.hand ? (G.R ? 15 : 35) : 0) + (buy ? 60 : 0) + early : ph === 'quest' ? (G.hand ? 75 + early : 0) : ph === 'gift' ? 60 : 0;
+    return G.o.tm === 2 ? 0 : Math.round(s * (G.o.tm === 1 ? 1.75 : 1));
+  }
   function nextRound(G) {
     G.R++; G.V = 0; G.T = []; G.ban = []; G.road = {}; grit(G);
     if (G.o.step && !G.hand) { G.o.road = true; G.hand = G.P.map(() => []); for (let k = 0; k < HAND[0]; k++) seats(G).forEach(i => draw(G, i, Math.random)); }
     else if (G.hand) seats(G).forEach(i => draw(G, i, Math.random));
     for (const i of [].concat(G.hurt)) if (i >= 0 && G.P.length - G.ban.length - 1 >= sizeOf(G)) { G.ban.push(i); G.news.push({ r: G.R, v: 0, k: 'hurt', a: i }); }
-    G.hurt = []; G.bids = {}; G.deal = {}; G.shop = deep(G) && shopOpen(G.R, lenOf(G)) ? { c: stock(Math.random, wild(G)), sold: null } : null;
+    G.hurt = []; G.bids = {}; G.deal = {}; G.shop = deep(G) && shopOpen(G.R, lenOf(G)) ? { c: G.nx?.c || stock(Math.random, wild(G)), sold: null } : null; G.nx = ahead(G);
     G.must = []; G.gate = wild(G) && G.R in LAND ? { m: gateSlots(G.P.length), run: null, p: 0 } : null;
     if (G.hand) G.hand.forEach((h, i) => h.forEach((c, j) => { if (c.startsWith('egg')) { h[j] = 'cub' + c[3]; (G.got[i] = G.got[i] || []).push(h[j]); } })); // ไข่ฟัก
     open(G);
@@ -520,7 +528,7 @@
     return {
       q: G.q, ph: G.ph, P: G.P, o: G.o, ne: G.ne, L: G.L, R: G.R, V: G.V, T: G.T, z: sizeOf(G), gr: G.gr || 0,
       D: Object.keys(G.act).map(Number), res: G.res.map(pubRes), H: G.H.map(h => pubVote(G.P.length, h)), ok: G.ok,
-      lady: G.lady, past: G.past, claims: G.claims, look: G.look, shop: G.shop || null, gate: G.gate ? { m: G.gate.m, run: G.gate.run, p: G.gate.p } : null, must: G.must || [], ban: G.ban, news: pubNews(G),
+      lady: G.lady, past: G.past, claims: G.claims, look: G.look, shop: G.shop || null, nx: G.nx || null, gate: G.gate ? { m: G.gate.m, run: G.gate.run, p: G.gate.p } : null, must: G.must || [], ban: G.ban, news: pubNews(G),
       cast: G.roles.slice().sort((a, b) => ALL.indexOf(a) - ALL.indexOf(b)),
       ev: end ? evilSeats(G) : null, as: end ? G.roles.indexOf('assassin') : -1, giver: G.ph === 'gift' ? G.giver : -1,
       roles: G.ph === 'over' ? G.roles : null, ...(G.ph === 'over' && G.saga ? { saga: G.saga } : {}), win: G.win, why: G.why, hit: G.hit,
@@ -822,5 +830,5 @@
     };
   }
 
-  return { pacer, THINK, BOTS, bots, CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
+  return { allow, pacer, THINK, BOTS, bots, CFG, DROP, mapOf, LAND, isBeast, kindOf, gateSlots, EGG, eggChance, ROAD, mix, PACK, LOOT, EASY, SUITS, packOf, dropOf, KIND, GOLD, HAND, PRICE, worth, shopOpen, giftCount, MIN, MAX, SMALL, EVIL, SIZE, WIN, MIRROR, hard, sizes, tally, POWER, TARGET, CARDS, CARDS1, ACTIVE, GOOD, BAD, ALL, failsNeeded, evilCount, isGood, recommend, LEVEL, level, START, fresh, cleanOptions, create, apply, waiting, targets, powerState, pub, priv, step };
 });

@@ -1,0 +1,123 @@
+/* ห้องรอ: ท้องพระโรงด้านบน แท็บตรงกลาง แถบพร้อมเล่นด้านล่าง และแถบเวลา กล่องเตรียมตัว ที่ใช้ในเกม */
+#app .lob{position:relative;display:block;max-width:none;min-height:100vh;min-height:100svh;padding:0}
+.lob .lh{position:relative;height:246px;overflow:hidden;border-bottom:2px solid var(--gold)}
+.lob .lh>img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%;filter:brightness(.82)}
+.lob .lh::after{content:'';position:absolute;inset:0;background:linear-gradient(#0d0705c4,#0d070500 34%,#0d070500 50%,#0d0705ee)}
+.lob .ltop{position:absolute;z-index:3;inset:max(10px,env(safe-area-inset-top)) 12px auto;display:flex;justify-content:space-between;align-items:center}
+.lob .ltop .link{min-height:40px;margin:0;padding:4px 10px 4px 2px;color:#ffe9c0;text-shadow:0 1px 4px #000}
+.lob .ltop .lang{position:static}.lob .lang button{min-height:36px;padding:2px 10px;font-size:14px}
+.lob .lcode{position:absolute;z-index:3;top:calc(max(10px,env(safe-area-inset-top)) + 42px);left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+.lob .lcode span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lob .lcode b{white-space:nowrap;font:700 44px/1.05 var(--head);letter-spacing:.13em;color:#ffe2a0;text-shadow:0 2px 3px #000,0 0 26px #e8a03a99}
+.lob .lk{display:flex;gap:6px}
+.lob .lk button{white-space:nowrap;min-height:40px;padding:2px 10px;border:0;border-radius:3px;background:#1a0d09d9;box-shadow:inset 0 0 0 1px var(--gold);color:#ffe9c0;font:600 14px/1 var(--ui);cursor:pointer;transition:translate .15s,background .15s}
+.lob .lk button:hover{translate:0 -2px;background:#3a1c13}.lob .lk button:active{translate:0 1px}
+.lob .crowd{position:absolute;z-index:2;left:16px;right:16px;bottom:7px;display:flex;justify-content:center}
+.lob .crowd>i{position:relative;flex:0 1 64px;min-width:0;height:112px;font-style:normal;text-align:center}
+.lob .crowd canvas{position:absolute;left:50%;bottom:17px;width:104px;height:104px;translate:-50% 0;pointer-events:none}
+.lob .crowd u{position:absolute;left:1px;right:1px;bottom:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none;font:600 12.5px/18px var(--read);color:#fff3d8;text-shadow:0 1px 3px #000,0 0 4px #000}
+.lob .crowd .ok u::before{content:'✓ ';color:#ffd36a}.lob .crowd .me u{color:#ffd36a}.lob .crowd .off canvas{opacity:.4}
+.lob .crowd .more b{position:absolute;left:0;right:0;bottom:44px;font:700 22px/1 var(--head);color:#ffe2a0;text-shadow:0 1px 4px #000}
+.lob .crowd p{align-self:end;margin:0 0 10px;color:#ffe9c0;text-shadow:0 1px 4px #000}
+
+.lob .ltab{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(#3a1f16,#20100b);border-bottom:1px solid var(--line)}
+.lob .ltab button{position:relative;display:grid;justify-items:center;align-content:center;gap:1px;min-height:62px;padding:6px 1px 8px;border:0;background:none;color:var(--mist2);font:600 13.5px/1.25 var(--ui);cursor:pointer}
+.lob .ltab button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lob .ltab .it{width:36px;transition:translate .18s}.lob .ltab button:hover .it{translate:0 -3px}.lob .ltab button:active .it{translate:0 1px}
+.lob .ltab button[aria-selected=true]{color:#ffe2a0;background:linear-gradient(#e8a03a38,#e8a03a00)}
+.lob .ltab button[aria-selected=true]::after{content:'';position:absolute;left:14%;right:14%;bottom:0;height:3px;background:linear-gradient(90deg,#0000,#ffd98a,#0000)}
+
+.lob .lpan{display:grid;gap:12px;align-content:start;padding:16px 14px 26px;color:var(--mist)}
+.lob .lpan>*{min-width:0}
+.lob .lpan h2{margin:0;font-size:24px;color:var(--gold2);text-shadow:0 2px 3px #000}
+.lob .lpan p{margin:0}.lob .lpan .row2{margin:0}.lob .lpan .btn{margin:0}.lob .lpan .link{justify-self:center}
+.lob .kh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:4px;color:#ffe2a0;font:700 17px/1.3 var(--ui)}.lob .kh small{color:var(--soft);font:500 14px/1.3 var(--read)}
+.lob .goal{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lob .goal div{padding:10px 12px;border-radius:4px;background:linear-gradient(#2c456f,#182640);box-shadow:inset 0 0 0 1px #7ea6e0;color:#eef4ff;font:500 15px/1.4 var(--read)}
+.lob .goal div+div{background:linear-gradient(#7c2620,#45120f);box-shadow:inset 0 0 0 1px #e08a78;color:#ffeee6}
+.lob .goal b{display:block;font:700 20px/1.25 var(--head);color:#fff}.lob .goal :is(strong,b b,b span){color:inherit!important}
+.lob .stp{list-style:none;margin:0;padding:0;display:grid}
+.lob .stp li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #b8864a33;font:500 15.5px/1.45 var(--read)}
+.lob .stp .it{width:46px}.lob .stp li>div>b:first-child{display:block;font:700 17.5px/1.3 var(--ui);color:#ffe2a0}
+.lob .tipb{padding:10px 12px;border-left:3px solid var(--gold2);background:#0004;font:500 15.5px/1.5 var(--read)}.lob .tipb>b:first-child{color:#ffe2a0}
+
+.lob .lpl{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.lob .lpl li{display:flex;align-items:center;gap:8px;min-height:50px;padding:4px 6px 4px 10px;border-radius:4px;background:linear-gradient(#43251b,#2a1510);box-shadow:inset 0 0 0 1px var(--line);font:700 17px/1.3 var(--ui)}
+.lob .lpl li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lob .lpl .sh{flex:none;width:28px;height:34px}.lob .lpl small{font:500 14px/1.3 var(--read);color:var(--soft)}
+.lob .lpl em{flex:none;font:600 14px/1.2 var(--read);color:#ffd36a}.lob .lpl em.w{color:var(--soft);font-weight:500}
+.lob .lpl .mini{flex:none;width:40px;min-height:40px;margin:0}
+.lob .lpl.long{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.lob .lpl.long li{padding-right:10px;font-size:15.5px}.lob .lpl.long em.w{display:none}
+.lob .invq{display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;align-items:center;font:500 15.5px/1.5 var(--read)}
+.lob .invq .qr{width:124px;margin:0;padding:5px;background:#fff;border-radius:4px;box-shadow:0 0 0 2px var(--gold)}
+.lob .invq .qr svg{display:block;width:100%;height:auto}.lob .invq b{display:block;color:#ffe2a0;font-size:17px}
+
+.lob .stimg{position:relative;height:196px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #160b08,0 0 0 3px var(--gold)}
+.lob .stimg img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.lob .stimg h2{position:absolute;z-index:1;left:14px;right:14px;bottom:8px;font-size:26px;text-shadow:0 2px 6px #000,0 0 12px #000}
+.lob .stimg::after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(#0000,#0d0705d9)}
+.lob .tlx{display:grid;gap:8px;font:500 16.5px/1.62 var(--read)}
+.lob .rtl{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.lob .rtl li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center;font:500 15px/1.45 var(--read)}
+.lob .rtl img{display:block;width:112px;height:84px;object-fit:cover;object-position:50% 40%;border-radius:3px;box-shadow:0 0 0 2px var(--gold)}
+.lob .rtl b{display:block;color:#ffe2a0;font:700 16.5px/1.3 var(--ui)}
+
+.lob .ckw{display:grid;gap:12px}.lob .ckg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.lob .ckg .tl{width:100%;min-width:0}
+.lob .cko{position:sticky;top:62px;z-index:4;display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:start;padding:12px;border-radius:4px;background:linear-gradient(#0000,#0006),#33170f;box-shadow:inset 0 0 0 1px var(--gold),0 10px 24px #000a;font:500 15.5px/1.5 var(--read)}
+.lob .cko .tn{position:relative;width:104px}.lob .cko b.n{display:block;font:700 20px/1.25 var(--head);color:#ffe2a0}
+.lob .cko .link{min-height:36px;padding:4px 0;margin:2px 0 -6px;justify-self:start}
+.exm{margin:5px 0 0}.exm>i{font-style:normal;font-weight:700;color:#ffd36a}.lob .lpan .exm{margin-top:5px}.rw .exm{grid-column:1/-1;margin-top:3px;font:500 14.5px/1.45 var(--read)}
+.lob .fcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:12px 8px}
+.lob .fcs button{display:grid;justify-items:center;gap:5px;padding:0;border:0;background:none;color:var(--mist);font:600 13px/1.25 var(--read);cursor:pointer;transition:translate .16s}
+.lob .fcs button:hover{translate:0 -3px}.lob .fcs button:active{translate:0 1px}
+.lob .fcs .fig{width:66px;height:68px;border-radius:3px;box-shadow:0 0 0 2px var(--gold)}
+.lob .sumy{display:grid}.lob .sumy div{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #b8864a33;font:500 16px/1.4 var(--read)}.lob .sumy b{color:#ffe2a0;text-align:right}
+.lob .seg3{display:grid;grid-template-columns:repeat(var(--c,3),minmax(0,1fr));border-radius:4px;box-shadow:inset 0 0 0 1px var(--line);background:#120907;padding:3px}
+.lob .seg3 button{min-height:46px;padding:5px 4px;border:0;border-radius:3px;background:none;color:var(--mist2);font:600 15.5px/1.25 var(--ui);cursor:pointer}.lob .seg3 small{display:block;font:500 13px/1.3 var(--read)}
+.lob .seg3 button:hover{color:#fff1d0}.lob .seg3 button[aria-pressed=true]{background:linear-gradient(#8c2a22,#4d1512);color:#fff1d0;box-shadow:inset 0 0 0 2px var(--gold2)}
+
+.lob .lobar{position:sticky;z-index:6;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 14px max(12px,env(safe-area-inset-bottom));background:linear-gradient(#2c1710,#170b07);border-top:2px solid var(--gold);color:var(--mist);font:500 15px/1.35 var(--read)}
+.lob .lobar p{margin:0}.lob .lobar p span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.lob .lobar b{display:block;color:#ffe2a0;font-size:16.5px}.lob .lobar .btn{min-width:148px;margin:0}
+
+/* จอกว้าง: ผู้เล่นซ้าย เนื้อหาขวา */
+#app .lob.lw2{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(330px,420px) minmax(0,1fr);height:100vh;height:100svh;min-height:0}
+.lw2 .lh{grid-column:1/-1;height:clamp(206px,31svh,300px)}.lw2 .lh>img.bg{object-position:50% 40%}
+.lw2 .ltop{inset-inline:22px}.lw2 .lcode{left:24px;right:24px}.lw2 .lcode b{font-size:54px}.lw2 .lk button{min-height:44px;padding:2px 16px;font-size:16px}
+.lw2 .crowd{left:260px;right:260px}.lw2 .crowd>i{flex-basis:96px;height:150px}.lw2 .crowd canvas{width:142px;height:142px}.lw2 .crowd u{font-size:14.5px}
+.lw2 .ltab{grid-column:2;grid-row:2;position:static;grid-template-columns:repeat(4,minmax(0,1fr))}.lw2 .ltab button{font-size:16px}
+.lw2 .lpan{min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px 24px 26px;grid-column:2;grid-row:3}
+.lw2 .lpan.lps{grid-column:1;grid-row:2/4;padding-inline:20px;background:#0003;border-right:1px solid var(--line)}
+.lw2 .lobar{grid-column:1/-1;position:static;padding-inline:24px}.lw2 .lobar .btn{min-width:230px}
+.lw2 .opts{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.lw2 .ckg{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.lw2 .cko{top:-4px}.lw2 .stimg{height:250px}.lw2 .rtl{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+@media(min-width:600px) and (max-width:859px){.lob .lh{height:286px}.lob .crowd>i{flex-basis:96px;height:150px}.lob .crowd canvas{width:142px;height:142px}.lob .crowd u{font-size:14px}.lob .lpan{padding-inline:28px}.lob .ckg{grid-template-columns:repeat(6,minmax(0,1fr))}.lob .rtl{grid-template-columns:1fr 1fr}.lob .lobar{padding-inline:28px}}
+@media(max-width:374px){.lob .lcode b{font-size:36px}.lob .lk button{padding-inline:8px;font-size:13px}.lob .ltab button{font-size:12.5px}.lob .lobar .btn{min-width:120px}}
+/* จอเตี้ย (มือถือแนวนอน): หัวเหลือแถวเดียว ให้เนื้อหาได้ที่มากสุด */
+@media(max-height:520px){.lob .lh,.lw2 .lh{height:62px}.lob .crowd{display:none}.lob .lh::after{background:#0d070599}.lob .ltop{top:10px}.lob .lcode,.lw2 .lcode{top:10px;left:112px;right:190px}.lob .lcode b,.lw2 .lcode b{font-size:32px}.lw2 .lk button{min-height:40px;padding:2px 12px;font-size:14px}
+ .lob .ltab button{min-height:46px;grid-auto-flow:column;justify-content:center;align-items:center;gap:6px;padding:4px 2px}.lob .ltab .it{width:28px}.lob .cko{position:static}.lob .lobar{padding-block:6px max(6px,env(safe-area-inset-bottom))}}
+.phone .lob{min-height:760px}
+
+/* จอกลาง: กติกาทีละข้อบนแผนที่ */
+.wall.hall .wl{position:relative}
+.wtip{position:absolute;z-index:5;left:calc(16px*var(--z));right:calc(16px*var(--z));bottom:calc(16px*var(--z));display:grid;grid-template-columns:calc(74px*var(--z)) minmax(0,1fr);gap:calc(16px*var(--z));align-items:center;padding:calc(13px*var(--z)) calc(20px*var(--z));background:linear-gradient(#2c1710f2,#170b07f2);box-shadow:inset 0 0 0 1px var(--gold),0 10px 30px #000a;color:var(--mist);font:500 calc(18px*var(--z))/1.45 var(--read);animation:wtin .5s both}
+.wtip>.it{width:100%}.wtip small{display:block;color:var(--soft);font-size:.82em}.wtip b{display:block;font:700 1.45em/1.25 var(--head);color:#ffe2a0}
+.wtip .dots{position:absolute;right:calc(16px*var(--z));top:calc(14px*var(--z));margin:0}.wtip .dots i{width:8px;height:8px;border-radius:50%;background:#8a6236}.wtip .dots i.on{background:#ffd98a}
+.wtip .dots{display:flex;gap:6px}
+@keyframes wtin{from{opacity:0;translate:0 12px}}
+.wp li .rk{margin-left:auto;font-style:normal;color:#ffd36a}
+
+/* แถบเวลาอ่านการ์ด */
+.tbar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 10px 12px 14px;border-radius:4px;background:#1a0d09;box-shadow:inset 0 0 0 1px var(--gold);text-align:left;color:var(--mist);font:500 14px/1.35 var(--read)}
+.tbar b{display:block;font:700 28px/1.1 var(--head);color:#ffe2a0;font-variant-numeric:tabular-nums}.tbar.hold b{font-size:19px;line-height:1.35}.tbar span{display:block}
+.tbar button{min-height:46px;padding:4px 14px;border:0;border-radius:3px;background:linear-gradient(#f6d584,#d9a03f);color:#24120c;font:700 15.5px/1.2 var(--ui);cursor:pointer;transition:translate .15s}.tbar button:hover{translate:0 -2px}.tbar button:active{translate:0 1px}.tbar button small{display:block;font:600 13px/1.25 var(--read);color:#4a2410}
+.tbar::after{content:'';position:absolute;left:0;bottom:0;height:4px;width:calc(var(--w,1)*100%);background:linear-gradient(90deg,#b87a28,#ffe2a0);transition:width .5s linear}.tbar.hold::after{opacity:.35}
+.tbar.hot b{color:#ff9c8a;animation:tbhot 1s ease-in-out infinite}.tbar.hot::after{background:#e0523c}@keyframes tbhot{50%{opacity:.55}}
+.hide .tbar{max-width:460px;margin-inline:auto}
+
+/* คำอธิบายการ์ดพร้อมตัวอย่าง และกล่องเตรียมตัวก่อนภารกิจหน้า */
+.rd2{width:100%;padding:10px 12px;border-radius:4px;background:#1a0d09a8;box-shadow:inset 0 0 0 1px var(--line);text-align:left;color:var(--mist);font:500 15.5px/1.5 var(--read)}.rd2>b{color:#ffe2a0}.rd2 p{margin:5px 0 0}
+.nxb{display:grid;gap:10px;margin:0;padding:16px 14px;border-radius:4px;background:linear-gradient(#0000,#0006),#33170f;box-shadow:inset 0 0 0 1px var(--gold);text-align:center;color:var(--mist)}
+.nxb>h3{margin:0;font:700 22px/1.25 var(--head);color:#ffe2a0}.nxb>small{color:#ffd36a;font:600 14.5px/1.2 var(--read)}.nxb>p{margin:0}
+.nxb .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,124px));justify-content:center;gap:10px}
+@media(prefers-reduced-motion:reduce){.wtip,.tbar.hot b{animation:none}}
+/* เครื่องที่ปิดภาพเคลื่อนไหว: การ์ดกลางทางกับผลภารกิจขึ้นพร้อมกัน จึงแยกที่ไม่ให้ทับกัน */
+@media(prefers-reduced-motion:reduce){.rdx{top:9%;transform:none}.rdx .rcx p{font-size:14.5px}}@media(prefers-reduced-motion:reduce) and (orientation:landscape){.rdx{left:0;right:50%}}

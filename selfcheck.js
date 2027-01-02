@@ -22,6 +22,7 @@ module.exports = async function check(connect) {
     const code = (await until('สร้างห้อง', () => tv.st, tv)).code;
     me = client(connect, 'b', { t: 'join', code, name: 'ตรวจระบบ' });
     await until('เข้าห้องจากเครื่องที่สอง', () => me.st && tv.st.n === 1, me, tv);
+    me.send({ t: 'rdy', v: true }); await until('กดพร้อมเล่น', () => tv.st.lobby.P[0].r === 1, me, tv);
     for (let i = 0; i < 4; i++) tv.send({ t: 'bot' });
     await until('เพิ่มบอท', () => tv.st.n === 5, tv);
     // ระดับง่ายต้องมีการ์ดในมือ และสติกเกอร์ต้องไปถึงเครื่องอื่น
